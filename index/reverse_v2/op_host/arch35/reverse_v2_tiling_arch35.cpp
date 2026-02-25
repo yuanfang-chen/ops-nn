@@ -632,6 +632,7 @@ static ge::graphStatus ReverseV2ToTensorMoveTilingForAscendC(gert::TilingContext
     workspaces[0] = WORKSPACE_SIZE;
 
     PrintTilingData4ReverseV2(context, tilingData);
+    OP_LOGD(context->GetNodeName(), "ReverseV2ToTensorMoveTilingForAscendC running END ops-nn cang.");
     return ge::GRAPH_SUCCESS;
 }
 
