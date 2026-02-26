@@ -309,7 +309,9 @@ __aicore__ inline void DynamicMxQuantWithDualAxisBase<xDtype, y1Dtype, y2Dtype, 
             mxScale2[(i - 1) * ubRowLen_], mxScale2[i * ubRowLen_], mxScale2[(i - 1) * ubRowLen_],
             mxScale2[i * ubRowLen_], ubRowLen_);
     }
-
+    
+    PipeBarrier<PIPE_V>();
+    
     mxScaleQueue1.template EnQue(mxScale1);
     outQueue1.template EnQue(y1);
     mxScaleQueue2.template EnQue(mxScale2);
