@@ -7,7 +7,7 @@
  * INCLUDING BUT NOT LIMITED TO NON-INFRINGEMENT, MERCHANTABILITY, OR FITNESS FOR A PARTICULAR PURPOSE.
  * See LICENSE in the root of the software repository for the full text of the License.
  */
- 
+
 /*!
  * \file silu_grad_infershape.cpp
  * \brief
@@ -20,5 +20,16 @@
 using namespace ge;
 namespace ops
 {
-IMPL_OP_INFERSHAPE(SiluGrad).InferShape(Ops::Base::InferShape4Elewise);
+static ge::graphStatus InferDataTypeForSiluGrad(gert::InferDataTypeContext *context) {
+    OP_LOGD(context->GetNodeName(), "Begin to do InferDataTypeForSiluGrad");
+    const ge::DataType dtypeDy = context->GetInputDataType(0);
+    const ge::DataType dtypeX = context->GetInputDataType(1);
+    ge::DataType dtypeDx = (dtypeDy == dtypeX) ? dtypeX : ge::DT_FLOAT;
+    ge::graphStatus ret = context->SetOutputDataType(0, dtypeDx);
+    OP_LOGD(context->GetNodeName(), "End to do InferDataTypeForSiluGrad");
+    return ret;
+}
+
+IMPL_OP_INFERSHAPE(SiluGrad).InferShape(Ops::Base::InferShape4Elewise)
+                            .InferDataType(InferDataTypeForSiluGrad);
 }  // namespace ops
