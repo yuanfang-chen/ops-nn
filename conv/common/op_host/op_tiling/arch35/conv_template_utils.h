@@ -15,11 +15,6 @@
 #ifndef OPS_BUILT_IN_OP_TILING_RUNTIME_CONV_TEMPLATE_UTILS_H
 #define OPS_BUILT_IN_OP_TILING_RUNTIME_CONV_TEMPLATE_UTILS_H
 
-#include <vector>
-#include <string>
-#include "graph/operator_reg.h"
-#include <platform/soc_spec.h>
-
 namespace optiling {
 namespace conv_ops_tiling {
 
