@@ -503,7 +503,7 @@ __aicore__ inline void MaxPoolWithArgmaxNhwCKernel<T1, T2, IS_PAD>::MaxPoolAndAr
                                     AscendC::MicroAPI::MaskOr(gtMask, gtMask, neMaskT4, computeMaskT1);
                                 }
 
-                                AscendC::MicroAPI::Adds(argmaxUpdateVreg, (hKernelIdx * wInput + wKernelIdx) * cInput_);
+                                AscendC::MicroAPI::Adds(argmaxUpdateVreg, argmaxUpdateVreg, (hKernelIdx * wInput + wKernelIdx) * cInput_, computeMaskT2);
                                 if constexpr (sizeof(T2) / sizeof(T1) == DIGIT_1) {
                                     AscendC::MicroAPI::Select(argmaxResVreg, argmaxUpdateVreg, argmaxResVreg, gtMask);
                                 } else if constexpr (sizeof(T2) / sizeof(T1) == DIGIT_2) {
@@ -659,7 +659,7 @@ __aicore__ inline void MaxPoolWithArgmaxNhwCKernel<T1, T2, IS_PAD>::MaxPoolAndAr
                                     AscendC::MicroAPI::MaskOr(gtMask, gtMask, neMaskT4, computeMaskT1);
                                 }
 
-                                AscendC::MicroAPI::Adds(argmaxUpdateVreg, (hKernelIdx * wInput + wKernelIdx) * cInput_);
+                                AscendC::MicroAPI::Adds(argmaxUpdateVreg, argmaxUpdateVreg, (hKernelIdx * wInput + wKernelIdx) * cInput_, computeMaskT2);
                                 if constexpr (sizeof(T2) / sizeof(T1) == DIGIT_1) {
                                     AscendC::MicroAPI::Select(argmaxResVreg, argmaxUpdateVreg, argmaxResVreg, gtMask);
                                 } else if constexpr (sizeof(T2) / sizeof(T1) == DIGIT_2) {
