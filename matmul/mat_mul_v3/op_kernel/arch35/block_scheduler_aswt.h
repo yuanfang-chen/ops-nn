@@ -348,6 +348,26 @@ public:
         return {mTileIdx_, nTileIdx_, mOffsetNonContiguous, batchIdx};
     }
 
+    __aicore__ inline BlockCoord GetSplitKBlockCoord(int tileIdx)
+    {
+        UpdateMNTileIdx(tileIdx);
+        int64_t batchIdx = 0;
+        if (batch_ > 1) {
+            batchIdx = tileIdx / tileNum_;
+        }
+        int64_t mOffset = mTileIdx_ * mL1_ + mSplitOffset_;
+        int64_t nOffset = nTileIdx_ * nL1_ + nSplitOffset_;
+        int64_t kOffset = splitSingleKIdx_ * splitSingleK_;
+        if (mTileIdx_ > mL1NormCnt_) {
+            mOffset = mL1NormCnt_ * mL1_ + (mTileIdx_ - mL1NormCnt_) * mL1TailMain_ + mSplitOffset_;
+        }
+        if (nTileIdx_ > nL1NormCnt_) {
+            nOffset = nL1NormCnt_ * nL1_ + (nTileIdx_ - nL1NormCnt_) * nL1TailMain_ + nSplitOffset_;
+        }
+        // 连续场景切K
+        return {mOffset, nOffset, kOffset, batchIdx};
+    }
+
     __aicore__ inline Shape<int64_t, int64_t> GetSplitOffset()
     {
         return {mSplitOffset_, nSplitOffset_};

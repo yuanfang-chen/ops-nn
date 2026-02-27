@@ -260,10 +260,13 @@ public:
                         if constexpr (BlockMmadBuilder::formatB == CubeFormat::NZ) {
                             blockCoord = bs.GetSingleBlockCoord(tileIdx);
                         }
+                        if (bs.isSplitSingleK_) {
+                            blockCoord = bs.GetSplitKBlockCoord(tileIdx);
+                        }
                         // cal offset between blocks
                         auto blockOffset = GetOffsetWithoutLayout<BlockCoord, TupleShape, BlockMmadBuilder::formatB, BType>(
                             blockCoord, problemShape_, transA, transB, isBias_, bs.GetSliceParams(), blockShape,
-                            tileL1, bs.GetSplitOffset(), bs.GetTailParams(), bs.splitSingleKIdx_);
+                            tileL1, bs.GetSplitOffset(), bs.GetTailParams(), bs.isSplitSingleK_);
                         if (Get<0>(blockShape) <= 0 || Get<1>(blockShape) <= 0) {
                             UnsetHf32(isHf32);
                             return;
