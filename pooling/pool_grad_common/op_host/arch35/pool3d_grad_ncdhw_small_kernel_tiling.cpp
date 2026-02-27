@@ -93,6 +93,9 @@ void Pool3DGradNCDHWSmallKernelCommonTiling::DoBufferCalculate()
 
     int64_t tmpTotalBufferSize =  splitData.inputBufferSize + splitData.outputBufferSize + splitData.gradBufferSize + splitData.argmaxBufferSize;
     splitData.totalBufferSize = tmpTotalBufferSize * DOUBLE_BUFFER;
+    if (baseData.isPad == 1) {
+        splitData.totalBufferSize += splitData.inputBufferSize;
+    }
 }
 
 bool Pool3DGradNCDHWSmallKernelCommonTiling::IsMeetTargetCoreNum() const

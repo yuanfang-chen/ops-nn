@@ -354,7 +354,7 @@ ge::graphStatus MaxPool3DGradTilingBase::CheckInputValid()
 void MaxPool3DGradTilingBase::SetOtherInputParams()
 {
     inputData.inputDtype = context_->GetInputDesc(ORIG_X_INDEX)->GetDataType();
-    inputData.isInt32Meet = IsGreaterThanInt32Max(inputData) ? 0 : 1;
+    inputData.isInt32Meet = IsGreaterThanInt32Max(inputData) ? 1 : 0;
 }
 
 ge::graphStatus MaxPool3DGradTilingBase::GetShapeAttrsInfo()
