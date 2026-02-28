@@ -16,15 +16,12 @@
 #define OPS_BUILT_IN_OP_TILING_RUNTIME_SMOOTH_L1_LOSS_V2_TILING_H_
 
 #include <string>
-#include <vector>
 #include "register/tilingdata_base.h"
 #include "atvoss/elewise/elewise_tiling.h"
 #include "../../op_kernel/arch35/smooth_l1_loss_v2_tilingdata.h"
 #include "atvoss/reduce/reduce_tiling.h"
 #include "atvoss/broadcast/broadcast_tiling.h"
 
-using namespace SmoothL1LossV2;
-using namespace Ops::Base;
 namespace optiling {
 
 struct SmoothL1LossV2CompileInfo
@@ -53,7 +50,7 @@ private:
     ge::DataType outputDtype;
     gert::TilingContext *tilingContext;
     SmoothL1LossV2TilingKey key;
-    uint32_t reduction;
+    uint32_t reduction = 0;
 };
 } // namespace optiling
 #endif // OPS_BUILT_IN_OP_TILING_RUNTIME_SMOOTH_L1_LOSS_V2_H_

@@ -20,7 +20,6 @@
 #include "atvoss/util/placeholder.h"
 #include "atvoss/reduce/reduce_operator.h"  
 
-using namespace Ops::Base;
 namespace SmoothL1LossV2 {
 using namespace AscendC;
 constexpr int COMPARE_MODE_LT = 0;
