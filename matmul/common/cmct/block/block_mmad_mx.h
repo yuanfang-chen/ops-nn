@@ -565,7 +565,7 @@ public:
         loadData2DMxParams.dstStride = loadData2DMxParams.yStep;
         // AscendC::LoadData(l0bLocal, bl1Local, scaleBl1Local, loadDataParams, loadData2DMxParams);
 
-        LocalTensor<AType> l0bTemp = l0bLocal.template ReinterpretCast<BType>();
+        LocalTensor<BType> l0bTemp = l0bLocal.template ReinterpretCast<BType>();
         AscendC::LoadData(l0bTemp, bl1Local, loadDataParams);
 
         auto layoutScaleBL0 = AscendC::Te::MakeNnLayout<fp8_e8m0_t>(
@@ -575,7 +575,7 @@ public:
         auto layoutScaleBL1 = AscendC::Te::MakeNnLayout<fp8_e8m0_t>(
             Cmct::Gemm::CeilDiv(scaleKL1_, MXFP_DIVISOR_SIZE) * 2, tileL1L0Param.curN);
         auto tensorScaleBL1 = AscendC::Te::MakeTensor(
-            AscendC::Te::MakeL0AmemPtr((__cbuf__ AType*)scaleAl1Local.GetPhyAddr()), layoutScaleBL1);
+            AscendC::Te::MakeL0AmemPtr((__cbuf__ BType*)scaleBl1Local.GetPhyAddr()), layoutScaleBL1);
         AscendC::Te::Copy(
             AscendC::Te::CopyAtom<AscendC::Te::CopyTraits<Tile::CopyL12L0MxScaleB3510>>{}, tensorScaleBL0,
             tensorScaleBL1, MakeCoord(iter * baseK_, 0));
