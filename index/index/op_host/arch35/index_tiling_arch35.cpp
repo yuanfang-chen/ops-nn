@@ -22,8 +22,10 @@
 #include "util/math_util.h"
 #include "index_tiling.h"
 #include "index_tiling_arch35.h"
+#include "../../op_kernel/arch35/index_tiling_key.h"
 
 using namespace AscendC;
+using namespace Index;
 
 namespace optiling {
 // tilingkey
@@ -62,18 +64,19 @@ constexpr uint32_t INDEX_SUPPORT_INT64_TILING_KEY = 10000;
 uint64_t GetDataTypeInByte(gert::TilingContext* context)
 {
     auto paramsDtype = context->GetInputDesc(0)->GetDataType();
+    uint32_t xDtype = 0;
     if (paramsDtype == ge::DT_INT64) {
-        xDType = INPUT_DTYPE_B64;
+        xDtype = INPUT_DTYPE_B64;
     } else if ((paramsDtype == ge::DT_INT32) || (paramsDtype == ge::DT_FLOAT)) {
-        xDType = INPUT_DTYPE_B32;
+        xDtype = INPUT_DTYPE_B32;
     } else if ((paramsDtype == ge::DT_FLOAT16) || (paramsDtype == ge::DT_BF16)) {
-        xDType = INPUT_DTYPE_B16;
+        xDtype = INPUT_DTYPE_B16;
     } else if ((paramsDtype == ge::DT_INT8) || (paramsDtype == ge::DT_UINT8) || (paramsDtype == ge::DT_BOOL)) {
-        xDType = INPUT_DTYPE_B8;
+        xDtype = INPUT_DTYPE_B8;
     } else {
         OP_LOGE("IndexSimt", "input x dtype bytes error!");
     }
-    return xDType;  
+    return xDtype;  
 }
 
 uint32_t IndexSimtTiling::ParamsDtypeImprove(uint32_t lastDimSize, uint32_t dataTypeBytes)
@@ -163,9 +166,9 @@ ge::graphStatus IndexSimtTiling::GetParamsShapeInfo()
     }
     if (!isIndexPut_ && inputDimNum_ == static_cast<uint32_t>(DIM_2) && indicesNum == DIM_2) {
         isPerfTemplate_ = true;
-        PerfTilingData_.set_outputLength(outputLength_);
-        PerfTilingData_.set_inputShape0(inputShapes_[0]);
-        PerfTilingData_.set_inputShape1(inputShapes_[1]);
+        perfTilingData_->outputLength = outputLength_;
+        perfTilingData_->inputShape0 = inputShapes_[0];
+        perfTilingData_->inputShape1 = inputShapes_[1];
     }
     const int64_t paramIndexedSizesIdx = isIndexPut_ ? INDEXED_SIZES_IDX + 1 : INDEXED_SIZES_IDX;
     auto const indexedSizes = context_->GetInputShape(paramIndexedSizesIdx);
@@ -173,34 +176,47 @@ ge::graphStatus IndexSimtTiling::GetParamsShapeInfo()
     auto const indexedSizesShape = indexedSizes->GetStorageShape();
     auto const indexedSizesNum = indexedSizesShape.GetDim(0);
     OP_LOGI("IndexSimt", "input indexed_sizes size: %ld", indexedSizesNum);
-    tilingData_.set_indexedSizesNum(indexedSizesNum);
-    tilingData_.set_indexedDimNum(indicesNum);
+    tilingData_->indexedSizesNum = indexedSizesNum;
+    tilingData_->indexedDimNum = indicesNum;
     auto curIndexShape = context_->GetDynamicInputShape(paramIndicesIdx, 0);
     OP_CHECK_NULL_WITH_CONTEXT(context_, curIndexShape);
     auto const indexSizeVal = curIndexShape->GetStorageShape();
     uint64_t indexLength = indexSizeVal.GetShapeSize();
     // the length of index tensor since they shoud be the same for every dim
-    tilingData_.set_indexSize(indexLength);
+    tilingData_->indexSize = indexLength;
     OP_LOGD("IndexSimt", "indices number: %d, index length: %lu", indicesNum, indexLength);
     return ge::GRAPH_SUCCESS;
 }
 
 ge::graphStatus IndexSimtTiling::GetShapeAttrsInfo()
 {
+    // 获取 tiling 数据
+    tilingData_ = context_->GetTilingData<IndexSimtTilingData>();
+    OP_CHECK_NULL_WITH_CONTEXT(context_, tilingData_);
+    OP_CHECK_IF(
+        memset_s(tilingData_, sizeof(IndexSimtTilingData), 0, sizeof(IndexSimtTilingData)) != EOK,
+        OP_LOGE(context_->GetNodeName(), "set tiling data error"), return ge::GRAPH_FAILED);
+
+    perfTilingData_ = context_->GetTilingData<IndexPerfSimtTilingData>();
+    OP_CHECK_NULL_WITH_CONTEXT(context_, perfTilingData_);
+    OP_CHECK_IF(
+        memset_s(perfTilingData_, sizeof(IndexPerfSimtTilingData), 0, sizeof(IndexPerfSimtTilingData)) != EOK,
+        OP_LOGE(context_->GetNodeName(), "set perf tiling data error"), return ge::GRAPH_FAILED);
+
     if (!isIndexPut_) {
         accumulateMode_ = false;
-        tilingData_.set_accumulateMode(0);
+        tilingData_->accumulateMode = 0;
     } else {
         // attr
         auto const attrs = context_->GetAttrs();
         auto* accumuMode = attrs->GetAttrPointer<bool>(0);
         if (*accumuMode) {
-            tilingData_.set_accumulateMode(1);
+            tilingData_->accumulateMode = 1;
             accumulateMode_ = true;
             OP_LOGD("IndexPutV2", "accumulate mode enabled.");
         } else {
             accumulateMode_ = false;
-            tilingData_.set_accumulateMode(0);
+            tilingData_->accumulateMode = 0;
         }
     }
 
@@ -253,17 +269,17 @@ ge::graphStatus IndexSimtTiling::GenerateTilingKey()
     if (factor == 0) {
         OP_LOGE("IndexSimt", "get index flag failed!");
     }
-    if ((xDType_ == 0 || xDType_ == DTYPE_BOOL) && factor != 1) {
-        xDType_ = factor;
+    if ((xDType == 0 || xDType == DTYPE_BOOL) && factor != 1) {
+        xDType = factor;
     } else {
-        xDType_ = xDType * factor;
+        xDType = xDType * factor;
     }
-    OP_LOGD("IndexSimt", "xDtype is %u", xDType_);
+    OP_LOGD("IndexSimt", "xDtype is %u", xDType);
     auto idxInput = context_->GetInputDesc(isIndexPut_ ? INDICES_IDX + 1 : INDICES_IDX);
     OP_CHECK_NULL_WITH_CONTEXT(context_, idxInput);
     auto idxDtype = idxInput->GetDataType();
     if (idxDtype == ge::DT_INT64) {
-        isIdxInt64_ = true;
+        isIndexInt64 = true;
     }
     return ge::GRAPH_SUCCESS;
 }
@@ -272,7 +288,7 @@ ge::graphStatus IndexSimtTiling::GenIndexTilingKey()
 {
     if (isPerfTemplate_) {
         isPerf = 1;
-        xDType_ = GetDataTypeInByte(context_);
+        xDType = GetDataTypeInByte(context_);
         if (inputLength_ > INT32_MAX || outputLength_ > INT32_MAX) {
             isOverlength = 1;
         }
@@ -282,13 +298,13 @@ ge::graphStatus IndexSimtTiling::GenIndexTilingKey()
     OP_CHECK_NULL_WITH_CONTEXT(context_, firstInput);
     auto paramsDtype = firstInput->GetDataType();
     if (paramsDtype == ge::DT_INT64) {
-        xDType_ = DTYPE_INT64;
+        xDType = DTYPE_INT64;
     } else if (paramsDtype == ge::DT_INT32 || paramsDtype == ge::DT_FLOAT) {
-        xDType_ = DTYPE_INT32;        
+        xDType = DTYPE_INT32;        
     } else if (paramsDtype == ge::DT_FLOAT16 || paramsDtype == ge::DT_BF16) {
-        xDType_ = DTYPE_F16;
+        xDType = DTYPE_F16;
     } else if (paramsDtype == ge::DT_INT8 || paramsDtype == ge::DT_BOOL || paramsDtype == ge::DT_UINT8) {
-        xDType_ = DTYPE_INT8;
+        xDType = DTYPE_INT8;
     } else {
         OP_LOGE("IndexSimt", "input x dtype error!");
         return ge::GRAPH_FAILED;
@@ -297,11 +313,11 @@ ge::graphStatus IndexSimtTiling::GenIndexTilingKey()
     if (factor == 0UL) {
         OP_LOGE("IndexSimt", "get index flag failed!");
     }
-    xDType_ = static_cast<uint32_t>(xDType_ * factor);
+    xDType = static_cast<uint32_t>(xDType * factor);
     if (inputLength_ > INT32_MAX || outputLength_ > INT32_MAX) {
         isOverlength = 1;
     }
-    OP_LOGI("IndexSimt", "tiling key is %u", xDType_);
+    OP_LOGI("IndexSimt", "tiling key is %u", xDType);
     return ge::GRAPH_SUCCESS;
 }
 
@@ -319,19 +335,18 @@ ge::graphStatus IndexSimtTiling::GetWorkspaceSize()
 
 ge::graphStatus IndexSimtTiling::PostTiling()
 {
-    tilingData_.set_inputShape(inputShapes_);
-    tilingData_.set_inputDimNum(inputDimNum_);
-    tilingData_.set_inputLength(inputLength_);
-    tilingData_.set_outputLength(outputLength_);
     uint64_t usedThread = indexedDimNum_ >= LIMIT_DIM ? LIMIT_THREAD : MAX_THREAD;
     if (isPerfTemplate_) {
         usedThread = MAX_THREAD;
-        PerfTilingData_.SaveToBuffer(
-            context_->GetRawTilingData()->GetData(), context_->GetRawTilingData()->GetCapacity());
-        context_->GetRawTilingData()->SetDataSize(PerfTilingData_.GetDataSize());
+        // perfTilingData_ 已经在 GetShapeAttrsInfo 中初始化
     } else {
-        tilingData_.SaveToBuffer(context_->GetRawTilingData()->GetData(), context_->GetRawTilingData()->GetCapacity());
-        context_->GetRawTilingData()->SetDataSize(tilingData_.GetDataSize());
+        // tilingData_ 已经在 GetShapeAttrsInfo 中初始化
+        for (int i = 0; i < 8; i++) {
+            tilingData_->inputShape[i] = inputShapes_[i];
+        }
+        tilingData_->inputDimNum = inputDimNum_;
+        tilingData_->inputLength = inputLength_;
+        tilingData_->outputLength = outputLength_;
     }
     context_->SetBlockDim(std::min(Ops::Base::CeilDiv(outputLength_, usedThread), coreNum_));
     context_->SetLocalMemorySize(DCACHE_SIZE);
