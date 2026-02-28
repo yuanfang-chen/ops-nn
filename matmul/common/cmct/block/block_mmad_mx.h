@@ -25,6 +25,7 @@
 #include "include/experimental/tensor_api/tensor.h"
 #include "../tile/compute.h"
 #include "../tile/copy_l1_to_l0a.h"
+#include "../tile/copy_l1_to_l0b.h"
 
 namespace Cmct {
 namespace Gemm {
@@ -507,7 +508,7 @@ public:
         auto layoutScaleAL1 = AscendC::Te::MakeZzLayout<fp8_e8m0_t>(
             tileL1L0Param.curM, Cmct::Gemm::CeilDiv(curScaleKL1, MXFP_DIVISOR_SIZE) * 2);
         auto tensorScaleAL1 = AscendC::Te::MakeTensor(
-            AscendC::Te::MakeL0AmemPtr((__cbuf__ AType*)scaleAl1Local.GetPhyAddr()), layoutScaleAL0);
+            AscendC::Te::MakeL0AmemPtr((__cbuf__ AType*)scaleAl1Local.GetPhyAddr()), layoutScaleAL1);
         AscendC::Te::Copy(
             AscendC::Te::CopyAtom<AscendC::Te::CopyTraits<Tile::CopyL12L0MxScaleA3510>>{}, tensorScaleAL0,
             tensorScaleAL1, MakeCoord(0, iter * baseK_));
@@ -562,7 +563,23 @@ public:
         loadData2DMxParams.yStep = Cmct::Gemm::CeilDiv(tileL1L0Param.curKL0, MXFP_DIVISOR_SIZE);
         loadData2DMxParams.srcStride = Cmct::Gemm::CeilDiv(scaleKL1_, MXFP_DIVISOR_SIZE);
         loadData2DMxParams.dstStride = loadData2DMxParams.yStep;
-        AscendC::LoadData(l0bLocal, bl1Local, scaleBl1Local, loadDataParams, loadData2DMxParams);
+        // AscendC::LoadData(l0bLocal, bl1Local, scaleBl1Local, loadDataParams, loadData2DMxParams);
+
+        LocalTensor<AType> l0bTemp = l0bLocal.template ReinterpretCast<BType>();
+        AscendC::LoadData(l0bTemp, bl1Local, loadDataParams);
+
+        auto layoutScaleBL0 = AscendC::Te::MakeNnLayout<fp8_e8m0_t>(
+            Cmct::Gemm::CeilDiv(tileL1L0Param.curKL0, MXFP_DIVISOR_SIZE) * 2, tileL1L0Param.curN);
+        auto tensorScaleBL0 =
+            AscendC::Te::MakeTensor(AscendC::Te::MakeL0BmemPtr((__cb__ BType*)l0bLocal.GetPhyAddr()), layoutScaleBL0);
+        auto layoutScaleBL1 = AscendC::Te::MakeNnLayout<fp8_e8m0_t>(
+            Cmct::Gemm::CeilDiv(scaleKL1_, MXFP_DIVISOR_SIZE) * 2, tileL1L0Param.curN);
+        auto tensorScaleBL1 = AscendC::Te::MakeTensor(
+            AscendC::Te::MakeL0AmemPtr((__cbuf__ AType*)scaleAl1Local.GetPhyAddr()), layoutScaleBL1);
+        AscendC::Te::Copy(
+            AscendC::Te::CopyAtom<AscendC::Te::CopyTraits<Tile::CopyL12L0MxScaleB3510>>{}, tensorScaleBL0,
+            tensorScaleBL1, MakeCoord(iter * baseK_, 0));
+
         if constexpr (!transB) {
             if ((n1 & 1) != 0) {
                 PipeBarrier<PIPE_MTE1>();
