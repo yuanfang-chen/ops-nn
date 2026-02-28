@@ -38,10 +38,10 @@ ge::graphStatus SmoothL1LossV2Tiling::CheckShape()
 {
     auto predictStorageShape = tilingContext->GetInputShape(0);
     OP_CHECK_NULL_WITH_CONTEXT(tilingContext, predictStorageShape);
-    const gert::Shape& inputPShape = Ops::Base::EnsureNotScalar(predictStorageShape->GetStorageShape());
+    const gert::Shape& inputPShape = EnsureNotScalar(predictStorageShape->GetStorageShape());
     auto labelStorageShape = tilingContext->GetInputShape(1);
     OP_CHECK_NULL_WITH_CONTEXT(tilingContext, labelStorageShape);
-    const gert::Shape& inputLShape = Ops::Base::EnsureNotScalar(labelStorageShape->GetStorageShape());
+    const gert::Shape& inputLShape = EnsureNotScalar(labelStorageShape->GetStorageShape());
     auto inputPDesc = tilingContext->GetInputDesc(0);
     OP_CHECK_NULL_WITH_CONTEXT(tilingContext, inputPDesc);
     auto inputLDesc = tilingContext->GetInputDesc(1);
@@ -108,9 +108,9 @@ ge::graphStatus SmoothL1LossV2Tiling::TilingEle()
 
 ge::graphStatus SmoothL1LossV2Tiling::TilingReduce(const SmoothL1LossV2CompileInfo* compileInfo)
 {
-    Ops::Base::ReduceOpInputParam opInput;
+    ReduceOpInputParam opInput;
     OP_CHECK_IF(
-        (Ops::Base::ReduceOpTmpl::GetInputParam(tilingContext, opInput, 0) == ge::GRAPH_FAILED),
+        (ReduceOpTmpl::GetInputParam(tilingContext, opInput, 0) == ge::GRAPH_FAILED),
         OP_LOGE(tilingContext->GetNodeName(), "ReduceOp get x input failed"), return ge::GRAPH_FAILED);
 
     opInput.axes.resize(opInput.shape.size());
@@ -153,7 +153,7 @@ ge::graphStatus SmoothL1LossV2Tiling::RunTiling(const SmoothL1LossV2CompileInfo*
 {
     OP_CHECK_IF(
         CheckShape() == ge::GRAPH_FAILED, OP_LOGE(tilingContext, "check shape failed"), return ge::GRAPH_FAILED);
-    tiling = tilingContext->GetTilingData<SmoothL1LossV2TilingData>();
+    tiling = tilingContext->GetTilingData<SmoothL1LossV2::SmoothL1LossV2TilingData>();
     OP_CHECK_NULL_WITH_CONTEXT(tilingContext, tiling);
     auto attrs = tilingContext->GetAttrs();
     OP_CHECK_NULL_WITH_CONTEXT(tilingContext, attrs);
