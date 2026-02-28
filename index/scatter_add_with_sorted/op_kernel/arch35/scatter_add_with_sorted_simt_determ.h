@@ -105,7 +105,6 @@ __simt_vf__ __aicore__ LAUNCH_BOUND(THREAD_NUM_DETERM) inline void ScatterAddWit
                 indexWorkspace[TWO * blockIdx] = indexWorkspace1;
                 indexWorkspace[TWO * blockIdx + 1] = indexWorkspace2;
             }
-
         } else if (isCoreFirstIndices) {
             if (flag1) {
                 sumWorkspace[totalCol * TWO * blockIdx + colIdx] = sumRes;
@@ -117,7 +116,6 @@ __simt_vf__ __aicore__ LAUNCH_BOUND(THREAD_NUM_DETERM) inline void ScatterAddWit
             if (colIdx == 0) {
                 indexWorkspace[TWO * blockIdx] = indexWorkspace1;
             }
-
         } else if (isCoreLastIndices) {
             if (flag2) {
                 sumWorkspace[totalCol * (TWO * blockIdx + 1) + colIdx] = sumRes;
