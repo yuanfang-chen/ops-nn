@@ -18,13 +18,11 @@
 #include "atvoss/elewise/elewise_base_struct.h"
 #include "atvoss/reduce/reduce_tiling_data.h" 
 
-using namespace Ops::Base;
-
 namespace SmoothL1LossV2 {
 
 struct SmoothL1LossV2TilingData {
-    EleBaseTilingData baseTiling;
-    ReduceOpTilingData reduceTiling;
+    Ops::Base::EleBaseTilingData baseTiling;
+    Ops::Base::ReduceOpTilingData reduceTiling;
     float Sigma;
     float MultiplyValue;
     float AddsValue;
