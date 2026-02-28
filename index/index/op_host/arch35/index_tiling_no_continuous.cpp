@@ -410,6 +410,7 @@ ge::graphStatus IndexNonContinuousTiling::GetShapeAttrsInfo() {
     OP_LOGD("IndexNonContinuousTiling", "tiling for %s", op_type);
     isIndexPut_ = std::string_view(op_type) == "IndexPutV2";
     // 获取 tiling 数据
+    m_tilingData_ = context_->GetTilingData<IndexNonContinuousTilingData>();
     OP_CHECK_NULL_WITH_CONTEXT(context_, m_tilingData_);
     OP_CHECK_IF(
         memset_s(m_tilingData_, sizeof(IndexNonContinuousTilingData), 0, sizeof(IndexNonContinuousTilingData)) != EOK,
@@ -508,8 +509,6 @@ ge::graphStatus IndexNonContinuousTiling::GetShapeAttrsInfo() {
 }
 
 ge::graphStatus IndexNonContinuousTiling::DoOpTiling() {
-    m_tilingData_ = context_->GetTilingData<IndexNonContinuousTilingData>();
-    OP_CHECK_NULL_WITH_CONTEXT(context_, m_tilingData_);
     CoalesceIndex(); 
     GenNonContinuousTilingKey(); 
     SetTilingData();
