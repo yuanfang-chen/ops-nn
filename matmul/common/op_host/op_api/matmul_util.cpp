@@ -115,6 +115,7 @@ static inline bool CheckNpuArchIsSupportBf16(void)
 static inline bool CheckMMV3NzNzNdSupport(MmOpInfo& mmOpInfo)
 {
     if (mmOpInfo.ori_info.self_dtype != mmOpInfo.ori_info.mat2_dtype ||
+        mmOpInfo.ori_info.self_dtype != mmOpInfo.ori_info.bias_dtype ||
         ALIGN_UNIT_MAP.find(mmOpInfo.ori_info.self_dtype) == ALIGN_UNIT_MAP.end()) {
         return false;
     }
@@ -1033,7 +1034,7 @@ aclnnStatus CreateMatmulOpInfo(const aclTensor* self, const aclTensor* mat2, con
     // 不同芯片能力不同
     // 1980 1951 shape是否对齐
     // fp16 fp32 选择，1980 vector支持fp32
-    SetMatmulOpSupportFormat(self, mat2, mmOpInfo);
+    SetMatmulOpSupportFormat(self, mat2, bias, mmOpInfo);
 
     // 获取aicore数目
     mmOpInfo.aiCoreCnt = GetCurrentPlatformInfo().GetCubeCoreNum();
