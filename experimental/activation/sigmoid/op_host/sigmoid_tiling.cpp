@@ -26,7 +26,7 @@ namespace optiling {
 
 using namespace Ops::NN::OpTiling;
 
-uint32_t BLOCK_SIZE;
+uint32_t blockSize;
 constexpr uint32_t BUFFER_NUM = 2;
 constexpr uint32_t WS_SYS_SIZE = 0;
 
@@ -63,8 +63,8 @@ static ge::graphStatus GetPlatformInfo(gert::TilingContext* context, uint64_t& u
     auto ascendcPlatform = platform_ascendc::PlatformAscendC(context->GetPlatformInfo());
     ascendcPlatform.GetCoreMemSize(platform_ascendc::CoreMemType::UB, ubSize);
     coreNum = ascendcPlatform.GetCoreNum();
-    BLOCK_SIZE = Ops::Base::GetUbBlockSize(context);
-    OP_CHECK_IF(BLOCK_SIZE <= 0, OP_LOGE(context, "BLOCK_SIZE is less than or equal to 0"), return ge::GRAPH_FAILED);
+    blockSize = Ops::Base::GetUbBlockSize(context);
+    OP_CHECK_IF(blockSize <= 0, OP_LOGE(context, "blockSize is less than or equal to 0"), return ge::GRAPH_FAILED);
     OP_CHECK_IF(coreNum <= 0, OP_LOGE(context, "coreNum is less than or equal to 0"), return ge::GRAPH_FAILED);
     OP_CHECK_IF(ubSize == 0, OP_LOGE(context, "ubSize is 0"), return ge::GRAPH_FAILED);
     
@@ -159,19 +159,19 @@ static ge::graphStatus GetShapeAttrsInfo(
         OP_LOGE(context, "ubDataNumber is 0");
         return ge::GRAPH_FAILED;
     }
-    if (BLOCK_SIZE == 0) {
-        OP_LOGE(context, "BLOCK_SIZE is 0");
+    if (blockSize == 0) {
+        OP_LOGE(context, "blockSize is 0");
         return ge::GRAPH_FAILED;
     }
-    tileBlockNum = (ubSize / BLOCK_SIZE) / ubDataNumber;
+    tileBlockNum = (ubSize / blockSize) / ubDataNumber;
     
     if (inputBytes == 0) {
         OP_LOGE(context, "inputBytes is 0");
         return ge::GRAPH_FAILED;
     }
     
-    tileDataNum = (tileBlockNum * BLOCK_SIZE) / inputBytes;
-    inputLengthAlgin32 = (((inputLength + BLOCK_SIZE - 1) / BLOCK_SIZE) * BLOCK_SIZE);
+    tileDataNum = (tileBlockNum * blockSize) / inputBytes;
+    inputLengthAlgin32 = (((inputLength + blockSize - 1) / blockSize) * blockSize);
     
     return ge::GRAPH_SUCCESS;
 }
@@ -181,23 +181,23 @@ static ge::graphStatus CalculateCoreBlockNums(gert::TilingContext* context,
     uint64_t& smallCoreDataNum, uint64_t& bigCoreDataNum, uint64_t& smallTailDataNum, uint64_t& bigTailDataNum,
     uint64_t& finalSmallTileNum, uint64_t& finalBigTileNum, uint64_t& tailBlockNum)
 {
-    if (BLOCK_SIZE == 0 || coreNum <= 0 || tileBlockNum == 0 || inputBytes == 0) {
-        OP_LOGE(context, "invalid BLOCK_SIZE/coreNum/tileBlockNum/inputBytes");
+    if (blockSize == 0 || coreNum <= 0 || tileBlockNum == 0 || inputBytes == 0) {
+        OP_LOGE(context, "invalid blockSize/coreNum/tileBlockNum/inputBytes");
         return ge::GRAPH_FAILED;
     }
     
     uint64_t coreNumUint = static_cast<uint64_t>(coreNum);
-    uint64_t everyCoreInputBlockNum = inputLengthAlgin32 / BLOCK_SIZE / coreNumUint;
-    tailBlockNum = (inputLengthAlgin32 / BLOCK_SIZE) % coreNumUint;
+    uint64_t everyCoreInputBlockNum = inputLengthAlgin32 / blockSize / coreNumUint;
+    tailBlockNum = (inputLengthAlgin32 / blockSize) % coreNumUint;
     
-    smallCoreDataNum = everyCoreInputBlockNum * BLOCK_SIZE / inputBytes;
+    smallCoreDataNum = everyCoreInputBlockNum * blockSize / inputBytes;
     uint64_t smallTileNum = everyCoreInputBlockNum / tileBlockNum;
     finalSmallTileNum = (everyCoreInputBlockNum % tileBlockNum) == 0 ? smallTileNum : smallTileNum + 1;
     smallTailDataNum = smallCoreDataNum - (tileDataNum * smallTileNum);
     smallTailDataNum = smallTailDataNum == 0 ? tileDataNum : smallTailDataNum;
 
     everyCoreInputBlockNum += 1;
-    bigCoreDataNum = everyCoreInputBlockNum * BLOCK_SIZE / inputBytes;
+    bigCoreDataNum = everyCoreInputBlockNum * blockSize / inputBytes;
     uint64_t bigTileNum = everyCoreInputBlockNum / tileBlockNum;
     finalBigTileNum = (everyCoreInputBlockNum % tileBlockNum) == 0 ? bigTileNum : bigTileNum + 1;
     bigTailDataNum = bigCoreDataNum - tileDataNum * bigTileNum;
@@ -253,11 +253,11 @@ static ge::graphStatus SigmoidTilingFunc(gert::TilingContext* context)
     } else {
         // There is at least 32B of data on each core, satisfying several settings for several cores. 
         // The maximum number of audits is the actual number of audits
-        if (BLOCK_SIZE == 0) {
-            OP_LOGE(context, "BLOCK_SIZE is 0");
+        if (blockSize == 0) {
+            OP_LOGE(context, "blockSize is 0");
             return ge::GRAPH_FAILED;
         }
-        uint64_t maxBlocks = inputLengthAlgin32 / BLOCK_SIZE;
+        uint64_t maxBlocks = inputLengthAlgin32 / blockSize;
         coreNum = (limitedCoreNum < maxBlocks) ? static_cast<int64_t>(limitedCoreNum) : static_cast<int64_t>(maxBlocks);
     }
     
