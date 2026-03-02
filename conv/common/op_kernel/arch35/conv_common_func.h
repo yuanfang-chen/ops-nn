@@ -261,7 +261,6 @@ struct IterateAll {
         return IterateAll<Intf, ImplType>::call(self, output, output1, enPartialSum);
     }
 
-    // IterateAll会跳转到这里
     template <bool sync = true>
     static __aicore__ inline bool call(
         Intf *self, const GlobalTensor<typename Intf::OutputT> &output0,
