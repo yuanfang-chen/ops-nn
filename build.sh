@@ -162,7 +162,7 @@ usage() {
         echo "                           Set ascend third_party package install path, default ./third_party"
         echo "    --oom                  Build with oom mode on the kernel side, with options: '-g --cce-enable-oom'"
         echo "    --dump_cce             Dump kernel precompiled files (.i) for debugging"
-        echo "    --bisheng_flags=flag1,flag2"
+        echo "    --bisheng_flags=ccec_g,oom"
         echo "                           Specify bisheng compiler flags (comma-separated for multiple)"
         echo $dotted_line
         echo "Examples:"
@@ -182,7 +182,7 @@ usage() {
         echo "    --build-type=<Type>    Specify build-type (Type options: Release/Debug), Default:Release"
         echo "    --oom                  Build with oom mode on the kernel side, with options: '-g --cce-enable-oom'"
         echo "    --dump_cce             Dump kernel precompiled files (.i) for debugging"
-        echo "    --bisheng_flags=flag1,flag2"
+        echo "    --bisheng_flags=ccec_g,oom"
         echo "                           Specify bisheng compiler flags (comma-separated for multiple)"
         echo "    --no_force             Don't force dependency installation"
         echo $dotted_line
@@ -1196,8 +1196,6 @@ build_ut() {
 build_single_example() {
   echo "Start to run example,op_name:${OP_NAME} example_name:${example} mode:${EXAMPLE_MODE}."
 
-  local command=""
-
   if [[ "${ENABLE_SIMULATOR}" == "TRUE" ]]; then
     if [[ "${EXAMPLE_MODE}" == "graph" ]]; then
       usage "run_example"
@@ -1205,8 +1203,8 @@ build_single_example() {
     fi
     # 根据soc设置仿真库路径
     if [[ -n $COMPUTE_UNIT_SHORT ]]; then
-      IFS=';' read -ra unit <<<"$COMPUTE_UNIT_SHORT"
-      unit=${unit[0]}
+      IFS=';' read -ra COMPUTE_UNITS <<<"$COMPUTE_UNIT_SHORT"
+      unit=${COMPUTE_UNITS[0]}
     else
       unit="ascend910b"
     fi
@@ -1215,8 +1213,12 @@ build_single_example() {
       exit 1
     fi
     SIMULATOR_PATH="${ASCEND_HOME_PATH}/${ARCH_INFO}-linux/simulator/dav_${SOC_TO_ARCH[${unit}]}/lib"
-    if [[ ! -f ${SIMULATOR_PATH}/libruntime_camodel.so || ! -f ${SIMULATOR_PATH}/libnpu_drv_camodel.so ]]; then
-      echo "[ERROR] ${SIMULATOR_PATH}/libruntime_camodel.so or ${SIMULATOR_PATH}/libnpu_drv_camodel.so not found."
+    if [[ ! -f ${SIMULATOR_PATH}/libruntime_camodel.so ]]; then
+      echo "[ERROR] ${SIMULATOR_PATH}/libruntime_camodel.so not found."
+      exit 1
+    fi
+    if [[ ! -f ${SIMULATOR_PATH}/libnpu_drv_camodel.so ]]; then
+      echo "[ERROR] ${SIMULATOR_PATH}/libnpu_drv_camodel.so not found."
       exit 1
     fi
     rm -fr ${BUILD_PATH}/simulator
