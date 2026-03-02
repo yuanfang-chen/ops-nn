@@ -295,7 +295,6 @@ main() {
           cmd="${cmd} --op_debug_config=${op_debug_configs[*]}"
           IFS="$OLD_IFS"
         fi
-
         if [[ -n "$kernel_template_input" ]]; then
           echo "kernel_template_input is: ${kernel_template_input}"
           cmd="${cmd} --kernel-template-input=${kernel_template_input}"

@@ -178,7 +178,7 @@ usage() {
         echo "    --oom                  Build with oom mode on the kernel side, with options: '-g --cce-enable-oom'"
         echo "    --dump_cce             Dump kernel precompiled files (.i) for debugging"
         echo "    --no_force             Don't force dependency installation"
-        echo "    --kernel_template_input=kerneltemplateinput1,kerneltemplateinput2      Specify kernel template input for kernel precompiled file"
+        echo "    --kernel_template_input=kerneltemplateinput1     Specify kernel template input for kernel precompiled file"
         echo $dotted_line
         echo "Examples:"
         echo "    bash build.sh --opkernel --soc=ascend310p --ops=transpose_batch_mat_mul,fatrelu_mul"
