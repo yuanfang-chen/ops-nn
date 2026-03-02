@@ -162,7 +162,7 @@ struct CopyScaleGM2L1 {
         uint16_t dnNum = 1;
         // TODO: 注意nValue和的dValue数据类型
         uint32_t nValue =
-            GetEleFromLayout<decltype(srcLayout), AttrInfo::SHAPE, AttrInfo::COLUMN, 1>(srcLayout) / sizeof(half);
+            GetEleFromLayout<decltype(srcLayout), AttrInfo::SHAPE, AttrInfo::COLUMN, 1>(srcLayout);
         uint32_t dValue = GetEleFromLayout<decltype(srcLayout), AttrInfo::SHAPE, AttrInfo::ROW, 1>(srcLayout);
         uint64_t srcDnMatrixStride = 0;
 
@@ -170,7 +170,7 @@ struct CopyScaleGM2L1 {
             GetEleFromLayout<decltype(srcLayout), AttrInfo::STRIDE, AttrInfo::ROW, 1>(srcLayout) / sizeof(half);
         uint64_t srcDValue = srcRowStride;
         uint16_t dstNzC0Stride =
-            GetEleFromLayout<decltype(dstLayout), AttrInfo::STRIDE, AttrInfo::ROW, 1>(dstLayout) / C0_SIZE;
+            GetEleFromLayout<decltype(dstLayout), AttrInfo::STRIDE, AttrInfo::ROW, 1>(dstLayout) / sizeof(half);
         uint16_t dstNzNStride = 1;
         uint32_t dstNzMatrixStride = 0;
 
