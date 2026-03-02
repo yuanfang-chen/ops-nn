@@ -10,7 +10,7 @@
 
 /*!
  * \file scatter_elements_v2_cache_scatter_add.h
- * \brief
+ * \brief T: half, float, int32 U: int32
  */
 
 #ifndef SCATTER_ELEMENTS_CACHE_SCATTER_ADD_H
@@ -51,6 +51,7 @@ private:
             this->PIPE_S_MTE3();
             this->CopyOutXRows(startTask, tasks);
         }
+        this->PIPE_MTE3_S();
     }
 
     __aicore__ inline void DoRowsScatterAddSliceIndices(uint64_t startTask, uint64_t tasks) {
@@ -77,27 +78,17 @@ private:
     }
 
     __aicore__ inline void DoRowsScatterAddSliceOneByOne(uint64_t indicesNums, uint64_t taskId) {
-        if constexpr (is_same<T, float>::value || is_same<T, int32_t>::value) {
-            uint64_t mask[1];
-            uint64_t aligned = BLOCK_SIZE / sizeof(T);
-            for (uint64_t i = 0; i < indicesNums; i++) {
-                int32_t indexValue = this->indicesLocalTensor.GetValue(i);
-                T value = this->updatesLocalTensor.GetValue(i);
-                uint32_t dst = taskId * this->xDim1 + indexValue;
-                int32_t dstAligned = (dst / aligned) * aligned;
-                mask[0] = 0b1 << (dst - dstAligned);
-                PipeBarrier<PIPE_V>();
-                Adds(this->xLocalTensor[dstAligned], this->xLocalTensor[dstAligned], value, mask, 1, {1,1,8,8});
-                PipeBarrier<PIPE_V>();
-            }
-        } else {
-            for (uint64_t i = 0; i < indicesNums; i++) {
-                int32_t indexValue = this->indicesLocalTensor.GetValue(i);
-                T value = this->updatesLocalTensor.GetValue(i);
-                uint32_t dst = taskId * this->xDim1 + indexValue;
-                value += this->xLocalTensor.GetValue(dst);
-                this->xLocalTensor.SetValue(dst, value);
-            }
+        uint64_t mask[1];
+        uint64_t aligned = BLOCK_SIZE / sizeof(T);
+        for (uint64_t i = 0; i < indicesNums; i++) {
+            int32_t indexValue = this->indicesLocalTensor.GetValue(i);
+            T value = this->updatesLocalTensor.GetValue(i);
+            uint32_t dst = taskId * this->xDim1 + indexValue;
+            int32_t dstAligned = (dst / aligned) * aligned;
+            mask[0] = 0b1 << (dst - dstAligned);
+            PipeBarrier<PIPE_V>();
+            Adds(this->xLocalTensor[dstAligned], this->xLocalTensor[dstAligned], value, mask, 1, {1,1,8,8});
+            PipeBarrier<PIPE_V>();
         }
     }
 
@@ -138,30 +129,18 @@ private:
     }
 
     __aicore__ inline void DoRowsScatterAddAggOneByOne(uint64_t rowNums, uint64_t updatesBlockLengh, uint64_t xStartRow) {
-        if constexpr (is_same<T, float>::value || is_same<T, int32_t>::value) {
-            uint64_t mask[1];
-            uint64_t aligned = BLOCK_SIZE / sizeof(T);
-            for (uint64_t i = 0; i < rowNums; i++) {
-                for (uint64_t j = 0; j < this->indicesDim1; j++) {
-                    int32_t indexValue = this->indicesLocalTensor.GetValue(i * this->indicesDim1 + j);
-                    T value = this->updatesLocalTensor.GetValue(i * updatesBlockLengh + j);
-                    uint32_t dst = (xStartRow + i) * this->xDim1 + indexValue;
-                    int32_t dstAligned = (dst / aligned) * aligned;
-                    mask[0] = 0b1 << (dst - dstAligned);
-                    PipeBarrier<PIPE_V>();
-                    Adds(this->xLocalTensor[dstAligned], this->xLocalTensor[dstAligned], value, mask, 1, {1,1,8,8});
-                    PipeBarrier<PIPE_V>();
-                }
-            }
-        } else {
-            for (uint64_t i = 0; i < rowNums; i++) {
-                for (uint64_t j = 0; j < this->indicesDim1; j++) {
-                    int32_t indexValue = this->indicesLocalTensor.GetValue(i * this->indicesDim1 + j);
-                    T value = this->updatesLocalTensor.GetValue(i * updatesBlockLengh + j);
-                    uint32_t dst = (xStartRow + i) * this->xDim1 + indexValue;
-                    value += this->xLocalTensor.GetValue(dst);
-                    this->xLocalTensor.SetValue(dst, value);
-                }
+        uint64_t mask[1];
+        uint64_t aligned = BLOCK_SIZE / sizeof(T);
+        for (uint64_t i = 0; i < rowNums; i++) {
+            for (uint64_t j = 0; j < this->indicesDim1; j++) {
+                int32_t indexValue = this->indicesLocalTensor.GetValue(i * this->indicesDim1 + j);
+                T value = this->updatesLocalTensor.GetValue(i * updatesBlockLengh + j);
+                uint32_t dst = (xStartRow + i) * this->xDim1 + indexValue;
+                int32_t dstAligned = (dst / aligned) * aligned;
+                mask[0] = 0b1 << (dst - dstAligned);
+                PipeBarrier<PIPE_V>();
+                Adds(this->xLocalTensor[dstAligned], this->xLocalTensor[dstAligned], value, mask, 1, {1,1,8,8});
+                PipeBarrier<PIPE_V>();
             }
         }
     }
@@ -199,6 +178,7 @@ private:
             this->PIPE_S_MTE3();
             this->CopyOutXRows(startTask, tasks);
         }
+        this->PIPE_MTE3_S();
     }
 
     __aicore__ inline void DoRowsScatterAddValueSliceIndices(uint64_t startTask, uint64_t tasks) {
@@ -223,25 +203,16 @@ private:
     }
 
     __aicore__ inline void DoRowsScatterAddValueSliceOneByOne(uint64_t indicesNums, uint64_t taskId) {
-        if constexpr (is_same<T, float>::value || is_same<T, int32_t>::value) {
-            uint64_t mask[1];
-            uint64_t aligned = BLOCK_SIZE / sizeof(T);
-            for (uint64_t i = 0; i < indicesNums; i++) {
-                int32_t indexValue = this->indicesLocalTensor.GetValue(i);
-                uint32_t dst = taskId * this->xDim1 + indexValue;
-                int32_t dstAligned = (dst / aligned) * aligned;
-                mask[0] = 0b1 << (dst - dstAligned);
-                PipeBarrier<PIPE_V>();
-                Adds(this->xLocalTensor[dstAligned], this->xLocalTensor[dstAligned], this->updatesValue, mask, 1, {1,1,8,8});
-                PipeBarrier<PIPE_V>();
-            }
-        } else {
-            for (uint64_t i = 0; i < indicesNums; i++) {
-                int32_t indexValue = this->indicesLocalTensor.GetValue(i);
-                uint32_t dst = taskId * this->xDim1 + indexValue;
-                T value = this->xLocalTensor.GetValue(dst) + this->updatesValue;
-                this->xLocalTensor.SetValue(dst, value);
-            }
+        uint64_t mask[1];
+        uint64_t aligned = BLOCK_SIZE / sizeof(T);
+        for (uint64_t i = 0; i < indicesNums; i++) {
+            int32_t indexValue = this->indicesLocalTensor.GetValue(i);
+            uint32_t dst = taskId * this->xDim1 + indexValue;
+            int32_t dstAligned = (dst / aligned) * aligned;
+            mask[0] = 0b1 << (dst - dstAligned);
+            PipeBarrier<PIPE_V>();
+            Adds(this->xLocalTensor[dstAligned], this->xLocalTensor[dstAligned], this->updatesValue, mask, 1, {1,1,8,8});
+            PipeBarrier<PIPE_V>();
         }
     }
 
@@ -279,28 +250,17 @@ private:
     }
 
     __aicore__ inline void DoRowsScatterAddValueAggOneByOne(uint64_t rowNums, uint64_t updatesBlockLengh, uint64_t xStartRow) {
-        if constexpr (is_same<T, float>::value || is_same<T, int32_t>::value) {
-            uint64_t mask[1];
-            uint64_t aligned = BLOCK_SIZE / sizeof(T);
-            for (uint64_t i = 0; i < rowNums; i++) {
-                for (uint64_t j = 0; j < this->indicesDim1; j++) {
-                    int32_t indexValue = this->indicesLocalTensor.GetValue(i * this->indicesDim1 + j);
-                    uint32_t dst = (xStartRow + i) * this->xDim1 + indexValue;
-                    int32_t dstAligned = (dst / aligned) * aligned;
-                    mask[0] = 0b1 << (dst - dstAligned);
-                    PipeBarrier<PIPE_V>();
-                    Adds(this->xLocalTensor[dstAligned], this->xLocalTensor[dstAligned], this->updatesValue, mask, 1, {1,1,8,8});
-                    PipeBarrier<PIPE_V>();
-                }
-            }
-        } else {
-            for (uint64_t i = 0; i < rowNums; i++) {
-                for (uint64_t j = 0; j < this->indicesDim1; j++) {
-                    int32_t indexValue = this->indicesLocalTensor.GetValue(i * this->indicesDim1 + j);
-                    uint32_t dst = (xStartRow + i) * this->xDim1 + indexValue;
-                    T value = this->xLocalTensor.GetValue(dst) + this->updatesValue;
-                    this->xLocalTensor.SetValue(dst, value);
-                }
+        uint64_t mask[1];
+        uint64_t aligned = BLOCK_SIZE / sizeof(T);
+        for (uint64_t i = 0; i < rowNums; i++) {
+            for (uint64_t j = 0; j < this->indicesDim1; j++) {
+                int32_t indexValue = this->indicesLocalTensor.GetValue(i * this->indicesDim1 + j);
+                uint32_t dst = (xStartRow + i) * this->xDim1 + indexValue;
+                int32_t dstAligned = (dst / aligned) * aligned;
+                mask[0] = 0b1 << (dst - dstAligned);
+                PipeBarrier<PIPE_V>();
+                Adds(this->xLocalTensor[dstAligned], this->xLocalTensor[dstAligned], this->updatesValue, mask, 1, {1,1,8,8});
+                PipeBarrier<PIPE_V>();
             }
         }
     }
