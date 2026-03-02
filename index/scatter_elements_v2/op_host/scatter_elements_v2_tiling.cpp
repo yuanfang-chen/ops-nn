@@ -567,8 +567,6 @@ bool ScatterElementsV2Tiling::CacheOpShapeCheck(size_t inputDimNum) const {
         OP_LOGD("ScatterElementsV2", "updates is scalar Tensor.");
         updatesShape = indicesShape;
     }
-
-    // 二维首轴完全支持
     
     // 多维首轴 要求后面维度完全相同，二维不要求尾轴相同
     if (realDim == 0 && inputDimNum != TWO_DIM) {
@@ -630,7 +628,6 @@ bool ScatterElementsV2Tiling::CacheOpSupport() const {
 
     auto attrs = tilingContext->GetAttrs();
     auto inputDtype = tilingContext->GetInputDesc(INPUT_0)->GetDataType();
-    // 支持所有数据类型
 
     const int* dim = (attrs->GetAttrPointer<int>(0));
     OP_CHECK_NULL_WITH_CONTEXT(tilingContext, dim);
@@ -641,7 +638,11 @@ bool ScatterElementsV2Tiling::CacheOpSupport() const {
     auto updatesShape = tilingContext->GetInputShape(INPUT_2)->GetStorageShape();
     auto inputDimNum = inputShape.GetDimNum();
     realDim = (*dim < 0 ? *dim + inputDimNum : *dim);
-    // 尾轴场景统一走新分支
+    // 尾轴场景且非bool类型输入，不支持
+    if (realDim == inputDimNum - 1 && inputDtype != ge::DT_BOOL) {
+        OP_LOGD("ScatterElementsV2", "Low memory when realDim = -1, only support bool dtype.");
+        return false;
+    }
 
     if (updatesShape.GetDimNum() == 0) {
         OP_LOGD("ScatterElementsV2", "updates is scalar Tensor.");
@@ -655,7 +656,7 @@ bool ScatterElementsV2Tiling::CacheOpSupport() const {
         OP_LOGD("ScatterElementsV2", "Low memory not reduce=mul.");
         return false;
     }
-    // 支持dim任意维度
+
     return CacheOpShapeCheck(inputDimNum);
 }
 
@@ -805,8 +806,7 @@ ge::graphStatus TilingScatterElementsV2(gert::TilingContext* context)
         return tilingObject.Init();
     }  else {
         ScatterElementsV2Tiling tilingObject(context);
-        // if (tilingObject.CacheOpSupport()) {
-        if (true) {
+        if (tilingObject.CacheOpSupport()) {
             return tilingObject.RunCacheOpTiling();
         } else {
             if (tilingObject.Init() != ge::GRAPH_SUCCESS) {
