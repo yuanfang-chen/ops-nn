@@ -101,12 +101,23 @@ graphStatus InferShapeForDynamicBlockQuant(gert::InferShapeContext* context)
     gert::Shape* scaleShape = context->GetOutputShape(1);
     OP_CHECK_NULL_WITH_CONTEXT(context, scaleShape);
 
+    if (rowBlockSize == nullptr || colBlockSize == nullptr) {
+        OP_LOGD(context, "rowBlockSize or colBlockSize is nullptr, please check!");
+        return ge::GRAPH_FAILED;
+    }
+
+    if ((*rowBlockSize) <= 0 || (*colBlockSize) <= 0) {
+        OP_LOGD(context, "rowBlockSize or colBlockSize is invalid, please check!");
+        return ge::GRAPH_FAILED;
+    }
+    
     if (Ops::Base::IsUnknownRank(*inputXShape)) {
         OP_LOGD(context, "input shape is UnknownRank, set y, scale shape to (-2, )");
         Ops::Base::SetUnknownRank(*outputShape);
         Ops::Base::SetUnknownRank(*scaleShape);
         return ge::GRAPH_SUCCESS;
     }
+
     return CheckShape(context, inputXShape, scaleShape, outputShape, rowBlockSize, colBlockSize);
 }
 
