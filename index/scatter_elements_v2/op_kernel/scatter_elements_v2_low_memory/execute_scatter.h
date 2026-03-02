@@ -16,7 +16,6 @@
 #ifndef EXECUTE_SCATTER_H
 #define EXECUTE_SCATTER_H
 #include <type_traits>
-#include "scatter_elements_v2_mte_base.h"
 #include "scatter_elements_two_dims.h"
 #include "transpose_tile_forward.h"
 #include "transpose_tile_backward.h"
@@ -33,6 +32,16 @@ constexpr uint32_t ALL_UB_SIZE = 16384 * 3 * 4; // 192 kb
         obj.SetCoreId(coreId); \
         obj.Init(srcGm, dstGm, this->allUbLocal); \
         obj.SetShape(dim0, dim1, start, size); \
+        obj.SetCoreNums(this->coreNums); \
+        obj.Process(); \
+    } while(0)
+
+// 宏函数：执行批量转置操作
+#define EXECUTE_TRANSPOSE_BATCH_OPERATION(obj, srcGm, dstGm, tileBatchSize, dim0, dim1) \
+    do { \
+        obj.Init(srcGm, dstGm, this->allUbLocal); \
+        obj.SetCoreId(&coreId); \
+        obj.SetShape(tileBatchSize, dim0, dim1); \
         obj.SetCoreNums(this->coreNums); \
         obj.Process(); \
     } while(0)
@@ -128,23 +137,9 @@ public:
             indicesSrcGm.SetGlobalBuffer(reinterpret_cast<__gm__ U*>(this->indices) + tileStart * this->indicesDim1 * this->indicesDim0);
             updatesSrcGm.SetGlobalBuffer(reinterpret_cast<__gm__ T*>(this->updates) + tileStart * this->updatesDim1 * this->updatesDim0);
 
-            transposeVarBatchForward.Init(xSrcGm, xDstGm, this->allUbLocal);
-            transposeVarBatchForward.SetCoreId(&coreId);
-            transposeVarBatchForward.SetShape(tileBatchSize, this->xDim0, this->xDim1);
-            transposeVarBatchForward.SetCoreNums(this->coreNums);
-            transposeVarBatchForward.Process();
-
-            transposeUpdatesBatchForward.Init(updatesSrcGm, updatesDstGm, this->allUbLocal);
-            transposeUpdatesBatchForward.SetCoreId(&coreId);
-            transposeUpdatesBatchForward.SetShape(tileBatchSize, this->updatesDim0, this->updatesDim1);
-            transposeUpdatesBatchForward.SetCoreNums(this->coreNums);
-            transposeUpdatesBatchForward.Process();
-            
-            transposeIndicesBatchForward.Init(indicesSrcGm, indicesDstGm, this->allUbLocal);
-            transposeIndicesBatchForward.SetCoreId(&coreId);
-            transposeIndicesBatchForward.SetShape(tileBatchSize, this->indicesDim0, this->indicesDim1);
-            transposeIndicesBatchForward.SetCoreNums(this->coreNums);
-            transposeIndicesBatchForward.Process();
+            EXECUTE_TRANSPOSE_BATCH_OPERATION(transposeVarBatchForward, xSrcGm, xDstGm, tileBatchSize, this->xDim0, this->xDim1);
+            EXECUTE_TRANSPOSE_BATCH_OPERATION(transposeUpdatesBatchForward, updatesSrcGm, updatesDstGm, tileBatchSize, this->updatesDim0, this->updatesDim1);
+            EXECUTE_TRANSPOSE_BATCH_OPERATION(transposeIndicesBatchForward, indicesSrcGm, indicesDstGm, tileBatchSize, this->indicesDim0, this->indicesDim1);
 
             SyncAll();
             scatterElementsTwoDims.Init(xDstGm, indicesDstGm, updatesDstGm, this->allUbLocal);
@@ -158,11 +153,7 @@ public:
 
             SyncAll();
             coreId = 0;
-            transposeDataBatchBackward.Init(xDstGm, xSrcGm, this->allUbLocal);
-            transposeDataBatchBackward.SetCoreId(&coreId);
-            transposeDataBatchBackward.SetShape(tileBatchSize, this->xDim1, this->xDim0);
-            transposeDataBatchBackward.SetCoreNums(this->coreNums);
-            transposeDataBatchBackward.Process();
+            EXECUTE_TRANSPOSE_BATCH_OPERATION(transposeDataBatchBackward, xDstGm, xSrcGm, tileBatchSize, this->xDim1, this->xDim0);
             SyncAll();
         }
     }
@@ -174,11 +165,6 @@ public:
         targetParts = targetParts > 5 ? 5 : targetParts;
         auto partSize = this->indicesDim1 / targetParts; // 每个part的大小，todo: 分核之后不一定是16
         auto extraSize = this->indicesDim1 % targetParts; // 额外的大小
-
-        // 内存降低不多，但可以使mtebase并行度更高
-        partSize = 16 * this->coreNums;
-        targetParts = this->indicesDim1 / partSize;
-        extraSize = this->indicesDim1 % partSize;
         
         using Q = typename std::conditional<
             std::is_same<T, int32_t>::value,
