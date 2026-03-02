@@ -220,7 +220,6 @@ static aclnnStatus CheckParams(InputParams& inputParams)
     CHECK_RET(CheckDimsValue(inputParams.self, inputParams.dims), ACLNN_ERR_PARAM_INVALID);
     CHECK_RET(
         CheckShape(inputParams.self, inputParams.out, inputParams.dims, inputParams.keepDims), ACLNN_ERR_PARAM_INVALID);
-    CHECK_RET(CheckOrdValue(inputParams.ord), ACLNN_ERR_PARAM_INVALID);
 
     return ACLNN_SUCCESS;
 }
@@ -240,12 +239,30 @@ static aclnnStatus aclnnLinalgVectorA5(const aclTensor* selfContiguous, InputPar
 static aclnnStatus aclnnLinalgVectorA3(const aclTensor* selfContiguous, InputParams& inputParams, aclOpExecutor* executor)
 {
     auto epsilon = static_cast<float>(0);
-    op::DataType promoteType = op::PromoteType(inputParams.self->GetDataType(), inputParams.out->GetDataType());
-    auto selfContiguousCast = l0op::Cast(selfContiguous, promoteType, executor);
-    CHECK_RET(selfContiguousCast != nullptr, ACLNN_ERR_INNER_NULLPTR);
 
-    auto normOut = l0op::LpNormV2(selfContiguousCast, selfContiguousCast, CalculateOrdValue(inputParams.ord), inputParams.dims, inputParams.keepDims, epsilon, executor);
-    CHECK_RET(normOut != nullptr, ACLNN_ERR_INNER_NULLPTR);
+    const aclTensor* normOut;
+    if(CheckOrdValue(inputParams.ord)) {
+        op::DataType promoteType = op::PromoteType(inputParams.self->GetDataType(), inputParams.out->GetDataType());
+        auto selfContiguousCast = l0op::Cast(selfContiguous, promoteType, executor);
+        CHECK_RET(selfContiguousCast != nullptr, ACLNN_ERR_INNER_NULLPTR);
+
+        normOut = l0op::LpNormV2(selfContiguousCast, selfContiguousCast, CalculateOrdValue(inputParams.ord), inputParams.dims, inputParams.keepDims, epsilon, executor);
+        CHECK_RET(normOut != nullptr, ACLNN_ERR_INNER_NULLPTR);
+    } else {
+        auto selfContiguousCast = l0op::Cast(selfContiguous, op::DataType::DT_FLOAT, executor);
+        CHECK_RET(selfContiguousCast != nullptr, ACLNN_ERR_INNER_NULLPTR);
+
+        auto reduceOut = l0op::LpNormReduceV2(selfContiguousCast, CalculateOrdValue(inputParams.ord), inputParams.dims, inputParams.keepDims, epsilon, executor);
+        CHECK_RET(reduceOut != nullptr, ACLNN_ERR_INNER_NULLPTR);
+
+        auto updateOut = l0op::LpNormUpdateV3(reduceOut, CalculateOrdValue(inputParams.ord), epsilon, executor);
+        CHECK_RET(updateOut != nullptr, ACLNN_ERR_INNER_NULLPTR);
+
+        normOut = l0op::Cast(updateOut, inputParams.out->GetDataType(), executor);
+        CHECK_RET(normOut != nullptr, ACLNN_ERR_INNER_NULLPTR);
+
+    }
+    
 
     auto viewCopyResult = l0op::ViewCopy(normOut, inputParams.out, executor);
     CHECK_RET(viewCopyResult != nullptr, ACLNN_ERR_INNER_NULLPTR);
@@ -294,14 +311,14 @@ aclnnStatus aclnnLinalgVectorNormGetWorkspaceSize(
     } else if (IsSocVersionSupportBf16()) {
         aclnnLinalgVectorA3(selfContiguous, inputParams, uniqueExecutor.get());
     } else {
-        // on Ascend910A and Ascend310P chips: self -> fp32Self -> LpNormReduceV2 -> LpNormUpdateV2 -> Cast
+        // on Ascend910A and Ascend310P chips: self -> fp32Self -> LpNormReduceV2 -> LpNormUpdateV3 -> Cast
         auto selfContiguousCast = l0op::Cast(selfContiguous, op::DataType::DT_FLOAT, uniqueExecutor.get());
         CHECK_RET(selfContiguousCast != nullptr, ACLNN_ERR_INNER_NULLPTR);
 
         auto reduceOut = l0op::LpNormReduceV2(selfContiguousCast, p, dims, keepDims, epsilon, uniqueExecutor.get());
         CHECK_RET(reduceOut != nullptr, ACLNN_ERR_INNER_NULLPTR);
 
-        auto updateOut = l0op::LpNormUpdateV2(reduceOut, p, epsilon, uniqueExecutor.get());
+        auto updateOut = l0op::LpNormUpdateV3(reduceOut, p, epsilon, uniqueExecutor.get());
         CHECK_RET(updateOut != nullptr, ACLNN_ERR_INNER_NULLPTR);
 
         auto castOut = l0op::Cast(updateOut, out->GetDataType(), uniqueExecutor.get());

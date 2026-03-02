@@ -19,6 +19,8 @@
 
 namespace l0op {
 const aclTensor* LpNormUpdateV2(const aclTensor* x, float p, float epsilon, aclOpExecutor* executor);
+
+const aclTensor* LpNormUpdateV3(const aclTensor* x, float p, float epsilon, aclOpExecutor* executor);
 }
 
 #endif // PTA_NPU_OP_API_INC_LEVEL0_OP_LPNORMUPDATEV2_H_
