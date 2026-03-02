@@ -149,12 +149,12 @@ public:
     void GetConv3dApiTilingSetGroupsInfo();
     bool InitOutputOrder();
     uint64_t CalcMinL1LoadSize(uint8_t outputOrder);
-    bool CheckInputLimitsHwMode();
-    bool CheckDims(const std::vector<int64_t>& shape) const;
+    bool CheckInputLimitsHwMode(); const
+    bool CheckDims(const std::vector<int64_t>& shape); const
     bool CheckValidFormatCombo(Conv3dApiTiling::ConvFormat expectFmap,
                                Conv3dApiTiling::ConvFormat expectWeight,
                                Conv3dApiTiling::ConvFormat expectOut,
-                               const char *errMsg);
+                               const char *errMsg); const
 
 private:
     std::string logTag_ {"Conv3DV2"};

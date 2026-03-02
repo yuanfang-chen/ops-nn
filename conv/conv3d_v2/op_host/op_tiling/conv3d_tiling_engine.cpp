@@ -808,7 +808,7 @@ bool Conv3dTilingEngine::CheckParamsDtype()
 bool Conv3dTilingEngine::CheckValidFormatCombo(Conv3dApiTiling::ConvFormat expectFmap,
                                                Conv3dApiTiling::ConvFormat expectWeight,
                                                Conv3dApiTiling::ConvFormat expectOut,
-                                               const char *errMsg)
+                                               const char *errMsg) const
 {
     if (descInfo_.fMapFormat != expectFmap ||
         descInfo_.weightFormat != expectWeight ||
@@ -1651,7 +1651,7 @@ uint64_t Conv3dTilingEngine::CalcMinL1LoadSize(uint8_t outputOrder)
     return minBiasSize + minAL1Size;
 }
 
-bool Conv3dTilingEngine::CheckInputLimitsHwMode()
+bool Conv3dTilingEngine::CheckInputLimitsHwMode() const
 {
     OP_LOGD(logTag_.c_str(), "Checking input limits for HW mode");
 
