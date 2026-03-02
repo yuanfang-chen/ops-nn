@@ -32,7 +32,7 @@ public:
     CATLASS_DEVICE
     Resource()
     {
-        // The initialization of AscendC::Tpipe will insert some synchronization interfaces,
+        // The initialization of AscendC::TPipe will insert some synchronization interfaces,
         // which may conflict with the usage by users. Therefore, the "destroy" interface is used for releasing.
         pipe.Destroy();
     }

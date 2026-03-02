@@ -299,7 +299,6 @@ public:
         auto layoutC = layout::RowMajor{L1TileShape::M * coreNum * WORKSPACE_STAGES, L1TileShape::N};
 
         uint32_t stageId = 0;
-        uint32_t startCoreIdx = 0;
 
         GemmCoord problemShape{params.problemShape.m(), params.problemShape.n(), params.problemShape.k()};
 

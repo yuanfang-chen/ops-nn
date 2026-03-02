@@ -211,7 +211,7 @@ public:
         return true;
     }
 
-    // Member acces operator
+    // Member access operator
     CATLASS_HOST_DEVICE
     Index &operator[](int dim)
     {
