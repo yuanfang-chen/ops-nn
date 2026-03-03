@@ -29,6 +29,9 @@ __global__ __aicore__ void index_fill(GM_ADDR x, GM_ADDR indices, GM_ADDR value,
     AscendC::TPipe tpipe;
     KERNEL_TASK_TYPE_DEFAULT(KERNEL_TYPE_AIV_ONLY);
     REGISTER_TILING_DEFAULT(IndexFillTilingData);
+    if constexpr (TEMPLATE_MODE == TPL_MODE_TEMPLATE_EMPTY) {
+        return;
+    }
 
     using T = typename std::conditional<
         sizeof(DTYPE_X) == B64, int64_t,
