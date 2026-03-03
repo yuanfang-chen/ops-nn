@@ -756,12 +756,12 @@ static aclnnStatus ExecScatterValueGetWorkspaceSize(
 {
     auto uniqueExecutor = CREATE_EXECUTOR();
     CHECK_COND(uniqueExecutor.get() != nullptr, ACLNN_ERR_INNER_CREATE_EXECUTOR, "CREATE_EXECUTOR failed!");
-
+    std::cout << "check before check" << std::endl;
     // index为nullptr直接报错返回
     CHECK_COND(
         ((self != nullptr) && (index != nullptr) && (value != nullptr) && (out != nullptr)), ACLNN_ERR_PARAM_NULLPTR,
         "self, index, value, out cannot be nullptr!");
-
+    std::cout << "check after check" << std::endl;
     CHECK_COND(
         isTensorComplex(self) || !isScalarComplex(value), ACLNN_ERR_PARAM_INVALID,
         "When value is COMPLEX, the data type of self must be COMPLEX.");
