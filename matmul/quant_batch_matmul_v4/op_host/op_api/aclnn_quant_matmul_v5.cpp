@@ -508,12 +508,10 @@ static inline bool CheckScaleX2Shape(const TupleQuant& quantTensors, int64_t x2N
         }
     } else if (IsMicroScaling(x1Scale, x2Scale)) {
         // x2Scale: (n, k / groupSize / 2, 2)
-        if (x2Scale->GetViewShape().GetDim(0) != x2NDim || x2Scale->GetViewShape().GetDim(1) != (groupDim / 2UL) ||
-            x2Scale->GetViewShape().GetDim(2) != 2UL) {
+       if (x2ScaleNDim != x2NDim || x2ScaleGroupDim != groupDim / 2 || x2Scale->GetViewShape().GetDim(2) != 2) {
             OP_LOGE(
-                ACLNN_ERR_PARAM_INVALID, "The x2scale shape must be [%ld, %ld, 2], which are [%ld, %ld, %ld]", x2NDim,
-                (groupDim / 2), x2Scale->GetViewShape().GetDim(0), x2Scale->GetViewShape().GetDim(1),
-                x2Scale->GetViewShape().GetDim(2));
+                ACLNN_ERR_PARAM_INVALID, "The x2scale shape must be [%ld, %ld, 2], which are [%ld, %ld, %ld]",
+                x2NDim, groupDim / 2, x2ScaleNDim, x2ScaleGroupDim, x2Scale->GetViewShape().GetDim(2));
             return false;
         }
     } else {
