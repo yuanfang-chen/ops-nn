@@ -49,6 +49,9 @@ public:
     }
 
 protected:
+    __aicore__ inline void LoadDataToUb(uint32_t srcOffset, uint32_t rowSize, uint32_t colSize) {}
+    __aicore__ inline void DoTranspose() {}
+    __aicore__ inline void StoreDataToGm(uint32_t dstOffset, uint32_t rowSize, uint32_t colSize) {}
     __aicore__ inline void ProcessByColumns() {
         uint64_t batchCores = this->coreNums / this->batchSize; // 每个batch可用的核数
         batchCores = batchCores > 0 ? batchCores : 1;
