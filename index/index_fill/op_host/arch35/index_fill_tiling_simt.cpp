@@ -91,7 +91,12 @@ void IndexFillSimtTiling::DoUBTiling()
     // 使用的核数取simdUsedCoreNum和simtUsedCoreNum的最大值
     simdUsedCoreNum_ = simdUsedCoreNum;
     simtUsedCoreNum_ = simtUsedCoreNum;
-    usedCoreNum_ = std::max(simdUsedCoreNum_, simtUsedCoreNum_);
+    // 空tensor场景处理
+    if (inputData.numel == 0) {
+        usedCoreNum_ = coreNum_;
+    } else {
+        usedCoreNum_ = std::max(simdUsedCoreNum_, simtUsedCoreNum_);
+    }
 }
 
 ge::graphStatus IndexFillSimtTiling::DoOpTiling()
@@ -117,6 +122,10 @@ uint64_t IndexFillSimtTiling::GetTilingKey() const
     uint64_t templateMode = static_cast<uint64_t>(TPL_MODE_TEMPLATE_SIMT);
     uint64_t dTypeMode = static_cast<uint64_t>(TPL_MODE_DTYPE_B32);
     uint64_t totalDataSize = inputData.numel;
+    if (inputData.numel == 0) {
+        templateMode = static_cast<uint64_t>(TPL_MODE_TEMPLATE_EMPTY);
+    }
+
     if (totalDataSize > INT32_MAX) {
         dTypeMode = static_cast<uint64_t>(TPL_MODE_DTYPE_B64);
     }
