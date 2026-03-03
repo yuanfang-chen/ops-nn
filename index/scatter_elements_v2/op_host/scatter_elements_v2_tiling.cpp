@@ -657,9 +657,9 @@ ge::graphStatus ScatterElementsV2Tiling::SetCacheOpTiling() {
     SetTilingData(tiling);
     LogTilingData();
     
-    size_t workspaceSize = CalculateWorkspaceSize();
+    size_t calculateResult = CalculateWorkspaceSize();
     size_t *currentWorkSpace = tilingContext->GetWorkspaceSizes(1);
-    currentWorkSpace[0] = workspaceSize;
+    currentWorkSpace[0] = calculateResult;
     
     tilingContext->SetBlockDim(usedCoreNum);
     tilingContext->SetTilingKey(0);

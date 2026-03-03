@@ -133,14 +133,14 @@ private:
         uint32_t colLeft = taskCols % BASE_TILE_SIZE;
         // 对taskRows按BASE_TILE_SIZE分核
         uint32_t rowBlocks = taskRows / BASE_TILE_SIZE;
-        uint32_t rowLeft = taskRows % BASE_TILE_SIZE;
+        uint32_t rowsLeft = taskRows % BASE_TILE_SIZE;
         
         // 双重for循环处理每一块
         for (uint32_t rowBlockIdx = 0; rowBlockIdx <= rowBlocks; rowBlockIdx++) {
-            if (rowBlockIdx == rowBlocks && rowLeft == 0) {
+            if (rowBlockIdx == rowBlocks && rowsLeft == 0) {
                 break;
             }
-            uint32_t rowNums = (rowBlockIdx == rowBlocks ? rowLeft : BASE_TILE_SIZE); 
+            uint32_t rowNums = (rowBlockIdx == rowBlocks ? rowsLeft : BASE_TILE_SIZE); 
             for (uint32_t colBlockIdx = 0; colBlockIdx <= colBlocks; colBlockIdx++) {
                 if (colBlockIdx == colBlocks && colLeft == 0) {
                     break;
