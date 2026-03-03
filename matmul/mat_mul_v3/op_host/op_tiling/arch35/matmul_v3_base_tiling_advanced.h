@@ -432,6 +432,18 @@ protected:
         return ge::GRAPH_SUCCESS;
     }
 
+    virtual ge::graphStatus GetTilingDataProcess(MatMulV3MNEqOneBasicTilingData &mnEqOneBasicTilingData) const
+    {
+        mnEqOneBasicTilingData.usedCoreNum = runInfo_.usedCoreNum;
+        mnEqOneBasicTilingData.m = args_.mValue;
+        mnEqOneBasicTilingData.n = args_.nValue;
+        mnEqOneBasicTilingData.k = args_.kValue;
+        mnEqOneBasicTilingData.blockCount = runInfo_.oneInfo.blockCount;
+        mnEqOneBasicTilingData.loopMN = runInfo_.oneInfo.loopMN;
+        mnEqOneBasicTilingData.loopK = runInfo_.oneInfo.loopK;
+        return ge::GRAPH_SUCCESS;
+    }
+
 protected:
     const MatmulV3CompileInfo &compileInfo_;
     const MatMulV3Args &args_;
