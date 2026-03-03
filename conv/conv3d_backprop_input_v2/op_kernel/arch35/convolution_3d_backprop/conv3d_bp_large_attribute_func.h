@@ -76,7 +76,7 @@ static __aicore__ inline void ComputeForTilingHkWk(Intf *self, LocalTensor<typen
         printf("curInnerKdIdx:%lld curHoIdx_ %d, hkSegmentIdx %lld khSegmentDilation %ld, khRemainDilation %ld",
                curInnerKdIdx, self->ctx.curHoIdx_, hkSegmentIdx, khSegmentDilation, khRemainDilation);
         self->ctx.isValidHk_ = false;
-
+// 原始代码暂时存放
 //        self->ctx.curHoIdx_ += khDilation - 1; //计算，每一行hk对应的curHoIdx
         for (uint64_t curHkIdx = self->ctx.curHkStartIdx_; curHkIdx < hkSegmentIdx; curHkIdx++) { // dilation时跳过空洞部分
             self->ctx.curHkIdx_ = curHkIdx;
