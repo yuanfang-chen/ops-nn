@@ -23,9 +23,9 @@ struct CopyL12L0MxScaleA3510 {
         uint16_t kStartPosition = Cmct::Gemm::CeilDiv(AscendC::Std::get<1>(coord), MXFP_DIVISOR_SIZE);
         auto mStep = AscendC::Std::get<1>(AscendC::Std::get<0>(dst.Layout().Shape()));
         auto kStep = AscendC::Std::get<1>(AscendC::Std::get<1>(dst.Layout().Shape()));
-        auto srcStride = AscendC::Std::get<1>(AscendC::Std::get<1>(src.Layout().Shape()));
+        auto srcStride = AscendC::Std::get<1>(AscendC::Std::get<0>(src.Layout().Stride())) >> 5;
         auto dstStride = kStep;
-        uint64_t mxDstAddr = static_cast<uint64_t>(reinterpret_cast<uintptr_t>(dst.Data().Get())) / 16;
+        uint64_t mxDstAddr = static_cast<uint64_t>(reinterpret_cast<uintptr_t>(dst.Data().Get())) >> 4;
         load_cbuf_to_ca_mx(
             mxDstAddr, static_cast<__cbuf__ void*>(src.Data().Get()), mStartPosition, kStartPosition, mStep, kStep,
             srcStride, dstStride);
@@ -36,7 +36,7 @@ struct CopyL12L0MxScaleA3510 {
 } // namespace Cmct::Gemm::Tile
 
 template <>
-struct AscendC::Te::CopyTraits<CopyL12L0MxScaleA3510>
+struct AscendC::Te::CopyTraits<Cmct::Gemm::Tile::CopyL12L0MxScaleA3510>
     : public CopyTraits<
         Cmct::Gemm::Tile::CopyL12L0MxScaleA3510, LoadDataTraitDefault, Cmct::Gemm::Tile::CopyL12L0MxScaleA3510,
         LoadDataTraitDefault> {};
