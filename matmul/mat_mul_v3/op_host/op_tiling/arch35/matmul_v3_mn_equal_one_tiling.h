@@ -34,6 +34,9 @@ protected:
     uint64_t GetTilingKey() const override;
 
     ge::graphStatus GetTilingData(TilingResult &tiling) const override;
+
+    const BASE_K = 1024;
+    const BASE_MN = 8;
 };
 } // namespace matmul_v3
 } // namespace optiling
