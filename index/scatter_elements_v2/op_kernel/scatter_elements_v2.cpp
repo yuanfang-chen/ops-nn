@@ -35,6 +35,7 @@ extern "C" __global__ __aicore__ void scatter_elements_v2(
 #endif
 #else
     if (TILING_KEY_IS(0)) {
+        // 显存优化分支
         ScatterElementsV2NS::ExecuteScatter<DTYPE_VAR, DTYPE_INDICES> op;
         op.Init(var, indices, updates, &tiling_data, &pipe, workspace);
         op.Process();
