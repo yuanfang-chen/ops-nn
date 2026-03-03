@@ -73,7 +73,7 @@ inline const aclTensor* ScatterUpdateAiCPU(const aclTensor* self, const aclTenso
 }
 
 const aclTensor* ScatterUpdate(const aclTensor* self, const aclTensor* indices, const aclTensor* updates,
-                               aclOpExecutor* executor, bool useLocking) {
+                               aclOpExecutor* executor, bool useLocking) {                    
   if (IsAiCoreSupport(self)) {
     ScatterUpdateAiCore(self, indices, updates, useLocking, executor);
   } else {
