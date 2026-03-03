@@ -90,7 +90,7 @@ public:
 
 private:
     __aicore__ inline void GetNextCore(uint32_t* coreId) {
-        (*coreId) += 1;
+        *coreId += 1;
         if (*coreId == this->coreNums) {
             *coreId = 0;
         }
