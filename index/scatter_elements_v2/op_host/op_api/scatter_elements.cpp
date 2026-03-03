@@ -553,6 +553,12 @@ static bool BaseCheck(const aclTensor* data, const aclTensor* indices, const acl
         OP_LOGD("ScatterElementsV2 No Transpose only support for var dims >= 2.");
         return false;
     }
+    // int8 uint8 bool，不支持累加模式
+    if (reduction == "add" && (inputDtype == op::DataType::DT_INT8 || inputDtype == op::DataType::DT_UINT8
+                               || inputDtype == op::DataType::DT_BOOL)) {
+        OP_LOGD("ScatterElementsV2 No Transpose not support add reduction for int8 uint8 bool.");
+        return false;
+    }
 
     return true;
 }
