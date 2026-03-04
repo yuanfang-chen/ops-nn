@@ -54,7 +54,7 @@ TEST_F(mse_loss_grad_v2_test, test_case_mode_1_fp32_001)
     uint8_t* y = (uint8_t*)AscendC::GmAlloc(outputYByteSize);
     uint8_t* workspace = (uint8_t*)AscendC::GmAlloc(1024 * 1024 * 1024);
     uint8_t* tiling = (uint8_t*)AscendC::GmAlloc(tilingDataSize);
-    uint32_t blockDim = 48;
+    uint32_t blockDim = 24;
 
     char* path_ = get_current_dir_name();
     string path(path_);
@@ -89,7 +89,7 @@ TEST_F(mse_loss_grad_v2_test, test_case_mode_1_fp16_001)
     uint8_t* y = (uint8_t*)AscendC::GmAlloc(outputYByteSize);
     uint8_t* workspace = (uint8_t*)AscendC::GmAlloc(1024 * 1024 * 1024);
     uint8_t* tiling = (uint8_t*)AscendC::GmAlloc(tilingDataSize);
-    uint32_t blockDim = 48;
+    uint32_t blockDim = 24;
 
     char* path_ = get_current_dir_name();
     string path(path_);
@@ -131,7 +131,7 @@ TEST_F(mse_loss_grad_v2_test, test_case_mode_1_bp16_001)
     uint8_t* y = (uint8_t*)AscendC::GmAlloc(outputYByteSize);
     uint8_t* workspace = (uint8_t*)AscendC::GmAlloc(1024 * 1024 * 1024);
     uint8_t* tiling = (uint8_t*)AscendC::GmAlloc(tilingDataSize);
-    uint32_t blockDim = 48;
+    uint32_t blockDim = 24;
 
     char* path_ = get_current_dir_name();
     string path(path_);
