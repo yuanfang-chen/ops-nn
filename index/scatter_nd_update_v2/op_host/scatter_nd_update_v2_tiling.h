@@ -49,6 +49,8 @@ TILING_DATA_FIELD_DEF(uint64_t, frontCoreNum)
 TILING_DATA_FIELD_DEF(uint64_t, tailCoreNum)
 TILING_DATA_FIELD_DEF(uint64_t, sortWorkspace)
 TILING_DATA_FIELD_DEF_ARR(uint64_t, MAX_DIM_NUM, indicesMask)
+TILING_DATA_FIELD_DEF(uint64_t, isInt64Indices)
+TILING_DATA_FIELD_DEF(uint64_t, needLargeIndexKernel)
 END_TILING_DATA_DEF
 
 REGISTER_TILING_DATA_CLASS(ScatterNdUpdateV2LinearIndexTilingOp, ScatterNdUpdateV2LinearIndexTiling)

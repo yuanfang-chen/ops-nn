@@ -3,7 +3,7 @@
  * This program is free software, you can redistribute it and/or modify it under the terms and conditions of
  * CANN Open Software License Agreement Version 2.0 (the "License").
  * Please refer to the License for details. You may not use this file except in compliance with the License.
- * THIS SOFTWARE IS PROVIDED ON AN "AS IS" BASIS, WITHOUT WARRANTIES OF ANY KIND, EITHER EXPRESS OR IMPLIED,
+ * THIS SOFTWARE IS PROVIDED ON AN "AS IS" BASIS, WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, EITHER EXPRESS OR IMPLIED,
  * INCLUDING BUT NOT LIMITED TO NON-INFRINGEMENT, MERCHANTABILITY, OR FITNESS FOR A PARTICULAR PURPOSE.
  * See LICENSE in the root of the software repository for the full text of the License.
  */
@@ -52,21 +52,15 @@ public:
         indicesMask_ = tiling.linearIndexTiling.indicesMask;
     }
 
-    __aicore__ inline void InitBuffers(TPipe& pipe)
-    {
-        pipe.InitBuffer(allUbBuf, ubSize_);
-        allUbLocal = allUbBuf.Get<int>();
-        if constexpr (isSort) {
-            InitBuffersUnified<true>();
-        } else {
-            InitBuffersUnified<false>();
-        }
-    }
-
-    template<bool needSort>
+    template<bool isInt64, bool needSort>
     __aicore__ inline void InitBuffersUnified()
     {
         uint64_t offset = 0;
+        if constexpr (isInt64) {
+            uint64_t indicesInt64Size = (blockLength_ * indexDim_ * 2 + ALIGN_NUM - 1) & ~(ALIGN_NUM - 1);
+            indicesInt64Local = allUbLocal[offset].ReinterpretCast<int64_t>();
+            offset += indicesInt64Size;
+        }
 
         uint64_t indicesOriginSize = (blockLength_ * indexDim_ + ALIGN_NUM - 1) & ~(ALIGN_NUM - 1);
         indicesOriginLocal = allUbLocal[offset];
@@ -93,6 +87,25 @@ public:
             uint64_t sortOffset = 0;
             sortTmpLocal = allUbLocal[sortOffset].ReinterpretCast<float>();
             resLocal = allUbLocal[offset].ReinterpretCast<float>();
+        }
+    }
+
+    __aicore__ inline void InitBuffers(TPipe& pipe)
+    {
+        pipe.InitBuffer(allUbBuf, ubSize_);
+        allUbLocal = allUbBuf.Get<int>();
+        if constexpr (isSort) {
+            if constexpr (std::is_same_v<IndicesT, int64_t>) {
+                InitBuffersUnified<true, true>();
+            } else {
+                InitBuffersUnified<false, true>();
+            }
+        } else {
+            if constexpr (std::is_same_v<IndicesT, int64_t>) {
+                InitBuffersUnified<true, false>();
+            } else {
+                InitBuffersUnified<false, false>();
+            }
         }
     }
 
@@ -123,7 +136,11 @@ public:
         if constexpr (isSort) {
             posIndicesGm_.SetGlobalBuffer((__gm__ int*)workSpace + tiling.linearIndexTiling.sortWorkspace + indiceAddrOffset_);
         }
-        indicesGm_.SetGlobalBuffer((__gm__ int*)indices + indiceAddrOffset_ * indexDim_);
+        if constexpr (std::is_same_v<IndicesT, int64_t>) {
+            indicesGmInt64_.SetGlobalBuffer((__gm__ int64_t*)indices + indiceAddrOffset_ * indexDim_);
+        } else {
+            indicesGm_.SetGlobalBuffer((__gm__ int*)indices + indiceAddrOffset_ * indexDim_);
+        }
     }
 
     __aicore__ inline void Process()
@@ -152,6 +169,9 @@ public:
     __aicore__ inline void ProcessOne(uint64_t idx, bool isTail)
     {
         CopyIn(idx, isTail);
+        if constexpr (std::is_same_v<IndicesT, int64_t>) {
+            CastToInt32(idx, isTail);
+        }
         Compute4LinearIndex(idx, isTail);
         ComputePosIdx(idx, isTail);
         CopyOut(idx, isTail);
@@ -160,6 +180,9 @@ public:
     __aicore__ inline void ProcessOneWithSort(uint64_t idx, bool isTail)
     {
         CopyIn(idx, isTail);
+        if constexpr (std::is_same_v<IndicesT, int64_t>) {
+            CastToInt32(idx, isTail);
+        }
         Compute4LinearIndex(idx, isTail);
         ComputeForSort(idx, isTail);
         CopyOut(idx, isTail);
@@ -170,10 +193,24 @@ public:
         uint64_t indicesOffset = process * blockLength_ * indexDim_;
         uint64_t copyRow = isTail ? blockRemainLength_ : blockLength_;
 
-        DataCopyExtParams copyParams{1, static_cast<uint32_t>(copyRow * indexDim_ * sizeof(int)), 0, 0, 0};
-        DataCopyPadExtParams<int> padParams{true, 0, 0, 0};
-        DataCopyPad(indicesOriginLocal, indicesGm_[indicesOffset], copyParams, padParams);
+        if constexpr (std::is_same_v<IndicesT, int64_t>) {
+            DataCopyExtParams copyParams{1, static_cast<uint32_t>(copyRow * indexDim_ * sizeof(int64_t)), 0, 0, 0};
+            DataCopyPadExtParams<int64_t> padParams{true, 0, 0, 0};
+            DataCopyPad(indicesInt64Local, indicesGmInt64_[indicesOffset], copyParams, padParams);
+        } else {
+            DataCopyExtParams copyParams{1, static_cast<uint32_t>(copyRow * indexDim_ * sizeof(int)), 0, 0, 0};
+            DataCopyPadExtParams<int> padParams{true, 0, 0, 0};
+            DataCopyPad(indicesOriginLocal, indicesGm_[indicesOffset], copyParams, padParams);
+        }
         PipeMte2ToS();
+    }
+
+    __aicore__ inline void CastToInt32(uint64_t process, bool isTail)
+    {
+        uint64_t computeRow = isTail ? blockRemainLength_ : blockLength_;
+        uint64_t totalElements = computeRow * indexDim_;
+        Cast(indicesOriginLocal, indicesInt64Local, RoundMode::CAST_NONE, totalElements);
+        PipeBarrier<PIPE_V>();
     }
 
     __aicore__ inline void Compute4LinearIndex(uint64_t process, bool isTail)
@@ -260,6 +297,7 @@ public:
 
 private:
     GlobalTensor<int> indicesGm_;
+    GlobalTensor<int64_t> indicesGmInt64_;
     GlobalTensor<int> sortedIndicesGm_;
     GlobalTensor<int> posIndicesGm_;
     TBuf<TPosition::VECCALC> allUbBuf;
@@ -267,6 +305,7 @@ private:
     LocalTensor<int> allUbLocal;
     LocalTensor<int> indicesLocal;
     LocalTensor<int> indicesOriginLocal;
+    LocalTensor<int64_t> indicesInt64Local;
     LocalTensor<int> addTmpLocal;
     LocalTensor<int> rangeLocal;
     LocalTensor<int> posIdxLocal;

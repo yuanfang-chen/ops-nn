@@ -15,6 +15,7 @@
 #include "scatter_nd_update_v2.h"
 #include "scatter_nd_update_v2_linear_index.h"
 #include "scatter_nd_update_v2_no_sort.h"
+#include "scatter_nd_update_v2_large_index.h"
 
 extern "C" __global__ __aicore__ void scatter_nd_update_v2(GM_ADDR varRef, GM_ADDR indices,
     GM_ADDR updates, GM_ADDR output, GM_ADDR workSpace, GM_ADDR tiling) {
@@ -28,7 +29,8 @@ extern "C" __global__ __aicore__ void scatter_nd_update_v2(GM_ADDR varRef, GM_AD
     GET_TILING_DATA(tilingData, tiling);
     AscendC::TPipe tpipe;
 #if (defined(DTYPE_VARREF))
-    // tilingKey: 10 + sortFlag (sortFlag: 0=非排序, 1=排序)
+    // tilingKey: indexType * 10 + sortFlag
+    // indexType: 1=int32, 2=int64(cast), 3=int64(large); sortFlag: 0=非排序, 1=排序
     if (TILING_KEY_IS(11)) {
         ScatterNdUpdateV2::LinearIndexKernel<true, int> op1(indices, workSpace, tilingData, tpipe);
         op1.Process();
@@ -45,6 +47,25 @@ extern "C" __global__ __aicore__ void scatter_nd_update_v2(GM_ADDR varRef, GM_AD
         AscendC::TPipe pipe;
         ScatterNdUpdateV2::ScatterNdUpdateV2KernelNoSort<DTYPE_VARREF> op2(updates, output, workSpace, tilingData, pipe);
         op2.Process();
+    } else if (TILING_KEY_IS(21)) {
+        ScatterNdUpdateV2::LinearIndexKernel<true, int64_t> op1(indices, workSpace, tilingData, tpipe);
+        op1.Process();
+        AscendC::SyncAll();
+        tpipe.Destroy();
+        AscendC::TPipe pipe;
+        ScatterNdUpdateV2::ScatterNdUpdateV2Kernel<DTYPE_VARREF> op2(updates, output, workSpace, tilingData, pipe);
+        op2.Process();
+    } else if (TILING_KEY_IS(20)) {
+        ScatterNdUpdateV2::LinearIndexKernel<false, int64_t> op1(indices, workSpace, tilingData, tpipe);
+        op1.Process();
+        AscendC::SyncAll();
+        tpipe.Destroy();
+        AscendC::TPipe pipe;
+        ScatterNdUpdateV2::ScatterNdUpdateV2KernelNoSort<DTYPE_VARREF> op2(updates, output, workSpace, tilingData, pipe);
+        op2.Process();
+    } else if (TILING_KEY_IS(30)) {
+        ScatterNdUpdateV2::LargeIndexKernel<DTYPE_VARREF> op(indices, updates, output, tilingData, tpipe);
+        op.Process();
     }
 #endif
 }

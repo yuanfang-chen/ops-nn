@@ -59,6 +59,8 @@ private:
     uint64_t isSort_ = false;
     uint64_t sortWorkspace_ = 0;
     uint64_t dataTypeSize_ = 0;
+    uint64_t isInt64Indices_ = false;
+    uint64_t needLargeIndexKernel_ = false;
 
 private:
     // LinearIndex
@@ -90,13 +92,21 @@ private:
 
 inline void ScatterNdUpdateV2Tiling::SetTilingKeyMode()
 {
-    // tilingKey: 10 + sortFlag (sortFlag: 0=非排序, 1=排序)
-    uint64_t sortFlag = isSort_ ? 1 : 0;
-    tilingKey_ = 10 + sortFlag;
+    // tilingKey: indexType * 10 + sortFlag (indexType: 1=int32, 2=int64(cast), 3=int64(large))
+    uint64_t indexType;
+    if (!isInt64Indices_) {
+        indexType = 1;
+    } else if (needLargeIndexKernel_) {
+        indexType = 3;
+    } else {
+        indexType = 2;
+    }
+    uint64_t sortFlag = (indexType == 3) ? 0 : (isSort_ ? 1 : 0);
+    tilingKey_ = indexType * 10 + sortFlag;
 
     tilingContext_->SetTilingKey(tilingKey_);
-    OP_LOGD(tilingContext_, "isLinearIndex=%lu, isSort=%lu, tilingKey=%lu",
-            isLinearIndex_, isSort_, tilingKey_);
+    OP_LOGD(tilingContext_, "isLinearIndex=%lu, isSort=%lu, isInt64Indices=%lu, needLargeIndexKernel=%lu, tilingKey=%lu (indexType=%lu, sortFlag=%lu)",
+            isLinearIndex_, isSort_, isInt64Indices_, needLargeIndexKernel_, tilingKey_, indexType, sortFlag);
 }
 
 inline bool ScatterNdUpdateV2Tiling::IsLinearIndex(uint64_t totalLength)
@@ -247,6 +257,8 @@ ge::graphStatus ScatterNdUpdateV2Tiling::SetKernelTiling()
     tilingData_.linearIndexTiling.set_frontCoreNum(frontCoreNum_);
     tilingData_.linearIndexTiling.set_tailCoreNum(tailCoreNum_);
     tilingData_.linearIndexTiling.set_sortWorkspace(sortWorkspace_);
+    tilingData_.linearIndexTiling.set_isInt64Indices(isInt64Indices_);
+    tilingData_.linearIndexTiling.set_needLargeIndexKernel(needLargeIndexKernel_);
     tilingData_.scatterTiling.set_scatterLength(scatterLength_);
     tilingData_.scatterTiling.set_tailRow(tailRow_);
     tilingData_.scatterTiling.set_frontRow(frontRow_);
@@ -287,6 +299,8 @@ void ScatterNdUpdateV2Tiling::TilingDataPrint() const
 {
     OP_LOGD(tilingContext_, "coreNum:                   %lu", coreNum_);
     OP_LOGD(tilingContext_, "tilingKey:                 %lu", tilingKey_);
+    OP_LOGD(tilingContext_, "isInt64Indices:            %lu", isInt64Indices_);
+    OP_LOGD(tilingContext_, "needLargeIndexKernel:      %lu", needLargeIndexKernel_);
     OP_LOGD(tilingContext_, "tiling for LinearIndex--------");
     OP_LOGD(tilingContext_, "indexDim:                  %lu", indexDim_);
     OP_LOGD(tilingContext_, "ubSize:                    %lu", ubSize_);
@@ -326,12 +340,21 @@ ge::graphStatus ScatterNdUpdateV2Tiling::Init()
     auto compileInfo = static_cast<const ScatterNdUpdateV2CompileInfo*>(tilingContext_->GetCompileInfo());
     auto varRefShape = tilingContext_->GetInputShape(0)->GetStorageShape();
     auto indicesShape = tilingContext_->GetInputShape(1)->GetStorageShape();
+    auto updatesShape = tilingContext_->GetInputShape(2)->GetStorageShape();
     uint64_t varDimNum = varRefShape.GetDimNum();
     indexDim_ = indicesShape.GetDim(indicesShape.GetDimNum() - 1);
+
+    auto indicesDtype = tilingContext_->GetInputDesc(1)->GetDataType();
+    isInt64Indices_ = (indicesDtype == ge::DT_INT64);
+    OP_LOGD(tilingContext_, "indicesDtype=%d, isInt64Indices=%lu", indicesDtype, isInt64Indices_);
 
     uint64_t totalLength = 1;
     for (uint64_t i = 0; i < indexDim_; ++i) {
         totalLength *= varRefShape.GetDim(i);
+    }
+
+    if (isInt64Indices_) {
+        needLargeIndexKernel_ = !IsLinearIndex(totalLength);
     }
 
     if (varDimNum > indexDim_) {
@@ -344,8 +367,13 @@ ge::graphStatus ScatterNdUpdateV2Tiling::Init()
         indexRow *= indicesShape.GetDim(i);
     }
 
-    isSort_ = IsSort(totalLength, indexRow);
-    isLinearIndex_ = IsLinearIndex(totalLength);
+    if (needLargeIndexKernel_) {
+        isSort_ = false;
+        isLinearIndex_ = false;
+    } else {
+        isSort_ = IsSort(totalLength, indexRow);
+        isLinearIndex_ = IsLinearIndex(totalLength);
+    }
 
     coreNum_ = std::min(compileInfo->totalCoreNum,
                     std::min(static_cast<uint64_t>(totalLength), static_cast<uint64_t>(indexRow)));
@@ -353,7 +381,9 @@ ge::graphStatus ScatterNdUpdateV2Tiling::Init()
     GetDtypeSize();
     SetTilingKeyMode();
     tilingContext_->SetScheduleMode(1);
-    Tiling4LinearIndex(indexRow, indexDim_);
+    if (!needLargeIndexKernel_) {
+        Tiling4LinearIndex(indexRow, indexDim_);
+    }
     Tiling4Scatter(totalLength, indexRow);
     size_t* currentWorkSpace = tilingContext_->GetWorkspaceSizes(1);
     currentWorkSpace[0] = CalcWorkSpaceSize(indexRow);

@@ -44,6 +44,8 @@ struct ScatterNdUpdateV2LinearIndexTilingData {
     uint64_t tailCoreNum;
     uint64_t sortWorkspace;
     uint64_t indicesMask[MAX_DIM_NUM];
+    uint64_t isInt64Indices;
+    uint64_t needLargeIndexKernel;
 };
 
 struct ScatterNdUpdateV2TilingData {
