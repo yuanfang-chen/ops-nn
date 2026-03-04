@@ -27,7 +27,7 @@ SUPPORTED_LONG_OPTS=(
   "help" "ops=" "soc=" "vendor_name=" "build-type=" "cov" "noexec" "noaicpu" "opkernel" "opkernel_aicpu" "opkernel_aicpu_test" "static"
    "jit" "pkg" "asan" "make_clean_all" "make_clean" "no_force"
   "ophost" "opgraph" "opapi" "run_example" "example_name=" "genop=" "genop_aicpu=" "experimental" "cann_3rd_lib_path=" "oom" "onnxplugin" "dump_cce"
-  "simulator" "bisheng_flags="
+  "simulator" "bisheng_flags=" "module_extension="
 )
 
 source "./install_deps.sh"
@@ -643,6 +643,7 @@ checkopts() {
   GENOP_TYPE=""
   GENOP_NAME=""
   GENOP_BASE=${BASE_PATH}
+  MODULE_EXT=""
 
   if [ $# -eq 0 ]; then
     usage "$SHOW_HELP"
@@ -770,6 +771,9 @@ checkopts() {
         example_name=*) EXAMPLE_NAME=${OPTARG#*=} ;;
         build-type=*)
           BUILD_TYPE=${OPTARG#*=}
+          ;;
+        module_extension=*)
+          MODULE_EXT=${OPTARG#*=}
           ;;
         mssanitizer) ENABLE_MSSANITIZER=FALSE ;;
         oom) ENABLE_OOM=TRUE ;;
@@ -903,6 +907,7 @@ assemble_cmake_args() {
   CMAKE_ARGS="$CMAKE_ARGS -DENABLE_UT_EXEC=${ENABLE_UT_EXEC}"
   CMAKE_ARGS="$CMAKE_ARGS -DENABLE_CUSTOM=${ENABLE_CUSTOM}"
   CMAKE_ARGS="$CMAKE_ARGS -DENABLE_STATIC=${ENABLE_STATIC}"
+  CMAKE_ARGS="$CMAKE_ARGS -DMODULE_EXT=${MODULE_EXT}"
   custom_cmake_args
   if [[ "$ENABLE_ASAN" == "TRUE" ]]; then
     set +e
