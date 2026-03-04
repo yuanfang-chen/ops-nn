@@ -2,8 +2,8 @@
 #include "util/math_util.h"
 #include "op_host/tiling_util.h"
 #include "op_host/tiling_templates_registry.h"
-#include "softmax_v3/op_kernel/softmax_v3_tiling_data.h"
-#include "softmax_v3/op_kernel/softmax_v3_tiling_key.h"
+#include "softmax_v3/op_kernel/arch35/softmax_v3_tiling_data.h"
+#include "softmax_v3/op_kernel/arch35/softmax_v3_tiling_key.h"
 
 namespace optiling {
 const uint32_t BLOCK_DIM = 32;
@@ -47,7 +47,7 @@ static ge::graphStatus SoftmaxV3TilingFunc(gert::TilingContext* context)
     size_t* currentWorkspace = context->GetWorkspaceSizes(1);
     currentWorkspace[0] = 0;
     const uint64_t tilingKey = GET_TPL_TILING_KEY(TPL_SCH_MODE_0);
-    context->SetTilingKey = tilingKey;
+    context->SetTilingKey(tilingKey);
 
     return ge::GRAPH_SUCCESS;
 }
