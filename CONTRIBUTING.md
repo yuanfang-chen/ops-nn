@@ -1,4 +1,4 @@
-# 贡献指南
+## 贡献指南
 
 本项目欢迎广大开发者体验并参与贡献，在参与社区贡献之前。请参见[cann-community](https://gitcode.com/cann/community)了解行为准则，进行CLA协议签署，了解源码仓的贡献流程。
 
@@ -20,7 +20,7 @@
 
   如果您对本项目中某些算子实现有泛化性增强/性能优化思路，希望着手实现这些优化点，欢迎您对算子进行优化贡献。
 
-  您可以按照[提交Issue/处理Issue任务](https://gitcode.com/cann/community#提交Issue处理Issue任务)指引新建 `Requirement|需求建议` 类Issue对优化点进行说明，并提供您的设计方案，
+  您可以按照[提交Issue/处理Issue任务](https://gitcode.c om/cann/community#提交Issue处理Issue任务)指引新建 `Requirement |需求建议` 类Issue对优化点进行说明，并提供您的设计方案，
   然后在评论框中输入“/assign”或“/assign @yourself”，将该Issue分配给您进行跟踪优化。
 
 - 贡献新算子
