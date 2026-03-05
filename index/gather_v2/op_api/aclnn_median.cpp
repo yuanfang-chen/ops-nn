@@ -652,7 +652,8 @@ static aclnnStatus DealNanMedianEmptyTensor(aclTensor *out, aclOpExecutor *execu
 }
 
 static int64_t GetTensorSize(const aclTensor *self) {
-  OP_LOGI("----enter GetTensorSize.");
+  OP_LOGD("----enter GetTensorSize.");
+  std::cout << "----cout enter GetTensorSize.";
   int64_t size = 1;
   if (self->IsEmpty()) {
     return size;
@@ -661,16 +662,19 @@ static int64_t GetTensorSize(const aclTensor *self) {
   for (int64_t dim = 0; dim < dimNum; dim++) {
     size *= self->GetViewShape().GetDim(dim);
   }
-  OP_LOGI("----end GetTensorSize.");
+  OP_LOGD("----end GetTensorSize.");
+  std::cout << "----cout end GetTensorSize.";
   return size;
 }
 
 // 获取带dim的median中位数索引
 static const aclTensor *GetNanMedianDimIndexTensor(const aclTensor *selfReshape, int64_t dim, aclOpExecutor *executor) {
-  OP_LOGI("----enter GetNanMedianDimIndexTensor.");
+  OP_LOGD("----enter GetNanMedianDimIndexTensor.");
+  std::cout << "----cout enter GetNanMedianDimIndexTensor.";
   // nan的Equal结果是false，非nan的Equal结果是true
   auto selfEqualTensor = l0op::Equal(selfReshape, selfReshape, executor);
-  OP_LOGI("----after l0op::Equal.");
+  OP_LOGD("----after l0op::Equal.");
+  std::cout << "----cout after l0op::Equal.";
   OP_CHECK(selfEqualTensor != nullptr, OP_LOGE(ACLNN_ERR_INNER_NULLPTR, "Equal return nullptr."), nullptr);
 
   auto dimSize = selfReshape->GetStorageShape().GetDim(dim);
@@ -678,16 +682,19 @@ static const aclTensor *GetNanMedianDimIndexTensor(const aclTensor *selfReshape,
   // 将Equal的结果cast成int类型
   const aclTensor *equalCasted = nullptr;
   auto dtype = op::DataType::DT_INT32;
-  OP_LOGI("----before GetTensorSize.");
+  OP_LOGD("----before GetTensorSize.");
+  std::cout << "----cout before GetTensorSize.";
   auto size = GetTensorSize(selfEqualTensor);
-  OP_LOGI("----after GetTensorSize and before Cast.");
+  OP_LOGD("----after GetTensorSize and before Cast.");
+  std::cout << "----cout after GetTensorSize and before Cast.";
   if (size > MAX_INT32) {
     equalCasted = l0op::Cast(selfEqualTensor, op::DataType::DT_INT64, executor);
     dtype = op::DataType::DT_INT64;
   } else {
     equalCasted = l0op::Cast(selfEqualTensor, op::DataType::DT_INT32, executor);
   }
-  OP_LOGI("----after Cast.");
+  OP_LOGD("----after Cast.");
+  std::cout << "----cout after Cast.";
   OP_CHECK(equalCasted != nullptr, OP_LOGE(ACLNN_ERR_INNER_NULLPTR, "Cast return nullptr."), nullptr);
 
   // 通过l0算子ReduceSumOp求非nan元素的个数
@@ -723,12 +730,15 @@ static const aclTensor *GetNanMedianDimIndexTensor(const aclTensor *selfReshape,
     OP_CHECK(resultTensor != nullptr, OP_LOGE(ACLNN_ERR_INNER_NULLPTR, "Div return nullptr."), nullptr);
   }
 
-  OP_LOGI("----end GetNanMedianDimIndexTensor.");
+  OP_LOGD("----end GetNanMedianDimIndexTensor.");
+  std::cout << "----cout end GetNanMedianDimIndexTensor.";
   return resultTensor;
 }
 
 aclnnStatus aclnnNanMedianGetWorkspaceSize(const aclTensor *self, aclTensor *out, uint64_t *workspaceSize,
                                            aclOpExecutor **executor) {
+  OP_LOGD("----enter aclnnNanMedianGetWorkspaceSize.");
+  std::cout << "----cout enter aclnnNanMedianGetWorkspaceSize.";
   OP_CHECK_COMM_INPUT(workspaceSize, executor);
 
   L2_DFX_PHASE_1(aclnnNanMedian, DFX_IN(self), DFX_OUT(out));
@@ -792,6 +802,8 @@ aclnnStatus aclnnNanMedianGetWorkspaceSize(const aclTensor *self, aclTensor *out
   // 获取计算过程中需要使用的workspace大小
   *workspaceSize = uniqueExecutor->GetWorkspaceSize();
   uniqueExecutor.ReleaseTo(executor);
+  OP_LOGD("----end aclnnNanMedianGetWorkspaceSize.");
+  std::cout << "----cout end aclnnNanMedianGetWorkspaceSize.";
   return ACLNN_SUCCESS;
 }
 
