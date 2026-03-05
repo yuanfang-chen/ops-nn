@@ -101,7 +101,6 @@ ge::graphStatus AdaptiveAvgPool3dGradTiling::Init()
 {
     OP_LOGD(context, "AdaptiveAvgPool3dGrad tiling starts running");
     auto nodeName = context->GetNodeName();
-
     auto compileInfo = static_cast<const AdaptiveAvgPool3dGradCompileInfo*>(context->GetCompileInfo());
     OP_CHECK_NULL_WITH_CONTEXT(context, compileInfo);
     uint32_t totalUBSize = static_cast<uint32_t>(compileInfo->ubSizePlatForm);
@@ -126,7 +125,6 @@ ge::graphStatus AdaptiveAvgPool3dGradTiling::Init()
     OP_CHECK_IF(
         GetDataTypeKey(yGradDtype) == false,
         OP_LOGE(nodeName, "The dtype of input must be in [float32, float16, bfloat16]."), return ge::GRAPH_FAILED);
-
     dOut = yGradShape.GetDim(DIM0);
     hOut = yGradShape.GetDim(DIM1);
     wOut = yGradShape.GetDim(DIM2);
