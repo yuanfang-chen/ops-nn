@@ -16,7 +16,8 @@
 #include "kernel_operator.h"
 #include "arch35/index_put_with_sort_v2.h"
 
-extern "C" __global__ __aicore__ void index_put_with_sort_v2(GM_ADDR self, GM_ADDR linearIndex,
+template<bool ACCUMULATE, bool ALL_INDEXED, bool INDEXED_BLOCK_MODE, bool IS_SIMD>
+__global__ __aicore__ void index_put_with_sort_v2(GM_ADDR self, GM_ADDR linearIndex,
     GM_ADDR posIdx, GM_ADDR values, GM_ADDR output, GM_ADDR workSpace, GM_ADDR tiling) {
     if (workSpace == nullptr) {
         return;
@@ -25,41 +26,51 @@ extern "C" __global__ __aicore__ void index_put_with_sort_v2(GM_ADDR self, GM_AD
     if (user == nullptr) {
         return;
     }
-    GET_TILING_DATA(tilingDataIn, tiling);
-    const IndexPutWithSortV2TilingData* __restrict tilingData = &tilingDataIn;
-    AscendC::TPipe tpipe;
-    KERNEL_TASK_TYPE_DEFAULT(KERNEL_TYPE_AIV_ONLY); 
-    if (TILING_KEY_IS(0)) {
-        AscendC::IndexPutWithSortV2Kernel<DTYPE_SELF, DTYPE_LINEAR_INDEX, false, false, false> op(&tpipe, tilingData);
-        op.Init(self, linearIndex, posIdx, values, output);
-        op.Process();
-    } else if (TILING_KEY_IS(1)) {
-        AscendC::IndexPutWithSortV2Kernel<DTYPE_SELF, DTYPE_LINEAR_INDEX, true, false, false> op(&tpipe, tilingData);
-        op.Init(self, linearIndex, posIdx, values, output);
-        op.Process();
-    } else if (TILING_KEY_IS(10)) {
-        AscendC::IndexPutWithSortV2Kernel<DTYPE_SELF, DTYPE_LINEAR_INDEX, false, true, false> op(&tpipe, tilingData);
-        op.Init(self, linearIndex, posIdx, values, output);
-        op.Process();
-    } else if (TILING_KEY_IS(11)) {
-        AscendC::IndexPutWithSortV2Kernel<DTYPE_SELF, DTYPE_LINEAR_INDEX, true, true, false> op(&tpipe, tilingData);
-        op.Init(self, linearIndex, posIdx, values, output);
-        op.Process();
-    } else if (TILING_KEY_IS(100)) {
-        AscendC::IndexPutWithSortV2Kernel<DTYPE_SELF, DTYPE_LINEAR_INDEX, false, false, true> op(&tpipe, tilingData);
-        op.Init(self, linearIndex, posIdx, values, output);
-        op.Process();
-    } else if (TILING_KEY_IS(101)) {
-        AscendC::IndexPutWithSortV2Kernel<DTYPE_SELF, DTYPE_LINEAR_INDEX, true, false, true> op(&tpipe, tilingData);
-        op.Init(self, linearIndex, posIdx, values, output);
-        op.Process();
-    } else if (TILING_KEY_IS(110)) {
-        AscendC::IndexPutWithSortV2Kernel<DTYPE_SELF, DTYPE_LINEAR_INDEX, false, true, true> op(&tpipe, tilingData);
-        op.Init(self, linearIndex, posIdx, values, output);
-        op.Process();
-    } else if (TILING_KEY_IS(111)) {
-        AscendC::IndexPutWithSortV2Kernel<DTYPE_SELF, DTYPE_LINEAR_INDEX, true, true, true> op(&tpipe, tilingData);
-        op.Init(self, linearIndex, posIdx, values, output);
-        op.Process();
+    if (IS_SIMD) {
+        REGISTER_TILING_DEFAULT(IndexPutWithSortV2SmidTilingData);
+        GET_TILING_DATA_WITH_STRUCT(IndexPutWithSortV2SmidTilingData, tilingData, tiling);
+    } else {
+        REGISTER_TILING_DEFAULT(IndexPutWithSortV2TilingData);
+        GET_TILING_DATA_WITH_STRUCT(IndexPutWithSortV2TilingData, tilingData, tiling);
     }
+    KERNEL_TASK_TYPE_DEFAULT(KERNEL_TYPE_AIV_ONLY);
+
+    AscendC::TPipe tpipe;
+    
+    AscendC::IndexPutWithSortV2Kernel<DTYPE_SELF, DTYPE_LINEAR_INDEX, ACCUMULATE, ALL_INDEXED, INDEXED_BLOCK_MODE> op(&tpipe, &tilingData);
+    op.Init(self, linearIndex, posIdx, values, output);
+    op.Process();
+    // if (TILING_KEY_IS(0)) {
+    //     AscendC::IndexPutWithSortV2Kernel<DTYPE_SELF, DTYPE_LINEAR_INDEX, false, false, false> op(&tpipe, &tilingData);
+    //     op.Init(self, linearIndex, posIdx, values, output);
+    //     op.Process();
+    // } else if (TILING_KEY_IS(1)) {
+    //     AscendC::IndexPutWithSortV2Kernel<DTYPE_SELF, DTYPE_LINEAR_INDEX, true, false, false> op(&tpipe, &tilingData);
+    //     op.Init(self, linearIndex, posIdx, values, output);
+    //     op.Process();
+    // } else if (TILING_KEY_IS(10)) {
+    //     AscendC::IndexPutWithSortV2Kernel<DTYPE_SELF, DTYPE_LINEAR_INDEX, false, true, false> op(&tpipe, &tilingData);
+    //     op.Init(self, linearIndex, posIdx, values, output);
+    //     op.Process();
+    // } else if (TILING_KEY_IS(11)) {
+    //     AscendC::IndexPutWithSortV2Kernel<DTYPE_SELF, DTYPE_LINEAR_INDEX, true, true, false> op(&tpipe, &tilingData);
+    //     op.Init(self, linearIndex, posIdx, values, output);
+    //     op.Process();
+    // } else if (TILING_KEY_IS(100)) {
+    //     AscendC::IndexPutWithSortV2Kernel<DTYPE_SELF, DTYPE_LINEAR_INDEX, false, false, true> op(&tpipe, &tilingData);
+    //     op.Init(self, linearIndex, posIdx, values, output);
+    //     op.Process();
+    // } else if (TILING_KEY_IS(101)) {
+    //     AscendC::IndexPutWithSortV2Kernel<DTYPE_SELF, DTYPE_LINEAR_INDEX, true, false, true> op(&tpipe, &tilingData);
+    //     op.Init(self, linearIndex, posIdx, values, output);
+    //     op.Process();
+    // } else if (TILING_KEY_IS(110)) {
+    //     AscendC::IndexPutWithSortV2Kernel<DTYPE_SELF, DTYPE_LINEAR_INDEX, false, true, true> op(&tpipe, &tilingData);
+    //     op.Init(self, linearIndex, posIdx, values, output);
+    //     op.Process();
+    // } else if (TILING_KEY_IS(111)) {
+    //     AscendC::IndexPutWithSortV2Kernel<DTYPE_SELF, DTYPE_LINEAR_INDEX, true, true, true> op(&tpipe, &tilingData);
+    //     op.Init(self, linearIndex, posIdx, values, output);
+    //     op.Process();
+    // }
 }
