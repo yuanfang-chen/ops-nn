@@ -1168,9 +1168,15 @@ bool checkFusedmm(
     const aclTensor* bias, const aclTensor* self, const aclTensor* mat2, const aclScalar* alpha, const aclScalar* beta,
     int8_t cubeMathType, bool& isNeedSwapInnerTwoDim)
 {
-    // 都需要存在
+    // 空指针拦截
     if (bias == nullptr || self == nullptr || mat2 == nullptr) {
         return false;
+    }
+    // 空Tensor处理
+    if (self->IsEmpty() || mat2->IsEmpty()) {
+        auto emptyOut = ProcessEmptyTensor(self, mat2, executor);
+        CHECK_RET(emptyOut != nullptr, nullptr);
+        return emptyOut;
     }
     // alpha=1 beta=1
     if (std::abs(alpha->ToFloat() - 1.0f) > std::numeric_limits<float>::epsilon() ||
