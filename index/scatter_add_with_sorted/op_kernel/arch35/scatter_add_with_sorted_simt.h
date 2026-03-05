@@ -25,7 +25,7 @@ constexpr uint32_t THREAD_NUM = 256;
 constexpr uint32_t THREAD_NUM = 1024;
 #endif
 constexpr uint32_t THREAD_MIN_INDICES_NUM = 10;
-constexpr uint32_t INDICES_REPEAT_TIMES = 2;
+constexpr uint32_t TEN = 10;
 
 template <typename T, typename U, typename ADDR_T, bool isUpdateScalar>
 __simt_vf__ __aicore__ LAUNCH_BOUND(THREAD_NUM) inline void ScatterAddWithSortedSimtCompute(
@@ -164,7 +164,17 @@ __aicore__ inline void ScatterAddWithSortedSIMT<T, U, ADDR_T, isUpdateScalar>::P
     ADDR_T indicesBlockOffset = blockIdx * tilingData_.normBlockIndices;
     ADDR_T updatesBlockNum = indicesBlockNum_ * totalCol;
 
-    if (tilingData_.indicesNum > tilingData_.varShape[0] * INDICES_REPEAT_TIMES) {
+    bool isNoCutIndices = tilingData_.indicesNum <= tilingData_.varShape[0] * TWO;
+    isNoCutIndices = isNoCutIndices || (tilingData_.indicesNum <= tilingData_.varShape[0] * TEN && tilingData_.varShape[1] <= TWO);
+    if (isNoCutIndices) {
+        ADDR_T magic = 0;
+        ADDR_T shift = 0;
+        GetUintDivMagicAndShift(magic, shift, totalCol);
+        Simt::VF_CALL<ScatterAddWithSortedSimtCompute<T, U, ADDR_T, isUpdateScalar>>(Simt::Dim3(THREAD_NUM), 
+                totalCol, indicesBlockOffset, indicesBlockNum, varFirstDimSize, magic, shift, updateScalarValue,
+                (__gm__ T*)(varGm_.GetPhyAddr()), (__gm__ U*)(indicesGm_.GetPhyAddr()), (__gm__ U*)(posGm_.GetPhyAddr()),
+                (__gm__ T*)(updatesGm_.GetPhyAddr()));
+    } else {
         uint32_t currentMaxThread = updatesBlockNum >= THREAD_NUM ? THREAD_NUM : updatesBlockNum;
         uint32_t threadNumRow = currentMaxThread / totalCol;
         threadNumRow = AscendC::Std::min(static_cast<ADDR_T>(threadNumRow),
@@ -177,14 +187,6 @@ __aicore__ inline void ScatterAddWithSortedSIMT<T, U, ADDR_T, isUpdateScalar>::P
                 Simt::Dim3({static_cast<uint32_t>(totalCol), threadNumRow}), threadIndicesNum, tailThreadRowIndicesNum,
                 indicesBlockOffset, varFirstDimSize, updateScalarValue, (__gm__ T*)(varGm_.GetPhyAddr()),
                 (__gm__ U*)(indicesGm_.GetPhyAddr()), (__gm__ U*)(posGm_.GetPhyAddr()), (__gm__ T*)(updatesGm_.GetPhyAddr()));
-    } else {
-        ADDR_T magic = 0;
-        ADDR_T shift = 0;
-        GetUintDivMagicAndShift(magic, shift, totalCol);
-        Simt::VF_CALL<ScatterAddWithSortedSimtCompute<T, U, ADDR_T, isUpdateScalar>>(Simt::Dim3(THREAD_NUM), 
-                totalCol, indicesBlockOffset, indicesBlockNum, varFirstDimSize, magic, shift, updateScalarValue,
-                (__gm__ T*)(varGm_.GetPhyAddr()), (__gm__ U*)(indicesGm_.GetPhyAddr()), (__gm__ U*)(posGm_.GetPhyAddr()),
-                (__gm__ T*)(updatesGm_.GetPhyAddr()));
     }
 }
 

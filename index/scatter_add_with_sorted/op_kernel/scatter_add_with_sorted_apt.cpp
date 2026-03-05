@@ -56,9 +56,6 @@ __aicore__ inline void invokeTemplateSimdDetermWorkspace(
 extern "C" __global__ __aicore__ void scatter_add_with_sorted(GM_ADDR var, GM_ADDR updates, GM_ADDR indices, GM_ADDR pos, GM_ADDR y,
                                                 GM_ADDR workspace, GM_ADDR tiling)
 {
-    REGISTER_TILING_DEFAULT(ScatterAddWithSortedSimdTilingData);
-    REGISTER_TILING_FOR_TILINGKEY("TILING_KEY_VAR == 20001", ScatterAddWithSortedSimdTilingData);    
-
     TPipe pipe;
     KERNEL_TASK_TYPE_DEFAULT(KERNEL_TYPE_MIX_AIV_1_0);
 
