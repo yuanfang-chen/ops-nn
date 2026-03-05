@@ -670,8 +670,8 @@ bool CheckSupportV2(AddRmsNormQuantV2InputTensor& inputTensor, AddRmsNormQuantV2
                      outputTensor.resOut != nullptr && 
                      outputTensor.xOut == nullptr) || 
                     (inputTensor.betaOptional != nullptr && 
-                     inputTensor.resOut == nullptr && 
-                     inputTensor.xOut != nullptr
+                     outputTensor.resOut == nullptr && 
+                     outputTensor.xOut != nullptr
                     );
     if (isGammaOk && isScales1OK && iszeroPoints1OK && isBetaOk) {
         return true;
