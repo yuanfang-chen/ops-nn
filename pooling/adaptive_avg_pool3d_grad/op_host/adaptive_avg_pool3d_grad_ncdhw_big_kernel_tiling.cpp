@@ -84,10 +84,10 @@ bool AdaptiveAvgPool3dGradTilingBigKernel::IsCapable()
     {
         return false;
     }
-    int64_t kernelD = Ops::Base::CeilDiv(gradOutputD, gradInputD);
-    int64_t kernelH = Ops::Base::CeilDiv(gradOutputH, gradInputH);
-    int64_t kernelW = Ops::Base::CeilDiv(gradOutputW, gradInputW);
-    if (kernelD * kernelH * kernelW <= 256) {
+    kernelD = Ops::Base::CeilDiv(gradOutputD, gradInputD);
+    kernelH = Ops::Base::CeilDiv(gradOutputH, gradInputH);
+    kernelW = Ops::Base::CeilDiv(gradOutputW, gradInputW);
+    if (kernelD * kernelH * kernelW < 256) {
         return false;
     }
 
@@ -153,6 +153,52 @@ bool AdaptiveAvgPool3dGradTilingBigKernel::TrySplitNC()
     }
 }
 
+void AdaptiveAvgPool3dGradTilingBigKernel::DynamicAdjustmentAlignDWH()
+{
+    // 从d逐渐减小
+    if (splitData.dOutputInner > kernelD) {
+        splitData.dOutputInner -= kernelD;
+        splitData.dOutputOuter = Ops::Base::CeilDiv(gradOutputD, splitData.dOutputInner);
+        return;
+    } 
+    if (splitData.hOutputInner > kernelH) {
+        splitData.hOutputInner -= kernelH;
+        splitData.hOutputOuter = Ops::Base::CeilDiv(gradOutputH, splitData.hOutputInner);
+        return;
+    }
+    if (splitData.wOutputInner > kernelW) {
+        splitData.wOutputInner -= kernelW;
+        splitData.wOutputOuter = Ops::Base::CeilDiv(gradOutputW, splitData.wOutputInner);
+        return;
+    }
+}
+
+void AdaptiveAvgPool3dGradTilingBigKernel::SplitAlignDHW()
+{
+    // nc 循环置为 1
+    splitData.highAxisInner = 1;
+    // 没pad且 没overlap
+    // 先搞成最大的
+    splitData.hOutputInner = gradOutputH;
+    splitData.wOutputInner = gradOutputW;
+    splitData.dOutputInner = gradOutputD;
+    // 外层循环数量
+    splitData.wOutputOuter = Ops::Base::CeilDiv(gradOutputW, splitData.wOutputInner); 
+    splitData.hOutputOuter = Ops::Base::CeilDiv(gradOutputH, splitData.hOutputInner);
+    splitData.dOutputOuter = Ops::Base::CeilDiv(gradOutputD, splitData.dOutputInner);
+
+    while (splitData.dOutputInner > kernelD || splitData.hOutputInner > kernelH || splitData.wOutputInner > baseData.proDataNumInOneBeatT2) {
+        if (!IsMeetTargetCoreNum() || !IsMeetUBSize()) {
+            DynamicAdjustmentAlignDWH();
+        } else {
+            return;
+        }
+    }
+    // 搞不定了 只能最小w去循环
+    splitData.wOutputInner = std::min(gradOutputW, baseData.proDataNumInOneBeatT2);
+    return;
+}
+
 void AdaptiveAvgPool3dGradTilingBigKernel::DynamicAdjustmentDWH()
 {
     // 从d逐渐减小
@@ -202,7 +248,8 @@ void AdaptiveAvgPool3dGradTilingBigKernel::SearchBestTiling()
     if (TrySplitNC()) {
         return;
     }
-    SplitUnalignDHW();
+    SplitAlignDHW();
+    // SplitUnalignDHW();
     return;
 }
 

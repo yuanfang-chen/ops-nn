@@ -117,6 +117,8 @@ protected:
     void SearchBestTiling();
     void DoUBTiling();
     void DynamicAdjustmentDWH();
+    void SplitAlignDHW();
+    void DynamicAdjustmentAlignDWH();
     void DoBlockTiling();
     void SetTilingData();
 
@@ -133,6 +135,10 @@ public:
     int64_t gradOutputD;
     int64_t gradOutputH;
     int64_t gradOutputW;
+
+    int64_t kernelD;
+    int64_t kernelH;
+    int64_t kernelW;
 
     AdaptiveAvgPool3dGradNCDHWBaseInfo baseData;
     AdaptiveAvgPool3dGradNCDHWSplitInfo splitData;
