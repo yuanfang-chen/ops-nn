@@ -16,6 +16,7 @@
 #include "kernel_tiling/kernel_tiling.h"
 #include "arch35/gelu_v2_dag.h"
 #include "arch35/gelu_v2_struct.h"
+#include "atvoss/elewise/elewise_sch_with_scalar.h"
 #include "atvoss/elewise/elewise_sch_16b.h"
 #include "atvoss/util/dfx.h"
 
