@@ -66,7 +66,7 @@ ge::graphStatus IndexPutWithSortV2SIMDTiling::GetWorkspaceSize()
 
 void IndexPutWithSortV2SIMDTiling::LogTilingResult()
 {
-    OP_LOGI(OP_NAME, "indexedDimSize_: %ld, nonIndexedDimSize_: %ld", indexedDimSize_, nonIndexedDimSize_);
+    OP_LOGI(context_->GetNodeName(), "indexedDimSize_: %ld, nonIndexedDimSize_: %ld", indexedDimSize_, nonIndexedDimSize_);
 }
 
 void IndexPutWithSortV2SIMDTiling::SetTilingData()
