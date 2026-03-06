@@ -9,12 +9,12 @@
  */
 
 /*!
- * \file adaptive_pool3d_grad_ncdhw_big_kernel_impl.h
+ * \file adaptive_avg_pool3d_grad_ncdhw_big_kernel_impl.h
  * \brief
  */
 
-#ifndef ADAPTIVE_POOL3D_GRAD_NCDHW_BIG_KERNEL_IMPL_H_
-#define ADAPTIVE_POOL3D_GRAD_NCDHW_BIG_KERNEL_IMPL_H_
+#ifndef ADAPTIVE_AVG_POOL3D_GRAD_NCDHW_BIG_KERNEL_IMPL_H_
+#define ADAPTIVE_AVG_POOL3D_GRAD_NCDHW_BIG_KERNEL_IMPL_H_
 
 #include "kernel_operator.h"
 #include "kernel_tiling/kernel_tiling.h"
@@ -784,9 +784,9 @@ __aicore__ inline void AdaptiveAvgPool3dGradNCDHWBigKernel<T, INDEX>::DoGradInpu
         INDEX gradEdHIdx = gmEdHAddr[loopGradInputIdx];
         INDEX gradStWIdx = gmStWAddr[loopGradInputIdx];
         INDEX gradEdWIdx = gmEdWAddr[loopGradInputIdx];
-        INDEX gradKernelD = gradEdDIdx - gradStDIdx; // 省 - ub 省一个减多一个取
-        INDEX gradKernelH = gradEdHIdx - gradStHIdx; // 省
-        INDEX gradKernelW = gradEdWIdx - gradStWIdx; // 省
+        INDEX gradKernelD = gradEdDIdx - gradStDIdx;
+        INDEX gradKernelH = gradEdHIdx - gradStHIdx;
+        INDEX gradKernelW = gradEdWIdx - gradStWIdx;
         if (gradKernelW * DOUBLE * sizeof(INDEX) > V_REG_SIZE) {
             uint32_t vlFullSize = GRADINPUT_ONE_VL;
             uint16_t wloopCount = gradKernelW / vlFullSize;
