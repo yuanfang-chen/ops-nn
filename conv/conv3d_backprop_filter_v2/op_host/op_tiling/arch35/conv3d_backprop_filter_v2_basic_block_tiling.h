@@ -24,6 +24,7 @@
 #include "conv3d_backprop_filter_v2_common.h"
 #include "../common/conv_backprop_filter_context_utils.h"
 #include "../../../op_kernel/arch35/conv3d_backprop_filter_v2/conv3d_backprop_filter_v2_tiling_data.h"
+#include "conv/common/op_host/op_tiling/conv_tiling_debug_util.h"
 
 namespace Ops {
 namespace NN {
@@ -203,18 +204,7 @@ protected:
 
     void ShrinkBaseBlock();
 
-    struct TensorInfo {
-        std::vector<int64_t> shape;
-        ge::Format format;
-        ge::DataType dtype;
-    };
-    
-    bool DebugShape(const int64_t index, std::vector<int64_t>& inputShape, bool isInput);
-
-    TensorInfo GetTensorInfo(int64_t index, bool isInput, int64_t dimCount);
-
-    std::vector<int64_t> GetAttrVector(int attrIndex, int expectedSize, const char* attrName);
-
+private:
     void ShrinkBlockBaseMN();
 
     bool ShrinkBlockBaseK();
