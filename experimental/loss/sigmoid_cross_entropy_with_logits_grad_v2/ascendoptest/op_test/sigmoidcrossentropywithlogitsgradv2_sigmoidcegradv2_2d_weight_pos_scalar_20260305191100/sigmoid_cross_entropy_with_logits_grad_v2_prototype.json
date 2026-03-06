@@ -1,0 +1,53 @@
+[
+  {
+    "op": "SigmoidCrossEntropyWithLogitsGradV2",
+    "input_desc": [
+      {
+        "name": "predict",
+        "param_type": "required",
+        "format": ["ND", "ND", "ND"],
+        "type": ["float16", "float", "bfloat16"]
+      },
+      {
+        "name": "target",
+        "param_type": "required",
+        "format": ["ND", "ND", "ND"],
+        "type": ["float16", "float", "bfloat16"]
+      },
+      {
+        "name": "dout",
+        "param_type": "required",
+        "format": ["ND", "ND", "ND"],
+        "type": ["float16", "float", "bfloat16"]
+      },
+      {
+        "name": "weight",
+        "param_type": "optional",
+        "format": ["ND", "ND", "ND"],
+        "type": ["float16", "float", "bfloat16"]
+      },
+      {
+        "name": "pos_weight",
+        "param_type": "optional",
+        "format": ["ND", "ND", "ND"],
+        "type": ["float16", "float", "bfloat16"]
+      }
+    ],
+    "output_desc": [
+      {
+        "name": "gradient",
+        "param_type": "required",
+        "format": ["ND", "ND", "ND"],
+        "type": ["float16", "float", "bfloat16"]
+      }
+    ],
+    "attr": [
+      {
+        "name": "reduction",
+        "param_type": "optional",
+        "type": "string",
+        "default_value": "mean"
+      }
+    ]
+  }
+]

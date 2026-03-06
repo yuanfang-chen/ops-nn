@@ -1,0 +1,118 @@
+[2026-03-05 20:59:00] COMPUTE_UNIT: ascend910b;
+[2026-03-05 20:59:00] CMAKE_ARGS: -DBUILD_PATH=/root/czw/ops-nn/build -DENABLE_VALGRIND=FALSE -DCMAKE_BUILD_TYPE=Release -DENABLE_MSSANITIZER=FALSE -DENABLE_OOM=FALSE -DENABLE_DUMP_CCE=FALSE -DENABLE_COVERAGE=FALSE -DENABLE_TEST=FALSE -DENABLE_UT_EXEC=TRUE -DENABLE_CUSTOM=TRUE -DENABLE_STATIC=FALSE -DASCEND_OP_NAME=sigmoid_cross_entropy_with_logits_grad_v2 -DVENDOR_NAME=sigmoid_cross_entropy_with_logits_grad_v2 -DENABLE_BINARY=TRUE -DENABLE_PACKAGE=TRUE -DENABLE_EXPERIMENTAL=TRUE -DNO_FORCE=FALSE -DBUILD_MODE= -DOP_HOST_UT=FALSE -DOP_GRAPH_UT=FALSE -DOP_API_UT=FALSE -DOP_KERNEL_UT=FALSE -DOP_KERNEL_AICPU_UT=FALSE -DUT_TEST_ALL=FALSE -DASCEND_COMPUTE_UNIT=ascend910b; -DCANN_3RD_LIB_PATH=/root/czw/ops-nn/build/third_party
+[2026-03-05 20:59:01] -- The C compiler identification is GNU 10.3.1
+[2026-03-05 20:59:01] -- The CXX compiler identification is GNU 10.3.1
+[2026-03-05 20:59:01] -- Detecting C compiler ABI info
+[2026-03-05 20:59:01] -- Detecting C compiler ABI info - done
+[2026-03-05 20:59:01] -- Check for working C compiler: /usr/bin/cc - skipped
+[2026-03-05 20:59:01] -- Detecting C compile features
+[2026-03-05 20:59:01] -- Detecting C compile features - done
+[2026-03-05 20:59:01] -- Detecting CXX compiler ABI info
+[2026-03-05 20:59:01] -- Detecting CXX compiler ABI info - done
+[2026-03-05 20:59:01] -- Check for working CXX compiler: /usr/bin/c++ - skipped
+[2026-03-05 20:59:01] -- Detecting CXX compile features
+[2026-03-05 20:59:01] -- Detecting CXX compile features - done
+[2026-03-05 20:59:01] -- compile project with library
+[2026-03-05 20:59:03] -- Search libs under install path /usr/local/Ascend/cann-9.0.0-beta.1
+[2026-03-05 20:59:03] -- CMAKE_MODULE_PATH            :/root/czw/ops-nn/cmake/modules
+[2026-03-05 20:59:03] -- compile option:  -O2 -Wall -Wextra -Wshadow -Wformat=2 -fno-common -fPIC -Wformat-signedness
+[2026-03-05 20:59:03] -- [add_es_library] Module loaded from: /usr/local/Ascend/cann-9.0.0-beta.1/include/ge/cmake
+[2026-03-05 20:59:03] -- Found dlog: /usr/local/Ascend/cann-9.0.0-beta.1/pkg_inc/base  
+[2026-03-05 20:59:03] -- Variables in dlog module:
+[2026-03-05 20:59:03] -- dlog_INCLUDE_DIR="/usr/local/Ascend/cann-9.0.0-beta.1/pkg_inc/base"
+[2026-03-05 20:59:03] -- dlog_SHARED_LIBRARY="/usr/local/Ascend/cann-9.0.0-beta.1/lib64/libascendalog.so"
+[2026-03-05 20:59:03] -- 
+[2026-03-05 20:59:03]  Properties for TARGET dlog:
+[2026-03-05 20:59:03]    dlog.INTERFACE_COMPILE_DEFINITIONS = "LOG_CPP;PROCESS_LOG"
+[2026-03-05 20:59:03]    dlog.INTERFACE_LINK_LIBRARIES = "dlog_headers"
+[2026-03-05 20:59:03]    dlog.IMPORTED_LOCATION = "/usr/local/Ascend/cann-9.0.0-beta.1/lib64/libascendalog.so"
+[2026-03-05 20:59:03] 
+[2026-03-05 20:59:03] -- 
+[2026-03-05 20:59:03]  Properties for TARGET dlog_headers:
+[2026-03-05 20:59:03]    dlog_headers.INTERFACE_INCLUDE_DIRECTORIES = "/usr/local/Ascend/cann-9.0.0-beta.1/pkg_inc/base;/usr/local/Ascend/cann-9.0.0-beta.1/pkg_inc/base/../"
+[2026-03-05 20:59:03] 
+[2026-03-05 20:59:03] -- Found securec: /usr/local/Ascend/cann-9.0.0-beta.1/include  
+[2026-03-05 20:59:03] -- Found OPBASE: /root/czw/ops-nn/build/third_party/opbase/pkg_inc  
+[2026-03-05 20:59:03] -- Found OPABSE include:/root/czw/ops-nn/build/third_party/opbase/pkg_inc
+[2026-03-05 20:59:03] -- Found platform: /usr/local/Ascend/cann-9.0.0-beta.1/include  
+[2026-03-05 20:59:03] -- Found platform include:/usr/local/Ascend/cann-9.0.0-beta.1/aarch64-linux/include
+[2026-03-05 20:59:03] -- Found register library:/usr/local/Ascend/cann-9.0.0-beta.1/aarch64-linux/lib64/libregister.so
+[2026-03-05 20:59:03] -- Found opp_registry library:/usr/local/Ascend/cann-9.0.0-beta.1/aarch64-linux/lib64/libopp_registry.so
+[2026-03-05 20:59:03] -- Found exe_graph library:/usr/local/Ascend/cann-9.0.0-beta.1/aarch64-linux/lib64/libexe_graph.so
+[2026-03-05 20:59:03] -- Found error_manager library:/usr/local/Ascend/cann-9.0.0-beta.1/aarch64-linux/lib64/liberror_manager.so
+[2026-03-05 20:59:03] -- Found metadef library:/usr/local/Ascend/cann-9.0.0-beta.1/aarch64-linux/lib64/libmetadef.so
+[2026-03-05 20:59:03] -- Found graph library:/usr/local/Ascend/cann-9.0.0-beta.1/aarch64-linux/lib64/libgraph.so
+[2026-03-05 20:59:03] -- Found graph_base library:/usr/local/Ascend/cann-9.0.0-beta.1/aarch64-linux/lib64/libgraph_base.so
+[2026-03-05 20:59:03] -- Found rt2_registry library:/usr/local/Ascend/cann-9.0.0-beta.1/aarch64-linux/lib64/librt2_registry.a
+[2026-03-05 20:59:03] -- Found metadef: /usr/local/Ascend/cann-9.0.0-beta.1/include  
+[2026-03-05 20:59:03] -- Found source metadef include dir:  /usr/local/Ascend/cann-9.0.0-beta.1/aarch64-linux/include/;/usr/local/Ascend/cann-9.0.0-beta.1/aarch64-linux/include/exe_graph
+[2026-03-05 20:59:03] -- Found source acl include dir:  /usr/local/Ascend/cann-9.0.0-beta.1/aarch64-linux/include
+[2026-03-05 20:59:03] -- [nn]Found source npuruntime include dir: /usr/local/Ascend/cann-9.0.0-beta.1/aarch64-linux/pkg_inc/runtime
+[2026-03-05 20:59:03] -- Found aclnn include dir:  /usr/local/Ascend/cann-9.0.0-beta.1/aarch64-linux/include
+[2026-03-05 20:59:03] -- Found opdev include dir:  /usr/local/Ascend/cann-9.0.0-beta.1/aarch64-linux/include/aclnn
+[2026-03-05 20:59:03] -- Found tilingapi include:/usr/local/Ascend/cann-9.0.0-beta.1/aarch64-linux/include
+[2026-03-05 20:59:03] -- TILINGAPI_INC_DIRS: /usr/local/Ascend/cann-9.0.0-beta.1/aarch64-linux/include;/usr/local/Ascend/cann-9.0.0-beta.1/aarch64-linux/ascendc;/usr/local/Ascend/cann-9.0.0-beta.1/aarch64-linux/ascendc/include;/usr/local/Ascend/cann-9.0.0-beta.1/aarch64-linux/ascendc/include/highlevel_api;/usr/local/Ascend/cann-9.0.0-beta.1/aarch64-linux/ascendc/include/highlevel_api/lib;/usr/local/Ascend/cann-9.0.0-beta.1/aarch64-linux/ascendc/include/highlevel_api/impl;/usr/local/Ascend/cann-9.0.0-beta.1/aarch64-linux/ascendc/include/highlevel_api/tiling
+[2026-03-05 20:59:03] -- Found tilingapi lib:/usr/local/Ascend/cann-9.0.0-beta.1/aarch64-linux/lib64/libtiling_api.a
+[2026-03-05 20:59:03] -- Using AICPU include dirs: /usr/local/Ascend/cann-9.0.0-beta.1/aarch64-linux/include/experiment;/usr/local/Ascend/cann-9.0.0-beta.1/aarch64-linux/include/experiment/msprof;/usr/local/Ascend/cann-9.0.0-beta.1/aarch64-linux/pkg_inc/aicpu_common/context;/usr/local/Ascend/cann-9.0.0-beta.1/aarch64-linux/pkg_inc/aicpu_common/context/common;/usr/local/Ascend/cann-9.0.0-beta.1/aarch64-linux/pkg_inc/aicpu_common/context/cpu_proto;/usr/local/Ascend/cann-9.0.0-beta.1/aarch64-linux/pkg_inc/aicpu_common/context/utils;/usr/local/Ascend/cann-9.0.0-beta.1/aarch64-linux/include/aicpu_common/context;/usr/local/Ascend/cann-9.0.0-beta.1/aarch64-linux/include/aicpu_common/context/common;/usr/local/Ascend/cann-9.0.0-beta.1/aarch64-linux/include/aicpu_common/context/cpu_proto;/usr/local/Ascend/cann-9.0.0-beta.1/aarch64-linux/include/aicpu_common/context/utils;/usr/local/Ascend/cann-9.0.0-beta.1/aarch64-linux/include/experiment/datagw/aicpu/common;/usr/local/Ascend/cann-9.0.0-beta.1/aarch64-linux/pkg_inc;/usr/local/Ascend/cann-9.0.0-beta.1/aarch64-linux/pkg_inc/aicpu
+[2026-03-05 20:59:03] -- Could NOT find json (missing: JSON_INCLUDE) 
+[2026-03-05 20:59:03] -- Could NOT find abseil-cpp (missing: ABSL_SOURCE_DIR) 
+[2026-03-05 20:59:03] -- [ThirdPartyLib][abseil-cpp] https://gitcode.com/cann-src-third-party/abseil-cpp/releases/download/20230802.1/abseil-cpp-20230802.1.tar.gz not found, need download.
+[2026-03-05 20:59:03] -- Could NOT find ascend_protobuf_build_nn (missing: Protobuf_PATH) 
+[2026-03-05 20:59:03] -- [ThirdPartyLib][ascend protobuf] ascend protobuf shared not found, finding binary file.
+[2026-03-05 20:59:03] -- [ThirdPartyLib][ascend protobuf] https://gitcode.com/cann-src-third-party/protobuf/releases/download/v25.1/protobuf-25.1.tar.gz not found, need download.
+[2026-03-05 20:59:03] -- System processor: aarch64
+[2026-03-05 20:59:03] -- Package dlog has been found.
+[2026-03-05 20:59:03] -- Generated helper script: /root/czw/ops-nn/build/cmake/run_gen_esb_with_lock.sh
+[2026-03-05 20:59:03] -- Found Python3: /usr/bin/python3.9 (found version "3.9.9") found components: Interpreter 
+[2026-03-05 20:59:03] -- Found Python3: /usr/bin/python3.9
+[2026-03-05 20:59:03] -- _add_es_library_impl: EXCLUDE_OPS is not provided
+[2026-03-05 20:59:03] -- add_es_package: Using default output directory: /root/czw/ops-nn/build/common/stub/op_graph
+[2026-03-05 20:59:03] -- add_es_package: OPP_PROTO_TARGET output directory: /root/czw/ops-nn/build/common/stub/op_graph
+[2026-03-05 20:59:03] -- add_es_package: Derived ASCEND_OPP_PATH: /root/czw/ops-nn/build/common/stub/op_graph
+[2026-03-05 20:59:03] --   - Created standard OPP path: /root/czw/ops-nn/build/common/stub/op_graph/es_math_build/opp_standard_path_proto_math
+[2026-03-05 20:59:03] -- _add_es_library_impl: gen_esb target not found, searching in environment...
+[2026-03-05 20:59:03] --     Found gen_esb in PATH (environment variables configured)
+[2026-03-05 20:59:03] --     - gen_esb path: /usr/local/Ascend/cann-9.0.0-beta.1/bin/gen_esb
+[2026-03-05 20:59:03] --     - library path: /usr/local/Ascend/cann-9.0.0-beta.1/lib64
+[2026-03-05 20:59:03] -- Using proto library path (derived from OPP_PROTO_TARGET): /root/czw/ops-nn/build/common/stub/op_graph/es_math_build/opp_standard_path_proto_math
+[2026-03-05 20:59:03] -- add_es_package: Module name for gen_esb: math
+[2026-03-05 20:59:03] -- Trying to locate eager_style_graph_builder_base library from run package...
+[2026-03-05 20:59:03] --   Found library in run package: /usr/local/Ascend/cann-9.0.0-beta.1/lib64/libeager_style_graph_builder_base.so
+[2026-03-05 20:59:03] -- Configuring ES package: es_math
+[2026-03-05 20:59:03] --   - Exported target: es_math (public interface)
+[2026-03-05 20:59:03] --   - Internal .so target: es_math_so
+[2026-03-05 20:59:03] --   - Module name (for gen_esb): math
+[2026-03-05 20:59:03] --   - OPP proto target: proto_math
+[2026-03-05 20:59:03] --   - OPP proto path: /root/czw/ops-nn/build/common/stub/op_graph/es_math_build/opp_standard_path_proto_math
+[2026-03-05 20:59:03] --   - Output path: /root/czw/ops-nn/build/es_packages_math
+[2026-03-05 20:59:03] --   - Library file: libes_math.so
+[2026-03-05 20:59:03] --   - Python package: es_math
+[2026-03-05 20:59:03] -- Found 1 source file(s) for package 'es_math'
+[2026-03-05 20:59:03] -- add_es_library: Using default compile options: -fPIC;-Wall;-std=c++17;-D_GLIBCXX_USE_CXX11_ABI=0;-O2;-Wno-free-nonheap-object
+[2026-03-05 20:59:03] -- add_es_library: Set _GLIBCXX_USE_CXX11_ABI=0 for ABI compatibility
+[2026-03-05 20:59:03] -- add_es_library: Deduced header base path from cmake file: /usr/local/Ascend/cann-9.0.0-beta.1
+[2026-03-05 20:59:03] -- add_es_library: metadef_headers target not found, skipping
+[2026-03-05 20:59:03] -- add_es_library: Found c_sec target
+[2026-03-05 20:59:03] -- add_es_library: Linking with CANN libraries: c_sec
+[2026-03-05 20:59:03] -- add_es_package: 'build_es_math' is the first ES package (will be built first)
+[2026-03-05 20:59:03] -- ES package 'es_math' configured successfully:
+[2026-03-05 20:59:03] --   - Exported target (for linking): es_math
+[2026-03-05 20:59:03] --   - Smart build target: build_es_math
+[2026-03-05 20:59:03] --   - Internal targets:
+[2026-03-05 20:59:03] --     * Code generation: generate_es_math_code
+[2026-03-05 20:59:03] --     * Shared library: es_math_so
+[2026-03-05 20:59:03] --     * Imported library (linking): es_math_imported
+[2026-03-05 20:59:03] --     * Wheel generation: generate_es_math_whl
+[2026-03-05 20:59:03] --     * Install: install_es_math
+[2026-03-05 20:59:03] --   - Library file: libes_math.so
+[2026-03-05 20:59:03] --   - Python package: es_math
+[2026-03-05 20:59:03] --   - ES base library: /usr/local/Ascend/cann-9.0.0-beta.1/lib64/libeager_style_graph_builder_base.so (from library)
+[2026-03-05 20:59:03] -- 
+[2026-03-05 20:59:03] -- Quick start:
+[2026-03-05 20:59:03] --   1. Link:    target_link_libraries(your_target PRIVATE es_math)
+[2026-03-05 20:59:03] --   2. Build:   make your_target  (recommended, triggers automatically)
+[2026-03-05 20:59:03] -- 
+[2026-03-05 20:59:03] -- === Debug: start ops.activation.silu_mul.graph_plugin.CMakeLists.txt 
+[2026-03-05 20:59:03] -- === Debug: start ops.activation.op_host.CMakeLists.txt 
+[2026-03-05 20:59:03] -- === Debug: start ops.index.gather_elements_v3.CMakeLists.txt 
+[2026-03-05 20:59:03] -- Configuring incomplete, errors occurred!

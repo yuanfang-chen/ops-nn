@@ -15,7 +15,7 @@ kernel实现：
 基于 SigmoidCrossEntropyWithLogitsGradV2 算子 TBE 版本的功能分析，当前支持的能力与核心策略如下：  
  - 输入输出能力：
    - 支持输入 predict (x), target, dout 为 float16、float32 和 bfloat16 三种数据格式；
-   - 支持可选输入 weight 和 pos_weight，且支持与主输入不同的形状（通过广播机制适配），例如 pos_weight 为标量或短向量；
+   - 支持可选输入 weight 和 pos_weight，且形状必须与主输入一致；
    - 支持 ND（任意维度）格式，支持动态形状（Dynamic Shape）输入。
  - 核心计算表达式：
    - 算子基于 Sigmoid 交叉熵 的导数推导，根据是否输入 pos_weight 分为两条数学路径：
@@ -26,14 +26,14 @@ kernel实现：
  - 计算精度与类型安全保证：
    - 高精度计算模式：无论输入是 float16 还是 bfloat16，算子内部强制将数据 Cast 为 float32 进行核心计算（Sigmoid、Exp、Mul、Add），以保证梯度计算的精度，避免低精度下的下溢或舍入误差；
    - 输出类型对齐：计算结束后，将结果转换回原始输入类型。对于 bfloat16，特别采用了 Round 操作以符合 BF16 的截断标准；对于 float16 则直接 Cast。
- - 形状与广播处理能力：
-   - 利用 shape_util.unify_broadcast_shapes 自动推导所有输入的最大公共形状；
-   - 利用 tbe.broadcast 接口，支持将标量或低维度的 pos_weight/weight 自动扩展，适配主输入的维度，实现逐元素的加权计算。
+ - 形状处理能力：
+   - 所有输入 Tensor（predict、target、dout 以及可选的 weight、pos_weight）形状必须完全一致；
+   - 不支持对 pos_weight/weight 进行广播扩展。
 
 SigmoidCrossEntropyWithLogitsGradV2算子TBE版本的整体流程图如下图所示：
 ![exported_image (1).png](https://s3.bmp.ovh/2026/03/06/BvaAeCuJ.png 'exported_image (1).png')
 sigmoid_cross_entropy_with_logits_grad_v2_compute接口具体实现如下图所示：
-![exported_image.png](https://s3.bmp.ovh/imgs/2026/01/13/5377ab83d321dbfe.png 'exported_image.png')
+![exported_image.png](https://s3.bmp.ovh/2026/03/06/lbaKeP4H.png 'exported_image.png')
 
 
 # 2需求分析
@@ -46,7 +46,7 @@ sigmoid_cross_entropy_with_logits_grad_v2_compute接口具体实现如下图所�
 | 名称       | 类别       | dtype                  | format | shape                     | 介绍                                                                 |
 |:---------:|:---------:|:----------------------:|:------:|:------------------------:|:--------------------------------------------------------------------:|
 | predict          | 必选输入   | float16/float32/bfloat16 | ND     | 任意形状 | 预测值 logits，作为梯度计算的主体                   |
-| target       | 必选输入   | float16/float32/bfloat16	                  | ND     | 任意形状| 真实标签值，需与 predict 广播兼容 |
+| target       | 必选输入   | float16/float32/bfloat16	                  | ND     | 任意形状| 真实标签值，需与 predict 形状一致 |
 | dout       | 必选输入   | float16/float32/bfloat16	                  | ND     | 任意形状| 上游传回的梯度 |
 | weight          | 可选输入   | float16/float32/bfloat16 | ND     | 任意形状                | 样本权重，若存在则对梯度进行加权 |
 | pos_weight  | 可选输入   | float16/float32/bfloat16                   | ND    | 任意形状                      | 正样本权重，用于调节正负样本不平衡  |
@@ -54,7 +54,7 @@ sigmoid_cross_entropy_with_logits_grad_v2_compute接口具体实现如下图所�
 | reduction  | 属性   | String                   | ---    | ---                      | 归约模式，支持 "mean", "sum", "none"。默认为 "mean"  |
 #### 2)相关约束
 输入数据类型必须一致。  
-形状约束：所有输入 Tensor（predict, target, dout 以及可选的 weight, pos_weight）必须具有相同的 Shape，不支持隐式广播。
+形状约束：所有输入 Tensor（predict, target, dout 以及可选的 weight, pos_weight）必须具有相同的 Shape，不支持广播。
 
 # 3 需求详细设计
 ## 3.1 使能方式
@@ -62,7 +62,7 @@ Aclnn直调。
 ## 3.2 需求总体设计
 ### 3.2.1  host侧设计：
 #### 3.2.1.1  tiling策略（基础切分）   
-由于该算子本质为 Element-wise（逐元素）计算（即使包含广播，逻辑上也映射为逐元素），采用线性切分策略。  
+由于该算子本质为 Element-wise（逐元素）计算，采用线性切分策略。  
 获取 Shape 信息：在 Host 侧获取 predict 的 Shape，计算总元素个数 totalLength。  
 计算归一化系数 (Global Scale)： 解析 reduction 属性；TBE 在编译期计算系数，Ascend C 移至 Host 侧计算，避免 Kernel 侧除法；若 reduction == "mean"，计算 globalScale = 1.0 / totalLength；若 reduction == "sum" 或 "none"，globalScale = 1.0。  
 判断可选输入状态：检查 weight 是否存在（指针非空或 Shape 有效），设置 TilingData 标志位 has_weight；检查 pos_weight 是否存在，设置 TilingData 标志位 has_pos_weight。  
@@ -116,17 +116,13 @@ Kernel侧核心分为`Init`初始化阶段和`Process`计算阶段，其中`Proc
   1. GET_TILING_DATA 获取 Host 侧参数；
   2. 初始化 inQueueFP16 用于存放输入；
   3. 初始化 calcQueueFP32 用于高精度计算（保证精度对齐 TBE）；
-  4. 广播 Buffer：若广播模式为 Mode 2 (Vector)，需申请额外的 LocalTensor，大小与 Tile Size 一致，用于存放 Broadcast 指令扩展后的数据。
 
 ##### 2. Process计算阶段
 循环逻辑：for (int32_t i = 0; i < tileNum; i++) { CopyIn(i) -> Compute(i) -> CopyOut(i) } 
 
 ###### （1）CopyIn数据搬入阶段
 - 主输入：predict, target, dout 按 Tile 大小正常搬运。
-- 广播输入 (pos_weight / weight)：
-  1. Mode 0 (None): 随主输入 offset 和 size 正常搬运；
-  2. Mode 1 (Scalar): 仅搬运 1 个元素到 UB；
-  3. Mode 2 (Vector): 每次处理 Tile 时，将对应的向量数据搬运至 UB（或如果向量较小，在 Init 阶段一次性搬入常驻 UB）。
+- 可选输入：weight / pos_weight 在存在时按 Tile 大小正常搬运。
 
 ###### （2）Compute核心计算阶段
 - 核心目标：执行 FP32 精度的梯度计算公式。
@@ -136,19 +132,15 @@ Kernel侧核心分为`Init`初始化阶段和`Process`计算阶段，其中`Proc
      - 实现公式  σ(x) = 1 / (1 + e^(-x))；
      - Muls(-1.0) -> Exp -> Adds(1.0)；
      - 优化点：使用 Reciprocal 指令替代 TBE 中的 broadcast(1) + Div 组合，提高效率。
-  3. 广播数据准备：
-     - 若 pos_weight_bcast_mode == 2 (Vector)，调用 Broadcast 指令将搬入的短数据扩充填满整个 Tile Buffer。
-  4. 梯度公式分支：
+  3. 梯度公式分支：
      - Branch A（Has PosWeight）：
-       - 若 Mode 1 (Scalar): 使用 Muls, Adds (标量运算)；
-       - 若 Mode 0/2 (Tensor): 使用 Mul, Add (向量运算)；
        - 公式：gradient = ((log_weight + 1 - target) * sigmoid(predict) - log_weight) * dout
      - Branch B（Default）:
        - 公式：gradient = (sigmoid(predict) - target) * dout
-  5. 应用样本权重：逻辑同上，根据广播模式选择 Muls 或 Mul。
-  6. Reduction Mean 处理：
+  4. 应用样本权重：使用向量运算逐元素相乘。
+  5. Reduction Mean 处理：
      - 使用 Muls(res, res, tiling.globalScale)。此步骤替代了 TBE 中 get_cof_by_shape 的逻辑。
-  7. 输出转换：使用 Cast 将 FP32 结果转回原始数据类型。
+  6. 输出转换：使用 Cast 将 FP32 结果转回原始数据类型。
 
 ###### （3）CopyOut数据搬出阶段
 - 关键操作：使用 DataCopy 将最终结果搬运至 gradientGm。
@@ -159,10 +151,10 @@ Kernel侧核心分为`Init`初始化阶段和`Process`计算阶段，其中`Proc
   1. 算子类模板定义：定义统一的算子入口类 KernelSigmoidGrad`<typename T>`。其中 T 代表输入/输出的数据类型，在 Compute 阶段，无论 T 是什么，都会统一 Cast 到 float (FP32) 进行高精度计算，最后再 Cast 回 T。
   2. 调度分发逻辑：在核函数入口（extern "C" `__global__ __aicore__` void）处，通过判断 TilingData 中传递的或者 GM 指针隐含的数据类型信息，使用 switch-case 或 if-else 分支进行模板实例化调用.
   3. 核心数 (BlockDim) 同步：核函数启动时，直接复用 Host 侧 Tiling 计算出的 BlockDim（即实际使用的核心数 tile_num 或 used_core_num），确保 Device 侧启动的 AI Core 数量与数据切分策略严格一致，避免多核空转或数据处理遗漏。
-  4. 广播模式透传：广播模式（标量/向量广播）的逻辑控制不通过模板特化实现（以避免编译产物过大），而是通过 Host 侧 Tiling 计算出的 bcast_mode 标志位，在 Kernel 内部通过 if 分支动态选择执行路径（Muls vs Mul vs Broadcast）。
+  4. 广播模式透传：不需要广播模式控制，Kernel 侧按逐元素逻辑执行。
 
 #### 3.2.2.2 AscendC实现流程图  
-![exported_image (2).png](https://s3.bmp.ovh/imgs/2026/01/13/6569ca5f3bda0726.png 'exported_image (2).png')
+![exported_image (2).png](https://s3.bmp.ovh/2026/03/06/fKy97s5q.png 'exported_image (2).png')
 #### 3.2.2.3 AscendC实现流程图与TBE流程图存在差异点和原因
 1. Reduction 系数计算位置：
    - TBE：使用 Python 辅助函数 get_cof_by_shape 在编译期/构图期计算；

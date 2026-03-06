@@ -1,0 +1,77 @@
+[
+    {
+        "case_name": "SigmoidCEGradV2_1d_no_weight",
+        "op_name": "BinaryCrossEntropyWithLogitsBackward",
+        "case_path": "/root/czw/ops-math/experimental/math/sigmoid_cross_entropy_with_logits_grad_v2/ascendoptest",
+        "expect_func": "/root/czw/ops-math/experimental/math/sigmoid_cross_entropy_with_logits_grad_v2/ascendoptest/expect_bce_backward.py:bce_with_logits_backward_expect",
+        "input_desc": [
+            {
+                "name": "dout",
+                "format": "ND",
+                "data_type": "float",
+                "param_type": "required",
+                "shape": [
+                    128
+                ],
+                "data_path": "/root/czw/ops-math/experimental/math/sigmoid_cross_entropy_with_logits_grad_v2/ascendoptest/op_test/binarycrossentropywithlogitsbackward_sigmoidcegradv2_1d_no_weight_20260305192131/input/dout.bin",
+                "value_range": [
+                    0.5,
+                    1.5
+                ]
+            },
+            {
+                "name": "predict",
+                "format": "ND",
+                "data_type": "float",
+                "param_type": "required",
+                "shape": [
+                    128
+                ],
+                "data_path": "/root/czw/ops-math/experimental/math/sigmoid_cross_entropy_with_logits_grad_v2/ascendoptest/op_test/binarycrossentropywithlogitsbackward_sigmoidcegradv2_1d_no_weight_20260305192131/input/predict.bin",
+                "value_range": [
+                    -5,
+                    5
+                ]
+            },
+            {
+                "name": "target",
+                "format": "ND",
+                "data_type": "float",
+                "param_type": "required",
+                "shape": [
+                    128
+                ],
+                "data_path": "/root/czw/ops-math/experimental/math/sigmoid_cross_entropy_with_logits_grad_v2/ascendoptest/op_test/binarycrossentropywithlogitsbackward_sigmoidcegradv2_1d_no_weight_20260305192131/input/target.bin",
+                "value_range": [
+                    0,
+                    1
+                ]
+            }
+        ],
+        "output_desc": [
+            {
+                "name": "gradient",
+                "format": "ND",
+                "data_type": "float",
+                "param_type": "required",
+                "shape": [
+                    128
+                ],
+                "data_path": "/root/czw/ops-math/experimental/math/sigmoid_cross_entropy_with_logits_grad_v2/ascendoptest/op_test/binarycrossentropywithlogitsbackward_sigmoidcegradv2_1d_no_weight_20260305192131/output/gradient.bin",
+                "golden_path": "/root/czw/ops-math/experimental/math/sigmoid_cross_entropy_with_logits_grad_v2/ascendoptest/op_test/binarycrossentropywithlogitsbackward_sigmoidcegradv2_1d_no_weight_20260305192131/output/golden_gradient.bin",
+                "err_threshold": [
+                    0.0001,
+                    0.0001
+                ]
+            }
+        ],
+        "attr_desc": [
+            {
+                "name": "reduction",
+                "param_type": "optional",
+                "type": "int",
+                "value": 0
+            }
+        ]
+    }
+]
