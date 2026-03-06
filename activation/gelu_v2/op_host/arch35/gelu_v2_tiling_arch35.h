@@ -33,7 +33,7 @@ protected:
     ge::graphStatus CalcInputDtype();
     ge::graphStatus CheckShape();
     ge::graphStatus CheckValid();
-    const gert::Shape& EnsureNotScalar(const gert::Shape& inShape);
+    const gert::Shape& EnsureNotScalar(const gert::Shape& inShape) const;
 
 private:
     gert::TilingContext* tilingContext;
