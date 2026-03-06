@@ -26,15 +26,15 @@ def convert_float_check(value):
         return False
 
 class rdv_op_checker:
-    def __init__(self, soc_version, op_class, op_type, log_path):
+    def __init__(self, soc_version, op_class, op_name, log_path):
         self.soc_version = soc_version
         self.op_class = op_class
-        self.op_type = op_type
+        self.op_name = op_name
         self.log_path = log_path
         self.ttk_relust = dict()
         self.ttk_perf_benchmark = dict()
         self.case_path = os.path.join(os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)))),
-                                      self.op_class, self.op_type, "tests", "st")
+                                      self.op_class, self.op_name, "tests", "st")
         if self.__check():
             self.case_list = self.__get_case_list()
 
@@ -88,7 +88,7 @@ class rdv_op_checker:
             row.update(metrics)
             ttk_result.append(row)
         df_check = pd.DataFrame(ttk_result, columns=column_names)
-        df_check.to_csv(os.path.join(self.log_path, f"{self.op_type}_ttk_check_res.csv"))
+        df_check.to_csv(os.path.join(self.log_path, f"{self.op_name}_ttk_check_res.csv"))
 
     def __parse_ttk_csv(self, csv_file):
         df = pd.read_csv(csv_file)
@@ -121,12 +121,13 @@ class rdv_op_checker:
 
 
 if __name__ == "__main__":
-    if not (len(sys.argv) == 4):
-        print("[ERROR] input params error, Example: \npython3 check_perf.py {soc_version} {op_type} {log_path}")
+    if not (len(sys.argv) == 5):
+        print("[ERROR] input params error, Example: \npython3 check_perf.py {soc_version} {op_type} {op_name} {log_path}")
     soc_version = sys.argv[1]
     op_type = sys.argv[2]
-    log_path = sys.argv[3]
+    op_name = sys.argv[3]
+    log_path = sys.argv[4]
     
-    if len(sys.argv) == 4:
-       ttk_perf_checker = rdv_op_checker(soc_version, op_type, log_path)
+    if len(sys.argv) == 5:
+       ttk_perf_checker = rdv_op_checker(soc_version, op_type, op_name, log_path)
        ttk_perf_checker.check_result()

@@ -31,9 +31,9 @@ do_ttk_test() {
                 cd $ttk_path
                 echo "cd $ttk_path; bash run.sh $case_csv_path ${testcase_name}_result.csv -c=true -d=false --proc-no-reuse --overflow-mode=1 > ${testcase_name}_run.log"
                 bash run.sh $case_csv_path ${testcase_name}_result.csv -c=true -d=false --proc-no-reuse --overflow-mode=1 > ${testcase_name}_run.log
-                mkdir -p $log_path/${op_type}/${testcase_name}
-                cp $ttk_path/*.csv $log_path/${op_type}/${testcase_name}
-                cp $ttk_path/*.log $log_path/${op_type}/${testcase_name}
+                mkdir -p $log_path/${op_name}/${testcase_name}
+                cp $ttk_path/*.csv $log_path/${op_name}/${testcase_name}
+                cp $ttk_path/*.log $log_path/${op_name}/${testcase_name}
                 rm -f $ttk_path/*.csv
                 rm -f $ttk_path/*.log
             fi
@@ -44,10 +44,9 @@ do_ttk_test() {
 
 do_test() {
     soc_version=$1
-    op_type=$2
-    code_path=$(find $framework_path -type d -name "${op_type}")
-    print_msg "op_type:$op_type"
-    st_path=$code_path/tests/st/
+    op_name=$2
+    print_msg "op_name:$op_name"
+    st_path=$framework_path/$op_type/$op_name/tests/st/
     echo "st_path:$st_path"
     if [ -d "$st_path" ]; then
         do_ttk_test $st_path
@@ -58,15 +57,16 @@ do_test() {
             do_ttk_test $specific_st_path
         fi
     else
-        print_msg "No st test cases for op_type:$op_type"
+        print_msg "No st test cases for op_name:$op_name"
     fi
 }
 
 check_res() {
     soc_version=$1
-    op_type=$2
-    cd $ttk_path/
-    python3 $framework_path/scripts/ci/check_ttk_res.py $soc_version $op_type $framework_path/scripts/ci/log/
+    op_name=$2
+    echo "op_type:$op_type"
+    echo "op_name:$op_name"
+    python3 $framework_path/scripts/ci/check_ttk_res.py $soc_version $op_type $op_name ${framework_path}/scripts/ci/log/
 }
 
 framework_path=$(cd "$(dirname "$0")";cd ../../; pwd)
@@ -86,24 +86,27 @@ print_msg "start run rdv test"
 
 if [ $# -ge 0 ]; then
     soc_version="milan"
-    op_type_list="mat_mul_v3"
+    op_name_list="mat_mul_v3"
 elif [ $# -eq 1 ]; then
     soc_version=$1
-    op_type_list="mat_mul_v3"
+    op_name_list="mat_mul_v3"
 elif [ $# -eq 2 ]; then
     soc_version=$1
-    op_type_list=$2
+    op_name_list=$2
 else
-    echo "Usage: bash run_ci_rdv.sh [soc_version] [op_type_list]"
+    echo "Usage: bash run_ci_rdv.sh [soc_version] [op_name_list]"
     echo "Example: bash run_ci_rdv.sh milan mat_mul_v3"
     echo "Example: bash run_ci_rdv.sh milan mat_mul_v3,conv2d_v2"
     exit 1
 fi
 
 echo "soc_version:$soc_version"
-echo "op_type_list:$op_type_list"
-IFS=',' read -r -a op_type_array <<< "$op_type_list"
-for op_type in "${op_type_array[@]}"; do
-    do_test "$soc_version" "$op_type"
-    # check_res "$soc_version" "$op_type"
+echo "op_name_list:$op_name_list"
+IFS=',' read -r -a op_name_array <<< "$op_name_list"
+for op_name in "${op_name_array[@]}"; do
+    code_path=$(find $framework_path -type d -name "${op_name}")
+    subdir_path=$(realpath $code_path)
+    op_type=$(basename $(dirname $subdir_path))
+    do_test "$soc_version" "$op_name"
+    check_res "$soc_version" "$op_name"
 done
