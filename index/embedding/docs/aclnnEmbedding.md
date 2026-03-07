@@ -48,10 +48,10 @@ $$
 - **参数说明：**
 
   - weight(aclTensor*, 计算输入)：Device侧的aclTensor，支持[非连续的Tensor](../../../docs/zh/context/非连续的Tensor.md)，[数据格式](../../../docs/zh/context/数据格式.md)支持ND, shape支持2维。
-     * <term>昇腾950 AI处理器</term>：BFLOAT16、FLOAT、FLOAT16、INT64、INT32、INT16、INT8、UINT8、BOOL、DOUBLE、COMPLEX64、COMPLEX128
+     * <term>昇腾950 AI处理器</term>：BF16、FLOAT16、FLOAT、UINT8、INT8、UINT16、INT16、UINT、INT、INT64、UINT64、BOOL、DOUBLE、COMPLEX64、COMPLEX32
   - indices(aclTensor*, 计算输入)：Device侧的aclTensor。数据类型支持INT64、INT32，支持[非连续的Tensor](../../../docs/zh/context/非连续的Tensor.md)，[数据格式](../../../docs/zh/context/数据格式.md)支持ND。indices中的索引数据不支持越界。
   - out(aclTensor*, 计算输出)：Device侧的aclTensor，dtype需要与weight相同，支持[非连续的Tensor](../../../docs/zh/context/非连续的Tensor.md)，[数据格式](../../../docs/zh/context/数据格式.md)支持ND。
-     * <term>昇腾950 AI处理器</term>：BFLOAT16、FLOAT、FLOAT16、INT64、INT32、INT16、INT8、UINT8、BOOL、DOUBLE、COMPLEX64、COMPLEX128
+     * <term>昇腾950 AI处理器</term>：BF16、FLOAT16、FLOAT、UINT8、INT8、UINT16、INT16、UINT、INT、INT64、UINT64、BOOL、DOUBLE、COMPLEX64、COMPLEX32
   - workspaceSize(uint64_t*, 出参)：返回需要在Device侧申请的workspace大小。
   - executor(aclOpExecutor**, 出参)：返回op执行器，包含了算子计算流程。
 

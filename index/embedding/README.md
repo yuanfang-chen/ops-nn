@@ -58,7 +58,7 @@ $$
       <td>weight</td>
       <td>输入</td>
       <td>原始输入</td>
-      <td>BF16、FLOAT、FLOAT16、INT64、INT、INT16、INT8、UINT8、BOOL、DOUBLE、COMPLEX64、COMPLEX128</td>
+      <td>BF16、FLOAT16、FLOAT、UINT8、INT8、UINT16、INT16、UINT、INT、INT64、UINT64、BOOL、DOUBLE、COMPLEX64、COMPLEX32</td>
       <td>ND</td>
     </tr>
     <tr>
@@ -72,7 +72,7 @@ $$
       <td>out</td>
       <td>输出</td>
       <td>索引之后的结果</td>
-      <td>BF16、FLOAT、FLOAT16、INT64、INT、INT16、INT8、UINT8、BOOL、DOUBLE、COMPLEX64、COMPLEX128</td>
+      <td>BF16、FLOAT16、FLOAT、UINT8、INT8、UINT16、INT16、UINT、INT、INT64、UINT64、BOOL、DOUBLE、COMPLEX64、COMPLEX32</td>
       <td>ND</td>
     </tr>
   </tbody></table>
