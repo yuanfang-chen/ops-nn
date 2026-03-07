@@ -9,29 +9,29 @@
  */
 
 /*!
- * \file scatter_nd_update_v2_linear_index.h
+ * \file scatter_nd_update_linear_index.h
  * \brief LinearIndex Kernel
  */
 
 #include "kernel_operator.h"
 #include "kernel_tiling/kernel_tiling.h"
-#include "scatter_nd_update_v2_common.h"
+#include "scatter_nd_update_common.h"
 
-namespace ScatterNdUpdateV2 {
+namespace ScatterNdUpdate {
 
 template<bool isSort, typename IndicesT = int>
 class LinearIndexKernel {
 public:
     __aicore__ inline LinearIndexKernel() = delete;
     __aicore__ inline LinearIndexKernel(
-        GM_ADDR indices, GM_ADDR workSpace, const ScatterNdUpdateV2TilingData& tiling, TPipe& pipe)
+        GM_ADDR indices, GM_ADDR workSpace, const ScatterNdUpdateTilingData& tiling, TPipe& pipe)
     {
         InitParams(tiling);
         InitBuffers(pipe);
         SetGmAddr(indices, workSpace, tiling);
     }
 
-    __aicore__ inline void InitParams(const ScatterNdUpdateV2TilingData& tiling)
+    __aicore__ inline void InitParams(const ScatterNdUpdateTilingData& tiling)
     {
         blockIdx_ = GetBlockIdx();
         frontCoreNum_ = tiling.linearIndexTiling.frontCoreNum;
@@ -123,7 +123,7 @@ public:
         posIdxLocal = allUbLocal[posIdxStart];
     }
 
-    __aicore__ inline void SetGmAddr(GM_ADDR indices, GM_ADDR workSpace, const ScatterNdUpdateV2TilingData& tiling)
+    __aicore__ inline void SetGmAddr(GM_ADDR indices, GM_ADDR workSpace, const ScatterNdUpdateTilingData& tiling)
     {
         indiceAddrOffset_ =
             blockIdx_ < tiling.linearIndexTiling.frontCoreNum ?
@@ -328,4 +328,4 @@ private:
     uint64_t indiceAddrOffset_;
 };
 
-} // namespace ScatterNdUpdateV2
+} // namespace ScatterNdUpdate

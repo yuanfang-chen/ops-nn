@@ -9,31 +9,31 @@
  */
 
 /*!
- * \file scatter_nd_update_v2_no_sort.h
+ * \file scatter_nd_update_no_sort.h
  * \brief Scatter Kernel (NoSort)
  */
 
 #include "kernel_operator.h"
 #include "kernel_tiling/kernel_tiling.h"
-#include "scatter_nd_update_v2_common.h"
+#include "scatter_nd_update_common.h"
 
-namespace ScatterNdUpdateV2 {
+namespace ScatterNdUpdate {
 
 constexpr uint64_t ALIGNED_SIZE_INDEX = 8;
 
 template<typename T>
-class ScatterNdUpdateV2KernelNoSort {
+class ScatterNdUpdateKernelNoSort {
 public:
-    __aicore__ inline ScatterNdUpdateV2KernelNoSort() = delete;
-    __aicore__ inline ScatterNdUpdateV2KernelNoSort(
-        GM_ADDR updates, GM_ADDR output, GM_ADDR workSpace, const ScatterNdUpdateV2TilingData& tiling, TPipe& pipe)
+    __aicore__ inline ScatterNdUpdateKernelNoSort() = delete;
+    __aicore__ inline ScatterNdUpdateKernelNoSort(
+        GM_ADDR updates, GM_ADDR output, GM_ADDR workSpace, const ScatterNdUpdateTilingData& tiling, TPipe& pipe)
     {
         InitParam(tiling);
         InitBuffers(pipe);
         SetGmAddr(updates, output, workSpace, tiling);
     }
 
-    __aicore__ inline void InitParam(const ScatterNdUpdateV2TilingData& tiling)
+    __aicore__ inline void InitParam(const ScatterNdUpdateTilingData& tiling)
     {
         blockIdx_ = GetBlockIdx();
         CalcBlockDistribution(blockIdx_, tiling.scatterTiling.frontNum, tiling.scatterTiling.frontRow,
@@ -72,7 +72,7 @@ public:
         pipe.InitBuffer(updateQue_, DOUBLE_BUFFER, scatterTileLength_ * sizeof(T));
     }
 
-    __aicore__ inline void SetGmAddr(GM_ADDR updates, GM_ADDR output, GM_ADDR workSpace, const ScatterNdUpdateV2TilingData& tiling)
+    __aicore__ inline void SetGmAddr(GM_ADDR updates, GM_ADDR output, GM_ADDR workSpace, const ScatterNdUpdateTilingData& tiling)
     {
         linearIndicesGm_.SetGlobalBuffer((__gm__ int*)workSpace);
         updatesGm_.SetGlobalBuffer((__gm__ T*)updates);
@@ -149,4 +149,4 @@ private:
     uint64_t indexTileTail_;
 };
 
-} // namespace ScatterNdUpdateV2
+} // namespace ScatterNdUpdate

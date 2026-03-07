@@ -18,23 +18,23 @@
 
 using namespace ge;
 
-class ScatterNdUpdateV2InferShapeTest : public testing::Test {
+class ScatterNdUpdateInferShapeTest : public testing::Test {
 protected:
     static void SetUpTestCase()
     {
-        std::cout << "ScatterNdUpdateV2InferShapeTest SetUp" << std::endl;
+        std::cout << "ScatterNdUpdateInferShapeTest SetUp" << std::endl;
     }
 
     static void TearDownTestCase()
     {
-        std::cout << "ScatterNdUpdateV2InferShapeTest TearDown" << std::endl;
+        std::cout << "ScatterNdUpdateInferShapeTest TearDown" << std::endl;
     }
 };
 
 /**
  * @brief Dtype推导测试 - float16
  */
-TEST_F(ScatterNdUpdateV2InferShapeTest, infer_dtype_float16)
+TEST_F(ScatterNdUpdateInferShapeTest, infer_dtype_float16)
 {
     fe::PlatformInfo platformInfo;
     fe::OptionalInfo optiCompilationInfo;
@@ -44,8 +44,8 @@ TEST_F(ScatterNdUpdateV2InferShapeTest, infer_dtype_float16)
     fe::PlatformInfoManager::Instance().platform_info_map_["Ascend910B1"] = platformInfo;
     fe::PlatformInfoManager::Instance().SetOptionalCompilationInfo(optiCompilationInfo);
 
-    ASSERT_NE(gert::OpImplRegistry::GetInstance().GetOpImpl("ScatterNdUpdateV2"), nullptr);
-    auto dataTypeFunc = gert::OpImplRegistry::GetInstance().GetOpImpl("ScatterNdUpdateV2")->infer_datatype;
+    ASSERT_NE(gert::OpImplRegistry::GetInstance().GetOpImpl("ScatterNdUpdate"), nullptr);
+    auto dataTypeFunc = gert::OpImplRegistry::GetInstance().GetOpImpl("ScatterNdUpdate")->infer_datatype;
 
     if (dataTypeFunc != nullptr) {
         ge::DataType inputRef0 = ge::DT_FLOAT16;
@@ -73,7 +73,7 @@ TEST_F(ScatterNdUpdateV2InferShapeTest, infer_dtype_float16)
 /**
  * @brief Dtype推导测试 - float32
  */
-TEST_F(ScatterNdUpdateV2InferShapeTest, infer_dtype_float32)
+TEST_F(ScatterNdUpdateInferShapeTest, infer_dtype_float32)
 {
     fe::PlatformInfo platformInfo;
     fe::OptionalInfo optiCompilationInfo;
@@ -83,8 +83,8 @@ TEST_F(ScatterNdUpdateV2InferShapeTest, infer_dtype_float32)
     fe::PlatformInfoManager::Instance().platform_info_map_["Ascend910B1"] = platformInfo;
     fe::PlatformInfoManager::Instance().SetOptionalCompilationInfo(optiCompilationInfo);
 
-    ASSERT_NE(gert::OpImplRegistry::GetInstance().GetOpImpl("ScatterNdUpdateV2"), nullptr);
-    auto dataTypeFunc = gert::OpImplRegistry::GetInstance().GetOpImpl("ScatterNdUpdateV2")->infer_datatype;
+    ASSERT_NE(gert::OpImplRegistry::GetInstance().GetOpImpl("ScatterNdUpdate"), nullptr);
+    auto dataTypeFunc = gert::OpImplRegistry::GetInstance().GetOpImpl("ScatterNdUpdate")->infer_datatype;
 
     if (dataTypeFunc != nullptr) {
         ge::DataType inputRef0 = ge::DT_FLOAT;
@@ -112,7 +112,7 @@ TEST_F(ScatterNdUpdateV2InferShapeTest, infer_dtype_float32)
 /**
  * @brief Dtype推导测试 - int64 indices
  */
-TEST_F(ScatterNdUpdateV2InferShapeTest, infer_dtype_int64_indices)
+TEST_F(ScatterNdUpdateInferShapeTest, infer_dtype_int64_indices)
 {
     fe::PlatformInfo platformInfo;
     fe::OptionalInfo optiCompilationInfo;
@@ -122,8 +122,8 @@ TEST_F(ScatterNdUpdateV2InferShapeTest, infer_dtype_int64_indices)
     fe::PlatformInfoManager::Instance().platform_info_map_["Ascend910B1"] = platformInfo;
     fe::PlatformInfoManager::Instance().SetOptionalCompilationInfo(optiCompilationInfo);
 
-    ASSERT_NE(gert::OpImplRegistry::GetInstance().GetOpImpl("ScatterNdUpdateV2"), nullptr);
-    auto dataTypeFunc = gert::OpImplRegistry::GetInstance().GetOpImpl("ScatterNdUpdateV2")->infer_datatype;
+    ASSERT_NE(gert::OpImplRegistry::GetInstance().GetOpImpl("ScatterNdUpdate"), nullptr);
+    auto dataTypeFunc = gert::OpImplRegistry::GetInstance().GetOpImpl("ScatterNdUpdate")->infer_datatype;
 
     if (dataTypeFunc != nullptr) {
         ge::DataType inputRef0 = ge::DT_FLOAT;
@@ -151,7 +151,7 @@ TEST_F(ScatterNdUpdateV2InferShapeTest, infer_dtype_int64_indices)
 /**
  * @brief Dtype推导测试 - int32 var
  */
-TEST_F(ScatterNdUpdateV2InferShapeTest, infer_dtype_int32_var)
+TEST_F(ScatterNdUpdateInferShapeTest, infer_dtype_int32_var)
 {
     fe::PlatformInfo platformInfo;
     fe::OptionalInfo optiCompilationInfo;
@@ -161,8 +161,8 @@ TEST_F(ScatterNdUpdateV2InferShapeTest, infer_dtype_int32_var)
     fe::PlatformInfoManager::Instance().platform_info_map_["Ascend910B1"] = platformInfo;
     fe::PlatformInfoManager::Instance().SetOptionalCompilationInfo(optiCompilationInfo);
 
-    ASSERT_NE(gert::OpImplRegistry::GetInstance().GetOpImpl("ScatterNdUpdateV2"), nullptr);
-    auto dataTypeFunc = gert::OpImplRegistry::GetInstance().GetOpImpl("ScatterNdUpdateV2")->infer_datatype;
+    ASSERT_NE(gert::OpImplRegistry::GetInstance().GetOpImpl("ScatterNdUpdate"), nullptr);
+    auto dataTypeFunc = gert::OpImplRegistry::GetInstance().GetOpImpl("ScatterNdUpdate")->infer_datatype;
 
     if (dataTypeFunc != nullptr) {
         ge::DataType inputRef0 = ge::DT_INT32;

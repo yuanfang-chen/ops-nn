@@ -9,16 +9,16 @@
  */
 
 /*!
- * \file scatter_nd_update_v2_common.h
- * \brief ScatterNdUpdateV2 公共定义和工具函数
+ * \file scatter_nd_update_common.h
+ * \brief ScatterNdUpdate 公共定义和工具函数
  */
 
-#ifndef SCATTER_ND_UPDATE_V2_COMMON_H
-#define SCATTER_ND_UPDATE_V2_COMMON_H
+#ifndef SCATTER_ND_UPDATE_COMMON_H
+#define SCATTER_ND_UPDATE_COMMON_H
 
 #include "kernel_operator.h"
 
-namespace ScatterNdUpdateV2 {
+namespace ScatterNdUpdate {
 using namespace AscendC;
 
 // 公共常量定义
@@ -58,6 +58,6 @@ __aicore__ inline void CalcBlockDistribution(
     }
 }
 
-} // namespace ScatterNdUpdateV2
+} // namespace ScatterNdUpdate
 
-#endif // SCATTER_ND_UPDATE_V2_COMMON_H
+#endif // SCATTER_ND_UPDATE_COMMON_H

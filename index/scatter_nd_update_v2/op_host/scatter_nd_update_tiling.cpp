@@ -9,7 +9,7 @@
  */
 
 /*!
- * \file scatter_nd_update_v2_tiling.cpp
+ * \file scatter_nd_update_tiling.cpp
  * \brief
  */
 
@@ -20,7 +20,7 @@
 #include "tiling/platform/platform_ascendc.h"
 #include "op_host/tiling_util.h"
 #include "op_host/tiling_key.h"
-#include "scatter_nd_update_v2_tiling.h"
+#include "scatter_nd_update_tiling.h"
 
 namespace optiling {
 using namespace Ops::NN::Optiling;
@@ -32,9 +32,9 @@ constexpr uint64_t SORT_BLOCK_LENGTH = 4096;
 constexpr uint64_t GATHER_USE_NUM = 2;
 constexpr uint64_t ALIGNED_NUM = 8;
 constexpr uint64_t ALIGNED_SIZE = 32;
-class ScatterNdUpdateV2Tiling {
+class ScatterNdUpdateTiling {
 public:
-    explicit ScatterNdUpdateV2Tiling(gert::TilingContext* context) : tilingContext_(context){}
+    explicit ScatterNdUpdateTiling(gert::TilingContext* context) : tilingContext_(context){}
     ge::graphStatus Init();
     ge::graphStatus SetKernelTiling();
     void TilingDataPrint() const;
@@ -49,7 +49,7 @@ private:
     inline void Tiling4Scatter(uint64_t totalLength, uint64_t indexRow);
     inline void Tiling4LinearIndex(uint64_t indexRow, uint64_t indexDim);
 
-    ScatterNdUpdateV2TilingData tilingData_;
+    ScatterNdUpdateTilingData tilingData_;
     gert::TilingContext* tilingContext_ = nullptr;
 
     uint64_t coreNum_ = 0;
@@ -90,7 +90,7 @@ private:
     uint64_t scatterTileAlignLength_ = 0;
 };
 
-inline void ScatterNdUpdateV2Tiling::SetTilingKeyMode()
+inline void ScatterNdUpdateTiling::SetTilingKeyMode()
 {
     // tilingKey: indexType * 10 + sortFlag (indexType: 1=int32, 2=int64(cast), 3=int64(large))
     uint64_t indexType;
@@ -109,17 +109,17 @@ inline void ScatterNdUpdateV2Tiling::SetTilingKeyMode()
             isLinearIndex_, isSort_, isInt64Indices_, needLargeIndexKernel_, tilingKey_, indexType, sortFlag);
 }
 
-inline bool ScatterNdUpdateV2Tiling::IsLinearIndex(uint64_t totalLength)
+inline bool ScatterNdUpdateTiling::IsLinearIndex(uint64_t totalLength)
 {
     return totalLength <= MAX_LENGTH_INT32;
 }
 
-inline bool ScatterNdUpdateV2Tiling::IsSort(uint64_t totalLength, uint64_t indexRow)
+inline bool ScatterNdUpdateTiling::IsSort(uint64_t totalLength, uint64_t indexRow)
 {
     return totalLength <= MAX_FLOAT_EXPRESS_INT32;
 }
 
-inline bool ScatterNdUpdateV2Tiling::CheckShape()
+inline bool ScatterNdUpdateTiling::CheckShape()
 {
     auto varRefShape = tilingContext_->GetInputShape(0)->GetStorageShape();
     auto indicesShape = tilingContext_->GetInputShape(1)->GetStorageShape();
@@ -153,7 +153,7 @@ inline bool ScatterNdUpdateV2Tiling::CheckShape()
     return true;
 }
 
-inline void ScatterNdUpdateV2Tiling::Tiling4LinearIndex(uint64_t indexRow, uint64_t indexDim)
+inline void ScatterNdUpdateTiling::Tiling4LinearIndex(uint64_t indexRow, uint64_t indexDim)
 {
     OP_LOGD(tilingContext_, "linearIndexTiling start");
     auto varRefShape = tilingContext_->GetInputShape(0)->GetStorageShape();
@@ -180,7 +180,7 @@ inline void ScatterNdUpdateV2Tiling::Tiling4LinearIndex(uint64_t indexRow, uint6
     OP_LOGD(tilingContext_, "linearIndexTiling finish");
 }
 
-inline void ScatterNdUpdateV2Tiling::Tiling4Scatter(uint64_t totalLength, uint64_t indexRow)
+inline void ScatterNdUpdateTiling::Tiling4Scatter(uint64_t totalLength, uint64_t indexRow)
 {
     OP_LOGD(tilingContext_, "scatterTiling start");
     uint64_t scatterAlignNum = ALIGNED_SIZE / dataTypeSize_;
@@ -208,7 +208,7 @@ inline void ScatterNdUpdateV2Tiling::Tiling4Scatter(uint64_t totalLength, uint64
     OP_LOGD(tilingContext_, "scatterTiling finish");
 }
 
-inline void ScatterNdUpdateV2Tiling::GetDtypeSize()
+inline void ScatterNdUpdateTiling::GetDtypeSize()
 {
     uint64_t varDtype = tilingContext_->GetInputDesc(0)->GetDataType();
     switch (varDtype){
@@ -242,7 +242,7 @@ inline void ScatterNdUpdateV2Tiling::GetDtypeSize()
 }
 
 
-ge::graphStatus ScatterNdUpdateV2Tiling::SetKernelTiling()
+ge::graphStatus ScatterNdUpdateTiling::SetKernelTiling()
 {
     tilingContext_->SetBlockDim(coreNum_);
     tilingData_.linearIndexTiling.set_indexDim(indexDim_);
@@ -279,7 +279,7 @@ ge::graphStatus ScatterNdUpdateV2Tiling::SetKernelTiling()
     return ge::GRAPH_SUCCESS;
 }
 
-inline size_t ScatterNdUpdateV2Tiling::CalcWorkSpaceSize(uint64_t indexRow)
+inline size_t ScatterNdUpdateTiling::CalcWorkSpaceSize(uint64_t indexRow)
 {
     auto ascendcPlatform = platform_ascendc::PlatformAscendC(tilingContext_->GetPlatformInfo());
     size_t sysWorkspaceSize = ascendcPlatform.GetLibApiWorkSpaceSize();
@@ -295,7 +295,7 @@ inline size_t ScatterNdUpdateV2Tiling::CalcWorkSpaceSize(uint64_t indexRow)
     return totalWorkspace;
 }
 
-void ScatterNdUpdateV2Tiling::TilingDataPrint() const
+void ScatterNdUpdateTiling::TilingDataPrint() const
 {
     OP_LOGD(tilingContext_, "coreNum:                   %lu", coreNum_);
     OP_LOGD(tilingContext_, "tilingKey:                 %lu", tilingKey_);
@@ -331,13 +331,13 @@ void ScatterNdUpdateV2Tiling::TilingDataPrint() const
     OP_LOGD(tilingContext_, "scatterTileAlignLength:    %lu", scatterTileAlignLength_);
 }
 
-ge::graphStatus ScatterNdUpdateV2Tiling::Init()
+ge::graphStatus ScatterNdUpdateTiling::Init()
 {
     OP_LOGD(tilingContext_, "Tiling initing");
     if(!CheckShape()) {
         return ge::GRAPH_FAILED;
     }
-    auto compileInfo = static_cast<const ScatterNdUpdateV2CompileInfo*>(tilingContext_->GetCompileInfo());
+    auto compileInfo = static_cast<const ScatterNdUpdateCompileInfo*>(tilingContext_->GetCompileInfo());
     auto varRefShape = tilingContext_->GetInputShape(0)->GetStorageShape();
     auto indicesShape = tilingContext_->GetInputShape(1)->GetStorageShape();
     auto updatesShape = tilingContext_->GetInputShape(2)->GetStorageShape();
@@ -391,26 +391,26 @@ ge::graphStatus ScatterNdUpdateV2Tiling::Init()
     return ge::GRAPH_SUCCESS;
 }
 
-ge::graphStatus Tiling4ScatterNdUpdateV2(gert::TilingContext* context)
+ge::graphStatus Tiling4ScatterNdUpdate(gert::TilingContext* context)
 {
     if (context == nullptr) {
-        OP_LOGE("ScatterNdUpdateV2", "The context is nullptr.");
+        OP_LOGE("ScatterNdUpdate", "The context is nullptr.");
         return ge::GRAPH_FAILED;
     }
-    OP_LOGD(context, "Tiling for ScatterNdUpdateV2 start.");
-    ScatterNdUpdateV2Tiling tilingOp(context);
+    OP_LOGD(context, "Tiling for ScatterNdUpdate start.");
+    ScatterNdUpdateTiling tilingOp(context);
     if (tilingOp.Init() != ge::GRAPH_SUCCESS) {
         OP_LOGE(context, "Tiling init fail");
         return ge::GRAPH_FAILED;
     }
-    OP_LOGD(context, "Tiling for ScatterNdUpdateV2 end.");
+    OP_LOGD(context, "Tiling for ScatterNdUpdate end.");
     return tilingOp.SetKernelTiling();
 }
 
-ge::graphStatus TilingPrepare4ScatterNdUpdateV2(gert::TilingParseContext* context)
+ge::graphStatus TilingPrepare4ScatterNdUpdate(gert::TilingParseContext* context)
 {
-    OP_LOGD(context, "Tiling Prepare For ScatterNdUpdateV2 start.");
-    auto compileInfo = context->GetCompiledInfo<ScatterNdUpdateV2CompileInfo>();
+    OP_LOGD(context, "Tiling Prepare For ScatterNdUpdate start.");
+    auto compileInfo = context->GetCompiledInfo<ScatterNdUpdateCompileInfo>();
     OP_CHECK_NULL_WITH_CONTEXT(context, compileInfo);
     auto platformInfo = context->GetPlatformInfo();
     OP_CHECK_NULL_WITH_CONTEXT(context, platformInfo);
@@ -424,9 +424,9 @@ ge::graphStatus TilingPrepare4ScatterNdUpdateV2(gert::TilingParseContext* contex
     ascendcPlatform.GetCoreMemSize(platform_ascendc::CoreMemType::UB, ubSizePlatForm);
     compileInfo->ubSizePlatForm = ubSizePlatForm;
     OP_LOGD(context, "ubSizePlatForm is %lu.", compileInfo->ubSizePlatForm);
-    OP_LOGD(context, "Tiling Prepare For ScatterNdUpdateV2 end.");
+    OP_LOGD(context, "Tiling Prepare For ScatterNdUpdate end.");
     return ge::GRAPH_SUCCESS;
 }
 
-IMPL_OP_OPTILING(ScatterNdUpdateV2).Tiling(Tiling4ScatterNdUpdateV2).TilingParse<ScatterNdUpdateV2CompileInfo>(TilingPrepare4ScatterNdUpdateV2);
+IMPL_OP_OPTILING(ScatterNdUpdate).Tiling(Tiling4ScatterNdUpdate).TilingParse<ScatterNdUpdateCompileInfo>(TilingPrepare4ScatterNdUpdate);
 }

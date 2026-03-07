@@ -3,21 +3,21 @@
  * This program is free software, you can redistribute it and/or modify it under the terms and conditions of
  * CANN Open Software License Agreement Version 2.0 (the "License").
  * Please refer to the License for details. You may not use this file except in compliance with the License.
- * THIS SOFTWARE IS PROVIDED ON AN "AS IS" BASIS, WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, EITHER EXPRESS OR IMPLIED,
+ * THIS SOFTWARE IS PROVIDED ON AN "AS IS" BASIS, WITHOUT WARRANTIES OF ANY KIND, EITHER EXPRESS OR IMPLIED,
  * INCLUDING BUT NOT LIMITED TO NON-INFRINGEMENT, MERCHANTABILITY, OR FITNESS FOR A PARTICULAR PURPOSE.
  * See LICENSE in the root of the software repository for the full text of the License.
  */
 
 /*!
- * \file scatter_nd_update_v2_large_index.h
+ * \file scatter_nd_update_large_index.h
  * \brief LargeIndex Kernel (index > 2^31-1)
  */
 
 #include "kernel_operator.h"
 #include "kernel_tiling/kernel_tiling.h"
-#include "scatter_nd_update_v2_common.h"
+#include "scatter_nd_update_common.h"
 
-namespace ScatterNdUpdateV2 {
+namespace ScatterNdUpdate {
 
 template<typename T>
 class LargeIndexKernel {
@@ -25,14 +25,14 @@ public:
     __aicore__ inline LargeIndexKernel() = delete;
     __aicore__ inline LargeIndexKernel(
         GM_ADDR indices, GM_ADDR updates, GM_ADDR output,
-        const ScatterNdUpdateV2TilingData& tiling, TPipe& pipe)
+        const ScatterNdUpdateTilingData& tiling, TPipe& pipe)
     {
         InitParams(tiling);
         InitBuffers(pipe);
         SetGmAddr(indices, updates, output, tiling);
     }
 
-    __aicore__ inline void InitParams(const ScatterNdUpdateV2TilingData& tiling)
+    __aicore__ inline void InitParams(const ScatterNdUpdateTilingData& tiling)
     {
         blockIdx_ = GetBlockIdx();
 
@@ -72,7 +72,7 @@ public:
     }
 
     __aicore__ inline void SetGmAddr(GM_ADDR indices, GM_ADDR updates, GM_ADDR output,
-                                      const ScatterNdUpdateV2TilingData& tiling)
+                                      const ScatterNdUpdateTilingData& tiling)
     {
         indicesGmInt64_.SetGlobalBuffer((__gm__ int64_t*)indices);
         updatesGm_.SetGlobalBuffer((__gm__ T*)updates);
@@ -172,4 +172,4 @@ private:
     uint64_t scatterTileTail_;
 };
 
-} // namespace ScatterNdUpdateV2
+} // namespace ScatterNdUpdate

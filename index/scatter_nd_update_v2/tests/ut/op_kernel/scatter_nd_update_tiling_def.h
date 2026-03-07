@@ -7,15 +7,15 @@
  * INCLUDING BUT NOT LIMITED TO NON-INFRINGEMENT, MERCHANTABILITY, OR FITNESS FOR A PARTICULAR PURPOSE.
  * See LICENSE in the root of the software repository for the full text of the License.
  */
-#ifndef SCATTER_ND_UPDATE_V2_TILING_DEF_H
-#define SCATTER_ND_UPDATE_V2_TILING_DEF_H
+#ifndef SCATTER_ND_UPDATE_TILING_DEF_H
+#define SCATTER_ND_UPDATE_TILING_DEF_H
 
 #include "kernel_tiling/kernel_tiling.h"
 
 #define __aicore__
 constexpr uint64_t MAX_DIM_NUM = 8;
 
-struct ScatterNdUpdateV2ScatterTilingData {
+struct ScatterNdUpdateScatterTilingData {
     uint64_t scatterLength;
     uint64_t tailRow;
     uint64_t frontRow;
@@ -31,7 +31,7 @@ struct ScatterNdUpdateV2ScatterTilingData {
     uint64_t scatterTileAlignLength;
 };
 
-struct ScatterNdUpdateV2LinearIndexTilingData {
+struct ScatterNdUpdateLinearIndexTilingData {
     uint64_t coreNum;
     uint64_t ubSize;
     uint64_t indexDim;
@@ -48,18 +48,18 @@ struct ScatterNdUpdateV2LinearIndexTilingData {
     uint64_t needLargeIndexKernel;
 };
 
-struct ScatterNdUpdateV2TilingData {
-    ScatterNdUpdateV2ScatterTilingData scatterTiling;
-    ScatterNdUpdateV2LinearIndexTilingData linearIndexTiling;
+struct ScatterNdUpdateTilingData {
+    ScatterNdUpdateScatterTilingData scatterTiling;
+    ScatterNdUpdateLinearIndexTilingData linearIndexTiling;
 };
 
-inline void InitScatterNdUpdateV2TilingData(uint8_t* tiling, ScatterNdUpdateV2TilingData* data)
+inline void InitScatterNdUpdateTilingData(uint8_t* tiling, ScatterNdUpdateTilingData* data)
 {
-    memcpy(data, tiling, sizeof(ScatterNdUpdateV2TilingData));
+    memcpy(data, tiling, sizeof(ScatterNdUpdateTilingData));
 }
 
 #define GET_TILING_DATA(tiling_data, tiling_arg) \
-    ScatterNdUpdateV2TilingData tiling_data;          \
-    InitScatterNdUpdateV2TilingData(tiling_arg, &tiling_data)
+    ScatterNdUpdateTilingData tiling_data;          \
+    InitScatterNdUpdateTilingData(tiling_arg, &tiling_data)
 
-#endif // SCATTER_ND_UPDATE_V2_TILING_DEF_H
+#endif // SCATTER_ND_UPDATE_TILING_DEF_H

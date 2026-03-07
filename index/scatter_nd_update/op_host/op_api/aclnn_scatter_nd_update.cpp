@@ -36,8 +36,8 @@ static const std::initializer_list<op::DataType> ASCEND910_DTYPE_DTYPE_SUPPORT_L
     op::DataType::DT_FLOAT, op::DataType::DT_FLOAT16, op::DataType::DT_BOOL};
 
 static const std::initializer_list<op::DataType> ASCEND910B_DTYPE_DTYPE_SUPPORT_LIST = {
-    op::DataType::DT_FLOAT, op::DataType::DT_FLOAT16, op::DataType::DT_BOOL,
-    op::DataType::DT_BF16, op::DataType::DT_INT64, op::DataType::DT_INT8};
+    op::DataType::DT_FLOAT, op::DataType::DT_FLOAT16, op::DataType::DT_BOOL, op::DataType::DT_INT16,
+    op::DataType::DT_BF16, op::DataType::DT_INT64, op::DataType::DT_INT8, op::DataType::DT_INT32};
 
 static const std::initializer_list<op::DataType> ASCEND950_DTYPE_DTYPE_SUPPORT_LIST = {
     op::DataType::DT_FLOAT, op::DataType::DT_FLOAT16, op::DataType::DT_BOOL,
@@ -175,14 +175,7 @@ aclnnStatus aclnnScatterNdUpdateGetWorkspaceSize(aclTensor *varRef, const aclTen
   CHECK_RET(updatesContiguous != nullptr, ACLNN_ERR_INNER_NULLPTR);
 
   // 执行L0算子
-  // 当索引数据类型是int32且芯片为NpuArch::DAV_2201时，调用ScatterNdUpdateV2
-  const aclTensor* scatterUpdateRes = nullptr;
-  if (indices->GetDataType() == op::DataType::DT_INT32 &&
-      GetCurrentPlatformInfo().GetCurNpuArch() == NpuArch::DAV_2201) {
-    scatterUpdateRes = l0op::ScatterNdUpdateV2(varRefContiguous, indicesContiguous, updatesContiguous, uniqueExecutor.get());
-  } else {
-    scatterUpdateRes = l0op::ScatterNdUpdate(varRefContiguous, indicesContiguous, updatesContiguous, false, uniqueExecutor.get());
-  }
+  auto scatterUpdateRes = l0op::ScatterNdUpdate(varRefContiguous, indicesContiguous, updatesContiguous, false, uniqueExecutor.get());
   CHECK_RET(scatterUpdateRes != nullptr, ACLNN_ERR_INNER_NULLPTR);
 
   // 将计算结果拷贝到输出data上

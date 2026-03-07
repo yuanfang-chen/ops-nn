@@ -8,11 +8,11 @@
  * See LICENSE in the root of the software repository for the full text of the License.
  */
 /*!
- * \file scatter_nd_update_v2.cpp
+ * \file scatter_nd_update.cpp
  * \brief
  */
 
-#include "scatter_nd_update_v2.h"
+#include "scatter_nd_update.h"
 #include "opdev/data_type_utils.h"
 #include "opdev/format_utils.h"
 #include "opdev/make_op_executor.h"
@@ -25,15 +25,15 @@
 
 using namespace op;
 namespace l0op {
-OP_TYPE_REGISTER(ScatterNdUpdateV2);
+OP_TYPE_REGISTER(ScatterNdUpdate);
 
-// ScatterNdUpdateV2 支持的数据类型
+// ScatterNdUpdate 支持的数据类型
 static const std::initializer_list<op::DataType> AICORE_DTYPE_SUPPORT_LIST = {
     op::DataType::DT_FLOAT, op::DataType::DT_FLOAT16, op::DataType::DT_BOOL,
     op::DataType::DT_BF16, op::DataType::DT_INT64, op::DataType::DT_INT32,
     op::DataType::DT_INT16, op::DataType::DT_INT8};
 
-// ScatterNdUpdateV2 支持的索引数据类型
+// ScatterNdUpdate 支持的索引数据类型
 static const std::initializer_list<op::DataType> AICORE_INDEX_DTYPE_SUPPORT_LIST = {
     op::DataType::DT_INT32, op::DataType::DT_INT64};
 
@@ -43,22 +43,22 @@ inline static bool IsAiCoreSupport(const aclTensor* self, const aclTensor* indic
 }
 
 // AiCore的执行逻辑
-inline static const aclTensor* ScatterNdUpdateV2AiCore(const aclTensor* self, const aclTensor* indices,
+inline static const aclTensor* ScatterNdUpdateAiCore(const aclTensor* self, const aclTensor* indices,
                                                        const aclTensor* updates, aclOpExecutor* executor) {
-    L0_DFX(ScatterNdUpdateV2AiCore, self, indices, updates);
+    L0_DFX(ScatterNdUpdateAiCore, self, indices, updates);
     auto retAicore =
-        ADD_TO_LAUNCHER_LIST_AICORE(ScatterNdUpdateV2,
+        ADD_TO_LAUNCHER_LIST_AICORE(ScatterNdUpdate,
                                     OP_INPUT(self, indices, updates), OP_OUTPUT(self));
     CHECK_RET(retAicore == ACLNN_SUCCESS, nullptr);
     return self;
 }
 
-const aclTensor* ScatterNdUpdateV2(const aclTensor* self, const aclTensor* indices, const aclTensor* updates,
-                                   aclOpExecutor* executor) {
+const aclTensor* ScatterNdUpdate(const aclTensor* self, const aclTensor* indices, const aclTensor* updates,
+                                 aclOpExecutor* executor) {
     if (IsAiCoreSupport(self, indices)) {
-        return ScatterNdUpdateV2AiCore(self, indices, updates, executor);
+        return ScatterNdUpdateAiCore(self, indices, updates, executor);
     }
-    OP_LOGE(ACLNN_ERR_PARAM_INVALID, "ScatterNdUpdateV2 not support dtype: self=%s, indices=%s",
+    OP_LOGE(ACLNN_ERR_PARAM_INVALID, "ScatterNdUpdate not support dtype: self=%s, indices=%s",
             op::ToString(self->GetDataType()).GetString(), op::ToString(indices->GetDataType()).GetString());
     return nullptr;
 }

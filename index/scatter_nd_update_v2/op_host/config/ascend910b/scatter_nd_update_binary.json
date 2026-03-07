@@ -1,8 +1,8 @@
 {
-  "op_type": "ScatterNdUpdateV2",
+  "op_type": "ScatterNdUpdate",
   "op_list": [
     {
-      "bin_filename": "ScatterNdUpdateV2_float16_int32",
+      "bin_filename": "ScatterNdUpdate_float16_int32",
       "inputs": [
         {
           "name": "varRef",
@@ -45,7 +45,7 @@
       ]
     },
     {
-      "bin_filename": "ScatterNdUpdateV2_float32_int32",
+      "bin_filename": "ScatterNdUpdate_float32_int32",
       "inputs": [
         {
           "name": "varRef",
@@ -88,7 +88,7 @@
       ]
     },
     {
-      "bin_filename": "ScatterNdUpdateV2_bfloat16_int32",
+      "bin_filename": "ScatterNdUpdate_bfloat16_int32",
       "inputs": [
         {
           "name": "varRef",
@@ -131,7 +131,7 @@
       ]
     },
     {
-      "bin_filename": "ScatterNdUpdateV2_int8_int32",
+      "bin_filename": "ScatterNdUpdate_int8_int32",
       "inputs": [
         {
           "name": "varRef",
@@ -174,7 +174,7 @@
       ]
     },
     {
-      "bin_filename": "ScatterNdUpdateV2_int16_int32",
+      "bin_filename": "ScatterNdUpdate_int16_int32",
       "inputs": [
         {
           "name": "varRef",
@@ -217,7 +217,7 @@
       ]
     },
     {
-      "bin_filename": "ScatterNdUpdateV2_int32_int32",
+      "bin_filename": "ScatterNdUpdate_int32_int32",
       "inputs": [
         {
           "name": "varRef",
@@ -260,7 +260,7 @@
       ]
     },
     {
-      "bin_filename": "ScatterNdUpdateV2_int64_int32",
+      "bin_filename": "ScatterNdUpdate_int64_int32",
       "inputs": [
         {
           "name": "varRef",
@@ -303,7 +303,7 @@
       ]
     },
     {
-      "bin_filename": "ScatterNdUpdateV2_bool_int32",
+      "bin_filename": "ScatterNdUpdate_bool_int32",
       "inputs": [
         {
           "name": "varRef",

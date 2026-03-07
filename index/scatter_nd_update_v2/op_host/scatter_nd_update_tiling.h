@@ -9,16 +9,16 @@
  */
 
 /*!
- * \file scatter_nd_update_v2_tiling.h
+ * \file scatter_nd_update_tiling.h
  * \brief
  */
 
-#ifndef SCATTER_ND_UPDATE_V2_TILING_H
-#define SCATTER_ND_UPDATE_V2_TILING_H
+#ifndef SCATTER_ND_UPDATE_TILING_H
+#define SCATTER_ND_UPDATE_TILING_H
 #include "register/tilingdata_base.h"
 constexpr uint64_t MAX_DIM_NUM = 8;
 namespace optiling {
-BEGIN_TILING_DATA_DEF(ScatterNdUpdateV2ScatterTiling)
+BEGIN_TILING_DATA_DEF(ScatterNdUpdateScatterTiling)
 TILING_DATA_FIELD_DEF(uint64_t, scatterLength)
 TILING_DATA_FIELD_DEF(uint64_t, tailRow)
 TILING_DATA_FIELD_DEF(uint64_t, frontRow)
@@ -34,9 +34,9 @@ TILING_DATA_FIELD_DEF(uint64_t, scatterTileTail)
 TILING_DATA_FIELD_DEF(uint64_t, scatterTileAlignLength)
 END_TILING_DATA_DEF
 
-REGISTER_TILING_DATA_CLASS(ScatterNdUpdateV2ScatterTilingOp, ScatterNdUpdateV2ScatterTiling)
+REGISTER_TILING_DATA_CLASS(ScatterNdUpdateScatterTilingOp, ScatterNdUpdateScatterTiling)
 
-BEGIN_TILING_DATA_DEF(ScatterNdUpdateV2LinearIndexTiling)
+BEGIN_TILING_DATA_DEF(ScatterNdUpdateLinearIndexTiling)
 TILING_DATA_FIELD_DEF(uint64_t, coreNum)
 TILING_DATA_FIELD_DEF(uint64_t, ubSize)
 TILING_DATA_FIELD_DEF(uint64_t, indexDim)
@@ -53,19 +53,19 @@ TILING_DATA_FIELD_DEF(uint64_t, isInt64Indices)
 TILING_DATA_FIELD_DEF(uint64_t, needLargeIndexKernel)
 END_TILING_DATA_DEF
 
-REGISTER_TILING_DATA_CLASS(ScatterNdUpdateV2LinearIndexTilingOp, ScatterNdUpdateV2LinearIndexTiling)
+REGISTER_TILING_DATA_CLASS(ScatterNdUpdateLinearIndexTilingOp, ScatterNdUpdateLinearIndexTiling)
 
-BEGIN_TILING_DATA_DEF(ScatterNdUpdateV2TilingData)
-TILING_DATA_FIELD_DEF_STRUCT(ScatterNdUpdateV2ScatterTiling, scatterTiling)
-TILING_DATA_FIELD_DEF_STRUCT(ScatterNdUpdateV2LinearIndexTiling, linearIndexTiling)
+BEGIN_TILING_DATA_DEF(ScatterNdUpdateTilingData)
+TILING_DATA_FIELD_DEF_STRUCT(ScatterNdUpdateScatterTiling, scatterTiling)
+TILING_DATA_FIELD_DEF_STRUCT(ScatterNdUpdateLinearIndexTiling, linearIndexTiling)
 END_TILING_DATA_DEF
 
-REGISTER_TILING_DATA_CLASS(ScatterNdUpdateV2, ScatterNdUpdateV2TilingData)
-REGISTER_TILING_DATA_CLASS(ScatterNdUpdateV2TilingDataOp, ScatterNdUpdateV2TilingData)
+REGISTER_TILING_DATA_CLASS(ScatterNdUpdate, ScatterNdUpdateTilingData)
+REGISTER_TILING_DATA_CLASS(ScatterNdUpdateTilingDataOp, ScatterNdUpdateTilingData)
 
-struct ScatterNdUpdateV2CompileInfo {
+struct ScatterNdUpdateCompileInfo {
     uint64_t totalCoreNum = 0;
     uint64_t ubSizePlatForm = 0;
 };
 } // namespace optiling
-#endif // SCATTER_ND_UPDATE_V2_TILING_H
+#endif // SCATTER_ND_UPDATE_TILING_H

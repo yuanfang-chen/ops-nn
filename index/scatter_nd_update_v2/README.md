@@ -1,4 +1,4 @@
-# ScatterNdUpdateV2
+# ScatterNdUpdate
 
 ##  产品支持情况
 
@@ -85,4 +85,4 @@
 
 | 调用方式 | 调用样例                                                                   | 说明                                                           |
 |--------------|------------------------------------------------------------------------|--------------------------------------------------------------|
-| aclnn调用 | [test_aclnn_scatter_nd_update.cpp](../scatter_nd_update/examples/test_aclnn_scatter_nd_update.cpp) | 通过[aclnnScatterNdUpdate](../scatter_nd_update/docs/aclnnScatterNdUpdate.md)接口方式调用ScatterElementsV2算子。 |
+| aclnn调用 | [test_aclnn_scatter_nd_update.cpp](../scatter_nd_update/examples/test_aclnn_scatter_nd_update.cpp) | 通过[aclnnScatterNdUpdate](../scatter_nd_update/docs/aclnnScatterNdUpdate.md)接口方式调用ScatterElements算子。 |

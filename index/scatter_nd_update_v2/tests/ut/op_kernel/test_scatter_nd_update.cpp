@@ -3,7 +3,7 @@
  * This program is free software, you can redistribute it and/or modify it under the terms and conditions of
  * CANN Open Software License Agreement Version 2.0 (the "License").
  * Please refer to the License for details. You may not use this file except in compliance with the License.
- * THIS SOFTWARE IS PROVIDED ON AN "AS IS" BASIS, WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, EITHER EXPRESS OR IMPLIED,
+ * THIS SOFTWARE IS PROVIDED ON AN "AS IS" BASIS, WITHOUT WARRANTIES OF ANY KIND, EITHER EXPRESS OR IMPLIED,
  * INCLUDING BUT NOT LIMITED TO NON-INFRINGEMENT, MERCHANTABILITY, OR FITNESS FOR A PARTICULAR PURPOSE.
  * See LICENSE in the root of the software repository for the full text of the License.
  */
@@ -20,36 +20,36 @@
 #endif
 
 #include <cstdint>
-#include "scatter_nd_update_v2_tiling_def.h"
+#include "scatter_nd_update_tiling_def.h"
 
 using namespace std;
 
-extern "C" __global__ __aicore__ void scatter_nd_update_v2(
+extern "C" __global__ __aicore__ void scatter_nd_update(
     GM_ADDR varRef, GM_ADDR indices, GM_ADDR updates, GM_ADDR output, GM_ADDR workSpace, GM_ADDR tiling);
 
-class ScatterNdUpdateV2Test : public testing::Test {
+class ScatterNdUpdateTest : public testing::Test {
 protected:
     static void SetUpTestCase()
     {
-        cout << "ScatterNdUpdateV2Test SetUp\n" << endl;
+        cout << "ScatterNdUpdateTest SetUp\n" << endl;
     }
     static void TearDownTestCase()
     {
-        cout << "ScatterNdUpdateV2Test TearDown\n" << endl;
+        cout << "ScatterNdUpdateTest TearDown\n" << endl;
     }
 };
 
 /**
  * @brief tilingKey=10: int32 + 非排序
  */
-TEST_F(ScatterNdUpdateV2Test, test_tiling_key_10)
+TEST_F(ScatterNdUpdateTest, test_tiling_key_10)
 {
     // var_shape = [100, 100], indices_shape = [20, 2], updates_shape = [20]
     size_t var_size = 100 * 100 * sizeof(float);
     size_t indices_size = 20 * 2 * sizeof(int32_t);
     size_t updates_size = 20 * sizeof(float);
     size_t output_size = var_size;
-    size_t tiling_size = sizeof(ScatterNdUpdateV2TilingData);
+    size_t tiling_size = sizeof(ScatterNdUpdateTilingData);
     size_t workspace_size = 16 * 1024 * 1024;
 
     uint8_t* varRef = (uint8_t*)AscendC::GmAlloc(var_size);
@@ -61,7 +61,7 @@ TEST_F(ScatterNdUpdateV2Test, test_tiling_key_10)
 
     memset(workspace, 0, workspace_size);
 
-    ScatterNdUpdateV2TilingData* tilingData = reinterpret_cast<ScatterNdUpdateV2TilingData*>(tiling);
+    ScatterNdUpdateTilingData* tilingData = reinterpret_cast<ScatterNdUpdateTilingData*>(tiling);
 
     // LinearIndex Tiling
     tilingData->linearIndexTiling.coreNum = 1;
@@ -97,7 +97,7 @@ TEST_F(ScatterNdUpdateV2Test, test_tiling_key_10)
 
     ICPU_SET_TILING_KEY(10);
     AscendC::SetKernelMode(KernelMode::AIV_MODE);
-    ICPU_RUN_KF(scatter_nd_update_v2, 1, varRef, indices, updates, output, workspace, tiling);
+    ICPU_RUN_KF(scatter_nd_update, 1, varRef, indices, updates, output, workspace, tiling);
 
     AscendC::SetKernelMode(KernelMode::MIX_MODE);
     AscendC::GmFree(varRef);
@@ -111,14 +111,14 @@ TEST_F(ScatterNdUpdateV2Test, test_tiling_key_10)
 /**
  * @brief tilingKey=11: int32 + 排序
  */
-TEST_F(ScatterNdUpdateV2Test, test_tiling_key_11)
+TEST_F(ScatterNdUpdateTest, test_tiling_key_11)
 {
     // var_shape = [100, 100], indices_shape = [50, 2], updates_shape = [50]
     size_t var_size = 100 * 100 * sizeof(float);
     size_t indices_size = 50 * 2 * sizeof(int32_t);
     size_t updates_size = 50 * sizeof(float);
     size_t output_size = var_size;
-    size_t tiling_size = sizeof(ScatterNdUpdateV2TilingData);
+    size_t tiling_size = sizeof(ScatterNdUpdateTilingData);
     size_t workspace_size = 16 * 1024 * 1024;
 
     uint8_t* varRef = (uint8_t*)AscendC::GmAlloc(var_size);
@@ -130,7 +130,7 @@ TEST_F(ScatterNdUpdateV2Test, test_tiling_key_11)
 
     memset(workspace, 0, workspace_size);
 
-    ScatterNdUpdateV2TilingData* tilingData = reinterpret_cast<ScatterNdUpdateV2TilingData*>(tiling);
+    ScatterNdUpdateTilingData* tilingData = reinterpret_cast<ScatterNdUpdateTilingData*>(tiling);
 
     // LinearIndex Tiling
     tilingData->linearIndexTiling.coreNum = 1;
@@ -166,7 +166,7 @@ TEST_F(ScatterNdUpdateV2Test, test_tiling_key_11)
 
     ICPU_SET_TILING_KEY(11);
     AscendC::SetKernelMode(KernelMode::AIV_MODE);
-    ICPU_RUN_KF(scatter_nd_update_v2, 1, varRef, indices, updates, output, workspace, tiling);
+    ICPU_RUN_KF(scatter_nd_update, 1, varRef, indices, updates, output, workspace, tiling);
 
     AscendC::SetKernelMode(KernelMode::MIX_MODE);
     AscendC::GmFree(varRef);
@@ -180,7 +180,7 @@ TEST_F(ScatterNdUpdateV2Test, test_tiling_key_11)
 /**
  * @brief tilingKey=20: int64 cast + 非排序
  */
-TEST_F(ScatterNdUpdateV2Test, test_tiling_key_20)
+TEST_F(ScatterNdUpdateTest, test_tiling_key_20)
 {
     // var_shape = [100, 100], indices_shape = [20, 2], updates_shape = [20]
     // int64 indices
@@ -188,7 +188,7 @@ TEST_F(ScatterNdUpdateV2Test, test_tiling_key_20)
     size_t indices_size = 20 * 2 * sizeof(int64_t);
     size_t updates_size = 20 * sizeof(float);
     size_t output_size = var_size;
-    size_t tiling_size = sizeof(ScatterNdUpdateV2TilingData);
+    size_t tiling_size = sizeof(ScatterNdUpdateTilingData);
     size_t workspace_size = 16 * 1024 * 1024;
 
     uint8_t* varRef = (uint8_t*)AscendC::GmAlloc(var_size);
@@ -200,7 +200,7 @@ TEST_F(ScatterNdUpdateV2Test, test_tiling_key_20)
 
     memset(workspace, 0, workspace_size);
 
-    ScatterNdUpdateV2TilingData* tilingData = reinterpret_cast<ScatterNdUpdateV2TilingData*>(tiling);
+    ScatterNdUpdateTilingData* tilingData = reinterpret_cast<ScatterNdUpdateTilingData*>(tiling);
 
     // LinearIndex Tiling
     tilingData->linearIndexTiling.coreNum = 1;
@@ -236,7 +236,7 @@ TEST_F(ScatterNdUpdateV2Test, test_tiling_key_20)
 
     ICPU_SET_TILING_KEY(20);
     AscendC::SetKernelMode(KernelMode::AIV_MODE);
-    ICPU_RUN_KF(scatter_nd_update_v2, 1, varRef, indices, updates, output, workspace, tiling);
+    ICPU_RUN_KF(scatter_nd_update, 1, varRef, indices, updates, output, workspace, tiling);
 
     AscendC::SetKernelMode(KernelMode::MIX_MODE);
     AscendC::GmFree(varRef);
@@ -250,7 +250,7 @@ TEST_F(ScatterNdUpdateV2Test, test_tiling_key_20)
 /**
  * @brief tilingKey=21: int64 cast + 排序
  */
-TEST_F(ScatterNdUpdateV2Test, test_tiling_key_21)
+TEST_F(ScatterNdUpdateTest, test_tiling_key_21)
 {
     // var_shape = [100, 100], indices_shape = [50, 2], updates_shape = [50]
     // int64 indices
@@ -258,7 +258,7 @@ TEST_F(ScatterNdUpdateV2Test, test_tiling_key_21)
     size_t indices_size = 50 * 2 * sizeof(int64_t);
     size_t updates_size = 50 * sizeof(float);
     size_t output_size = var_size;
-    size_t tiling_size = sizeof(ScatterNdUpdateV2TilingData);
+    size_t tiling_size = sizeof(ScatterNdUpdateTilingData);
     size_t workspace_size = 16 * 1024 * 1024;
 
     uint8_t* varRef = (uint8_t*)AscendC::GmAlloc(var_size);
@@ -270,7 +270,7 @@ TEST_F(ScatterNdUpdateV2Test, test_tiling_key_21)
 
     memset(workspace, 0, workspace_size);
 
-    ScatterNdUpdateV2TilingData* tilingData = reinterpret_cast<ScatterNdUpdateV2TilingData*>(tiling);
+    ScatterNdUpdateTilingData* tilingData = reinterpret_cast<ScatterNdUpdateTilingData*>(tiling);
 
     // LinearIndex Tiling
     tilingData->linearIndexTiling.coreNum = 1;
@@ -306,7 +306,7 @@ TEST_F(ScatterNdUpdateV2Test, test_tiling_key_21)
 
     ICPU_SET_TILING_KEY(21);
     AscendC::SetKernelMode(KernelMode::AIV_MODE);
-    ICPU_RUN_KF(scatter_nd_update_v2, 1, varRef, indices, updates, output, workspace, tiling);
+    ICPU_RUN_KF(scatter_nd_update, 1, varRef, indices, updates, output, workspace, tiling);
 
     AscendC::SetKernelMode(KernelMode::MIX_MODE);
     AscendC::GmFree(varRef);
@@ -320,14 +320,14 @@ TEST_F(ScatterNdUpdateV2Test, test_tiling_key_21)
 /**
  * @brief tilingKey=30: int64 大索引场景
  */
-TEST_F(ScatterNdUpdateV2Test, test_tiling_key_30)
+TEST_F(ScatterNdUpdateTest, test_tiling_key_30)
 {
     // 大索引场景测试
     size_t var_size = 100 * 100 * sizeof(float);
     size_t indices_size = 10 * 2 * sizeof(int64_t);
     size_t updates_size = 10 * sizeof(float);
     size_t output_size = var_size;
-    size_t tiling_size = sizeof(ScatterNdUpdateV2TilingData);
+    size_t tiling_size = sizeof(ScatterNdUpdateTilingData);
     size_t workspace_size = 16 * 1024 * 1024;
 
     uint8_t* varRef = (uint8_t*)AscendC::GmAlloc(var_size);
@@ -339,7 +339,7 @@ TEST_F(ScatterNdUpdateV2Test, test_tiling_key_30)
 
     memset(workspace, 0, workspace_size);
 
-    ScatterNdUpdateV2TilingData* tilingData = reinterpret_cast<ScatterNdUpdateV2TilingData*>(tiling);
+    ScatterNdUpdateTilingData* tilingData = reinterpret_cast<ScatterNdUpdateTilingData*>(tiling);
 
     // LargeIndex 场景不需要 LinearIndex Tiling
     tilingData->linearIndexTiling.coreNum = 1;
@@ -375,7 +375,7 @@ TEST_F(ScatterNdUpdateV2Test, test_tiling_key_30)
 
     ICPU_SET_TILING_KEY(30);
     AscendC::SetKernelMode(KernelMode::AIV_MODE);
-    ICPU_RUN_KF(scatter_nd_update_v2, 1, varRef, indices, updates, output, workspace, tiling);
+    ICPU_RUN_KF(scatter_nd_update, 1, varRef, indices, updates, output, workspace, tiling);
 
     AscendC::SetKernelMode(KernelMode::MIX_MODE);
     AscendC::GmFree(varRef);
@@ -389,14 +389,14 @@ TEST_F(ScatterNdUpdateV2Test, test_tiling_key_30)
 /**
  * @brief 带尾轴的测试
  */
-TEST_F(ScatterNdUpdateV2Test, test_with_trailing_dim)
+TEST_F(ScatterNdUpdateTest, test_with_trailing_dim)
 {
     // var_shape = [100, 100, 4], indices_shape = [50, 2], updates_shape = [50, 4]
     size_t var_size = 100 * 100 * 4 * sizeof(float);
     size_t indices_size = 50 * 2 * sizeof(int32_t);
     size_t updates_size = 50 * 4 * sizeof(float);
     size_t output_size = var_size;
-    size_t tiling_size = sizeof(ScatterNdUpdateV2TilingData);
+    size_t tiling_size = sizeof(ScatterNdUpdateTilingData);
     size_t workspace_size = 16 * 1024 * 1024;
 
     uint8_t* varRef = (uint8_t*)AscendC::GmAlloc(var_size);
@@ -408,7 +408,7 @@ TEST_F(ScatterNdUpdateV2Test, test_with_trailing_dim)
 
     memset(workspace, 0, workspace_size);
 
-    ScatterNdUpdateV2TilingData* tilingData = reinterpret_cast<ScatterNdUpdateV2TilingData*>(tiling);
+    ScatterNdUpdateTilingData* tilingData = reinterpret_cast<ScatterNdUpdateTilingData*>(tiling);
 
     // LinearIndex Tiling
     tilingData->linearIndexTiling.coreNum = 1;
@@ -444,7 +444,7 @@ TEST_F(ScatterNdUpdateV2Test, test_with_trailing_dim)
 
     ICPU_SET_TILING_KEY(11);
     AscendC::SetKernelMode(KernelMode::AIV_MODE);
-    ICPU_RUN_KF(scatter_nd_update_v2, 1, varRef, indices, updates, output, workspace, tiling);
+    ICPU_RUN_KF(scatter_nd_update, 1, varRef, indices, updates, output, workspace, tiling);
 
     AscendC::SetKernelMode(KernelMode::MIX_MODE);
     AscendC::GmFree(varRef);

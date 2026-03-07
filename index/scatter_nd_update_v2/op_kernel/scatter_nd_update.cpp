@@ -9,15 +9,15 @@
  */
 
  /*!
- * \file scatter_nd_update_v2.cpp
- * \brief ScatterNdUpdateV2 算子入口
+ * \file scatter_nd_update.cpp
+ * \brief ScatterNdUpdate 算子入口
  */
-#include "scatter_nd_update_v2.h"
-#include "scatter_nd_update_v2_linear_index.h"
-#include "scatter_nd_update_v2_no_sort.h"
-#include "scatter_nd_update_v2_large_index.h"
+#include "scatter_nd_update.h"
+#include "scatter_nd_update_linear_index.h"
+#include "scatter_nd_update_no_sort.h"
+#include "scatter_nd_update_large_index.h"
 
-extern "C" __global__ __aicore__ void scatter_nd_update_v2(GM_ADDR varRef, GM_ADDR indices,
+extern "C" __global__ __aicore__ void scatter_nd_update(GM_ADDR varRef, GM_ADDR indices,
     GM_ADDR updates, GM_ADDR output, GM_ADDR workSpace, GM_ADDR tiling) {
     if (workSpace == nullptr) {
         return;
@@ -32,39 +32,39 @@ extern "C" __global__ __aicore__ void scatter_nd_update_v2(GM_ADDR varRef, GM_AD
     // tilingKey: indexType * 10 + sortFlag
     // indexType: 1=int32, 2=int64(cast), 3=int64(large); sortFlag: 0=非排序, 1=排序
     if (TILING_KEY_IS(11)) {
-        ScatterNdUpdateV2::LinearIndexKernel<true, int> op1(indices, workSpace, tilingData, tpipe);
+        ScatterNdUpdate::LinearIndexKernel<true, int> op1(indices, workSpace, tilingData, tpipe);
         op1.Process();
         AscendC::SyncAll();
         tpipe.Destroy();
         AscendC::TPipe pipe;
-        ScatterNdUpdateV2::ScatterNdUpdateV2Kernel<DTYPE_VARREF> op2(updates, output, workSpace, tilingData, pipe);
+        ScatterNdUpdate::ScatterNdUpdateKernel<DTYPE_VARREF> op2(updates, output, workSpace, tilingData, pipe);
         op2.Process();
     } else if (TILING_KEY_IS(10)) {
-        ScatterNdUpdateV2::LinearIndexKernel<false, int> op1(indices, workSpace, tilingData, tpipe);
+        ScatterNdUpdate::LinearIndexKernel<false, int> op1(indices, workSpace, tilingData, tpipe);
         op1.Process();
         AscendC::SyncAll();
         tpipe.Destroy();
         AscendC::TPipe pipe;
-        ScatterNdUpdateV2::ScatterNdUpdateV2KernelNoSort<DTYPE_VARREF> op2(updates, output, workSpace, tilingData, pipe);
+        ScatterNdUpdate::ScatterNdUpdateKernelNoSort<DTYPE_VARREF> op2(updates, output, workSpace, tilingData, pipe);
         op2.Process();
     } else if (TILING_KEY_IS(21)) {
-        ScatterNdUpdateV2::LinearIndexKernel<true, int64_t> op1(indices, workSpace, tilingData, tpipe);
+        ScatterNdUpdate::LinearIndexKernel<true, int64_t> op1(indices, workSpace, tilingData, tpipe);
         op1.Process();
         AscendC::SyncAll();
         tpipe.Destroy();
         AscendC::TPipe pipe;
-        ScatterNdUpdateV2::ScatterNdUpdateV2Kernel<DTYPE_VARREF> op2(updates, output, workSpace, tilingData, pipe);
+        ScatterNdUpdate::ScatterNdUpdateKernel<DTYPE_VARREF> op2(updates, output, workSpace, tilingData, pipe);
         op2.Process();
     } else if (TILING_KEY_IS(20)) {
-        ScatterNdUpdateV2::LinearIndexKernel<false, int64_t> op1(indices, workSpace, tilingData, tpipe);
+        ScatterNdUpdate::LinearIndexKernel<false, int64_t> op1(indices, workSpace, tilingData, tpipe);
         op1.Process();
         AscendC::SyncAll();
         tpipe.Destroy();
         AscendC::TPipe pipe;
-        ScatterNdUpdateV2::ScatterNdUpdateV2KernelNoSort<DTYPE_VARREF> op2(updates, output, workSpace, tilingData, pipe);
+        ScatterNdUpdate::ScatterNdUpdateKernelNoSort<DTYPE_VARREF> op2(updates, output, workSpace, tilingData, pipe);
         op2.Process();
     } else if (TILING_KEY_IS(30)) {
-        ScatterNdUpdateV2::LargeIndexKernel<DTYPE_VARREF> op(indices, updates, output, tilingData, tpipe);
+        ScatterNdUpdate::LargeIndexKernel<DTYPE_VARREF> op(indices, updates, output, tilingData, tpipe);
         op.Process();
     }
 #endif

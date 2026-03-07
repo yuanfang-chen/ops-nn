@@ -9,28 +9,28 @@
  */
 
 /*!
- * \file scatter_nd_update_v2.h
+ * \file scatter_nd_update.h
  * \brief Scatter Kernel (Sort)
  */
 
 #include "kernel_operator.h"
 #include "kernel_tiling/kernel_tiling.h"
-#include "scatter_nd_update_v2_common.h"
+#include "scatter_nd_update_common.h"
 
-namespace ScatterNdUpdateV2 {
+namespace ScatterNdUpdate {
 template<typename T>
-class ScatterNdUpdateV2Kernel {
+class ScatterNdUpdateKernel {
 public:
-    __aicore__ inline ScatterNdUpdateV2Kernel() = delete;
-    __aicore__ inline ScatterNdUpdateV2Kernel(
-        GM_ADDR updates, GM_ADDR output, GM_ADDR workSpace, const ScatterNdUpdateV2TilingData& tiling, TPipe& pipe)
+    __aicore__ inline ScatterNdUpdateKernel() = delete;
+    __aicore__ inline ScatterNdUpdateKernel(
+        GM_ADDR updates, GM_ADDR output, GM_ADDR workSpace, const ScatterNdUpdateTilingData& tiling, TPipe& pipe)
     {
         InitParams(tiling);
         InitBuffers(pipe);
         SetGmAddr(updates, output, workSpace, tiling);
     }
 
-    __aicore__ inline void InitParams(const ScatterNdUpdateV2TilingData& tiling)
+    __aicore__ inline void InitParams(const ScatterNdUpdateTilingData& tiling)
     {
         blockIdx_ = GetBlockIdx();
         CalcBlockDistribution(blockIdx_, tiling.scatterTiling.frontNum, tiling.scatterTiling.frontRow,
@@ -59,7 +59,7 @@ public:
         pipe.InitBuffer(updateQue_, DOUBLE_BUFFER, ubLengthForUpdates_ * sizeof(T));
     }
 
-    __aicore__ inline void SetGmAddr(GM_ADDR updates, GM_ADDR output, GM_ADDR workSpace, const ScatterNdUpdateV2TilingData& tiling)
+    __aicore__ inline void SetGmAddr(GM_ADDR updates, GM_ADDR output, GM_ADDR workSpace, const ScatterNdUpdateTilingData& tiling)
     {
         sortedIndicesGm_.SetGlobalBuffer((__gm__ int*)workSpace);
         posIndicesGm_.SetGlobalBuffer((__gm__ int*)workSpace + tiling.linearIndexTiling.sortWorkspace);
@@ -246,4 +246,4 @@ private:
     bool isValidBound_;
     int64_t lastProcessedIdx_;
 };
-} // namespace ScatterNdUpdateV2
+} // namespace ScatterNdUpdate

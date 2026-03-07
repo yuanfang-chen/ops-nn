@@ -9,7 +9,7 @@
  */
 
 /*!
- * \file scatter_nd_update_v2_infershape.cpp
+ * \file scatter_nd_update_infershape.cpp
  * \brief
  */
 #include "register/op_impl_registry.h"
@@ -18,18 +18,18 @@
 
 using namespace ge;
 namespace ops {
-static graphStatus InferDataType4ScatterNdUpdateV2(gert::InferDataTypeContext* context)
+static graphStatus InferDataType4ScatterNdUpdate(gert::InferDataTypeContext* context)
 {
-    OP_LOGD(context->GetNodeName(), "Begin to do ScatterNdUpdateV2InferDtype.");
+    OP_LOGD(context->GetNodeName(), "Begin to do ScatterNdUpdateInferDtype.");
     auto var_dtype = context->GetInputDataType(0);
     context->SetOutputDataType(0, var_dtype);
-    OP_LOGD(context->GetNodeName(), "End to do ScatterNdUpdateV2InferDtype.");
+    OP_LOGD(context->GetNodeName(), "End to do ScatterNdUpdateInferDtype.");
     return GRAPH_SUCCESS;
 }
 
-static ge::graphStatus InferShape4ScatterNdUpdateV2(gert::InferShapeContext* context)
+static ge::graphStatus InferShape4ScatterNdUpdate(gert::InferShapeContext* context)
 {
-    OP_LOGD(context->GetNodeName(), "Begin to do ScatterNdUpdateV2InferShape.");
+    OP_LOGD(context->GetNodeName(), "Begin to do ScatterNdUpdateInferShape.");
     const gert::Shape* var_in_shape = context->GetInputShape(0);
     gert::Shape* var_out_shape = context->GetOutputShape(0);
     OP_CHECK_NULL_WITH_CONTEXT(context, var_in_shape);
@@ -40,11 +40,11 @@ static ge::graphStatus InferShape4ScatterNdUpdateV2(gert::InferShapeContext* con
         return ge::GRAPH_SUCCESS;
     }
     *var_out_shape = *var_in_shape;
-    OP_LOGD(context->GetNodeName(), "End to do ScatterNdUpdateV2InferShape.");
+    OP_LOGD(context->GetNodeName(), "End to do ScatterNdUpdateInferShape.");
     return ge::GRAPH_SUCCESS;
 }
 
-IMPL_OP_INFERSHAPE(ScatterNdUpdateV2)
-    .InferShape(InferShape4ScatterNdUpdateV2)
-    .InferDataType(InferDataType4ScatterNdUpdateV2);
+IMPL_OP_INFERSHAPE(ScatterNdUpdate)
+    .InferShape(InferShape4ScatterNdUpdate)
+    .InferDataType(InferDataType4ScatterNdUpdate);
 } // namespace ops

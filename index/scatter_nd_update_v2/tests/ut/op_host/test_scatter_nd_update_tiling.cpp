@@ -9,8 +9,8 @@
  */
 
 /*!
- * \file test_scatter_nd_update_v2_tiling.cpp
- * \brief ScatterNdUpdateV2 Tiling UT测试
+ * \file test_scatter_nd_update_tiling.cpp
+ * \brief ScatterNdUpdate Tiling UT测试
  */
 
 #include <iostream>
@@ -30,25 +30,25 @@
 using namespace std;
 using namespace ge;
 
-class ScatterNdUpdateV2Tiling : public testing::Test {
+class ScatterNdUpdateTiling : public testing::Test {
 protected:
     static void SetUpTestCase()
     {
-        std::cout << "ScatterNdUpdateV2Tiling SetUp" << std::endl;
+        std::cout << "ScatterNdUpdateTiling SetUp" << std::endl;
     }
 
     static void TearDownTestCase()
     {
-        std::cout << "ScatterNdUpdateV2Tiling TearDown" << std::endl;
+        std::cout << "ScatterNdUpdateTiling TearDown" << std::endl;
     }
 };
 
 /**
  * @brief tilingKey=10: int32 + 非排序 (indexRow > 2^24 - 1)
  */
-TEST_F(ScatterNdUpdateV2Tiling, scatter_nd_update_v2_tiling_10)
+TEST_F(ScatterNdUpdateTiling, scatter_nd_update_tiling_10)
 {
-    std::string op_type("ScatterNdUpdateV2");
+    std::string op_type("ScatterNdUpdate");
     ASSERT_NE(gert::OpImplRegistry::GetInstance().GetOpImpl(op_type.c_str()), nullptr);
     auto tiling_func = gert::OpImplRegistry::GetInstance().GetOpImpl(op_type.c_str())->tiling;
     auto tiling_parse_func = gert::OpImplRegistry::GetInstance().GetOpImpl(op_type.c_str())->tiling_parse;
@@ -69,7 +69,7 @@ TEST_F(ScatterNdUpdateV2Tiling, scatter_nd_update_v2_tiling_10)
 
     fe::PlatFormInfos platform_info;
     platform_info.Init();
-    struct ScatterNdUpdateV2CompileInfo {
+    struct ScatterNdUpdateCompileInfo {
         uint64_t totalCoreNum = 0;
         uint64_t ubSizePlatForm = 0;
     } compile_info;
@@ -127,9 +127,9 @@ TEST_F(ScatterNdUpdateV2Tiling, scatter_nd_update_v2_tiling_10)
 /**
  * @brief tilingKey=11: int32 + 排序 (indexRow >= 32, totalLength <= 2^24-1)
  */
-TEST_F(ScatterNdUpdateV2Tiling, scatter_nd_update_v2_tiling_11)
+TEST_F(ScatterNdUpdateTiling, scatter_nd_update_tiling_11)
 {
-    std::string op_type("ScatterNdUpdateV2");
+    std::string op_type("ScatterNdUpdate");
     ASSERT_NE(gert::OpImplRegistry::GetInstance().GetOpImpl(op_type.c_str()), nullptr);
     auto tiling_func = gert::OpImplRegistry::GetInstance().GetOpImpl(op_type.c_str())->tiling;
     auto tiling_parse_func = gert::OpImplRegistry::GetInstance().GetOpImpl(op_type.c_str())->tiling_parse;
@@ -150,7 +150,7 @@ TEST_F(ScatterNdUpdateV2Tiling, scatter_nd_update_v2_tiling_11)
 
     fe::PlatFormInfos platform_info;
     platform_info.Init();
-    struct ScatterNdUpdateV2CompileInfo {
+    struct ScatterNdUpdateCompileInfo {
         uint64_t totalCoreNum = 0;
         uint64_t ubSizePlatForm = 0;
     } compile_info;
@@ -208,9 +208,9 @@ TEST_F(ScatterNdUpdateV2Tiling, scatter_nd_update_v2_tiling_11)
 /**
  * @brief tilingKey=20: int64 cast + 非排序
  */
-TEST_F(ScatterNdUpdateV2Tiling, scatter_nd_update_v2_tiling_20)
+TEST_F(ScatterNdUpdateTiling, scatter_nd_update_tiling_20)
 {
-    std::string op_type("ScatterNdUpdateV2");
+    std::string op_type("ScatterNdUpdate");
     ASSERT_NE(gert::OpImplRegistry::GetInstance().GetOpImpl(op_type.c_str()), nullptr);
     auto tiling_func = gert::OpImplRegistry::GetInstance().GetOpImpl(op_type.c_str())->tiling;
     auto tiling_parse_func = gert::OpImplRegistry::GetInstance().GetOpImpl(op_type.c_str())->tiling_parse;
@@ -231,7 +231,7 @@ TEST_F(ScatterNdUpdateV2Tiling, scatter_nd_update_v2_tiling_20)
 
     fe::PlatFormInfos platform_info;
     platform_info.Init();
-    struct ScatterNdUpdateV2CompileInfo {
+    struct ScatterNdUpdateCompileInfo {
         uint64_t totalCoreNum = 0;
         uint64_t ubSizePlatForm = 0;
     } compile_info;
@@ -289,9 +289,9 @@ TEST_F(ScatterNdUpdateV2Tiling, scatter_nd_update_v2_tiling_20)
 /**
  * @brief tilingKey=21: int64 cast + 排序
  */
-TEST_F(ScatterNdUpdateV2Tiling, scatter_nd_update_v2_tiling_21)
+TEST_F(ScatterNdUpdateTiling, scatter_nd_update_tiling_21)
 {
-    std::string op_type("ScatterNdUpdateV2");
+    std::string op_type("ScatterNdUpdate");
     ASSERT_NE(gert::OpImplRegistry::GetInstance().GetOpImpl(op_type.c_str()), nullptr);
     auto tiling_func = gert::OpImplRegistry::GetInstance().GetOpImpl(op_type.c_str())->tiling;
     auto tiling_parse_func = gert::OpImplRegistry::GetInstance().GetOpImpl(op_type.c_str())->tiling_parse;
@@ -312,7 +312,7 @@ TEST_F(ScatterNdUpdateV2Tiling, scatter_nd_update_v2_tiling_21)
 
     fe::PlatFormInfos platform_info;
     platform_info.Init();
-    struct ScatterNdUpdateV2CompileInfo {
+    struct ScatterNdUpdateCompileInfo {
         uint64_t totalCoreNum = 0;
         uint64_t ubSizePlatForm = 0;
     } compile_info;
