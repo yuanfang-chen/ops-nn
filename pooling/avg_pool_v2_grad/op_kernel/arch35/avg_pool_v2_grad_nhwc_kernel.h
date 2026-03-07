@@ -1056,9 +1056,6 @@ __aicore__ inline void AvgPoolV2GradKernelNHWC<T1, T3, HAS_DIVISOR, IS_CHECK_RAN
                             AscendC::MicroAPI::Duplicate(hMaxReg, int32_t(hOutputActual));
                         }
 
-                        AscendC::MicroAPI::RegTensor<T3> wOutputConstReg;
-                        AscendC::MicroAPI::Duplicate(wOutputConstReg, T3(wOutput));
-
                         AscendC::MicroAPI::RegTensor<uint32_t> initialRegIndex;
                         AscendC::MicroAPI::RegTensor<uint32_t> parallelRegIndex;
                         AscendC::MicroAPI::RegTensor<int32_t> wIndexReg;
@@ -1124,9 +1121,6 @@ __aicore__ inline void AvgPoolV2GradKernelNHWC<T1, T3, HAS_DIVISOR, IS_CHECK_RAN
                             AscendC::MicroAPI::Duplicate(wMaxReg, int32_t(wOutputActual));
                             AscendC::MicroAPI::Duplicate(hMaxReg, int32_t(hOutputActual));
                         }
-
-                        AscendC::MicroAPI::RegTensor<T3> wOutputConstReg;
-                        AscendC::MicroAPI::Duplicate(wOutputConstReg, T3(wOutput));
 
                         AscendC::MicroAPI::RegTensor<uint32_t> initialRegIndex;
                         AscendC::MicroAPI::RegTensor<uint32_t> parallelRegIndex;
@@ -1200,9 +1194,6 @@ __aicore__ inline void AvgPoolV2GradKernelNHWC<T1, T3, HAS_DIVISOR, IS_CHECK_RAN
                         AscendC::MicroAPI::Duplicate(hMaxReg, int32_t(hOutputActual));
                     }
 
-                    AscendC::MicroAPI::RegTensor<T3> wOutputConstReg;
-                    AscendC::MicroAPI::Duplicate(wOutputConstReg, T3(wOutput));
-
                     AscendC::MicroAPI::RegTensor<uint32_t> initialRegIndex;
                     AscendC::MicroAPI::RegTensor<uint32_t> parallelRegIndex;
                     AscendC::MicroAPI::RegTensor<int32_t> wIndexReg;
@@ -1267,9 +1258,6 @@ __aicore__ inline void AvgPoolV2GradKernelNHWC<T1, T3, HAS_DIVISOR, IS_CHECK_RAN
                         AscendC::MicroAPI::Duplicate(wMaxReg, int32_t(wOutputActual));
                         AscendC::MicroAPI::Duplicate(hMaxReg, int32_t(hOutputActual));
                     }
-
-                    AscendC::MicroAPI::RegTensor<T3> wOutputConstReg;
-                    AscendC::MicroAPI::Duplicate(wOutputConstReg, T3(wOutput));
 
                     AscendC::MicroAPI::RegTensor<uint32_t> initialRegIndex;
                     AscendC::MicroAPI::RegTensor<uint32_t> parallelRegIndex;
@@ -1345,9 +1333,6 @@ __aicore__ inline void AvgPoolV2GradKernelNHWC<T1, T3, HAS_DIVISOR, IS_CHECK_RAN
                         AscendC::MicroAPI::Duplicate(hMaxReg, int32_t(hOutputActual));
                     }
 
-                    AscendC::MicroAPI::RegTensor<T3> wOutputConstReg;
-                    AscendC::MicroAPI::Duplicate(wOutputConstReg, T3(wOutput));
-
                     AscendC::MicroAPI::RegTensor<uint32_t> initialRegIndex;
                     AscendC::MicroAPI::RegTensor<uint32_t> parallelRegIndex;
                     AscendC::MicroAPI::RegTensor<int32_t> wIndexReg;
@@ -1415,9 +1400,6 @@ __aicore__ inline void AvgPoolV2GradKernelNHWC<T1, T3, HAS_DIVISOR, IS_CHECK_RAN
                         AscendC::MicroAPI::Duplicate(wMaxReg, int32_t(wOutputActual));
                         AscendC::MicroAPI::Duplicate(hMaxReg, int32_t(hOutputActual));
                     }
-
-                    AscendC::MicroAPI::RegTensor<T3> wOutputConstReg;
-                    AscendC::MicroAPI::Duplicate(wOutputConstReg, T3(wOutput));
 
                     AscendC::MicroAPI::RegTensor<uint32_t> initialRegIndex;
                     AscendC::MicroAPI::RegTensor<uint32_t> parallelRegIndex;
