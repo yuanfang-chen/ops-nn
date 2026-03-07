@@ -58,6 +58,7 @@
 #include "arch35/quant_batch_matmul_v4_constant.h"
 #include "arch35/quant_batch_matmul_v4_perchannel.h"
 #include "../quant_batch_matmul_v3/arch35/qbmm_mix_pertile_cmct.h"
+#include "../quant_batch_matmul_v3/arch35/qbmm_int4_to_int8_preprocess.h"
 #else
 #include "../quant_batch_matmul_v3/quant_batch_matmul_v3_base.h"
 #include "../quant_batch_matmul_v3/arch35/qbmm_cube_on_the_fly.h"
@@ -132,6 +133,41 @@ __global__ __aicore__ void quant_batch_matmul_v4(
             x1, x2, bias, x1_scale, x2_scale, y_scale, x1_offset, x2_offset, y_offset, y, workspace, tiling);
     } else if (QUANT_TYPE == QBMMV4_MX) {
         QuantBatchMatmulV4::InvokeKernel<WEIGHTNZ>(KERNEL_PARAMS);
+    } else if (QUANT_TYPE == QBMMV4_INT4_ASYMMETRICAL) {
+        REGISTER_TILING_DEFAULT(qbmmv4_tiling::QuantBatchMatmulV3TilingDataParams);
+        GET_TILING_DATA(tilingData, tiling);
+        AscendC::TPipe tPipe;
+        /**
+         * cast workspace
+         * ceil_align(m*k,128) x1
+         * ceil_align(n*k,128) x2
+         *
+         *
+         */
+        GM_ADDR userWS = AscendC::GetUserWorkspace(workspace);
+        QbmmInt4ToInt8Preprocess preprocessOp;
+        preprocessOp.Init(x1, x2, userWS, &tilingData, tPipe);
+        preprocessOp.Process();
+        SyncAll<false>();
+        /**
+         *
+         */
+        const auto* tilingData_ = static_cast<const qbmmv4_tiling::QuantBatchMatmulV3TilingDataParams*>(&tilingData);
+        uint64_t m = tilingData_->matmulTiling.M;
+        uint64_t n = tilingData_->matmulTiling.N;
+        uint64_t k = tilingData_->matmulTiling.Ka;
+        constexpr uint64_t ALIGN_SIZE = 128;
+        uint64_t x1TotalElems = m * k;
+        uint64_t x2TotalElems = k * n;
+        uint64_t offsetA = 0;
+        uint64_t offsetB = DequantBmm::Align(x1TotalElems * sizeof(int8_t), ALIGN_SIZE);
+        uint64_t offsetMMOut = offsetB + DequantBmm::Align(x2TotalElems * sizeof(int8_t), ALIGN_SIZE);
+        AscendC::QuantBatchMatmulV4Pergroup<int8_t, int8_t, float, float, DTYPE_Y> op;
+        op.Init(
+            userWS + offsetA, userWS + offsetB, bias, x1_scale, x2_scale, y_scale, x1_offset, x2_offset, y_offset, y,
+            userWS + offsetMMOut, &tilingData, &tPipe);
+        op.Process();
+        tPipe.Destroy();
     }
 #endif
 
