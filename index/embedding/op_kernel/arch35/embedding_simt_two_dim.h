@@ -21,8 +21,6 @@
 
 #include "kernel_operator.h"
 
-// #define __tiling_data_ptr__ __gm__ const
-
 #ifdef __DAV_FPGA__
 constexpr uint32_t THREAD_NUM_LAUNCH_BOUND_TWO_DIM = 512;
 #else
