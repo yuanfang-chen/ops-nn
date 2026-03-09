@@ -19,7 +19,6 @@
 #include "aclnn_kernels/contiguous.h"
 #include "level0/squeeze.h"
 #include "level0/unsqueeze.h"
-#include "index/scatter_nd_update_v2/op_api/scatter_nd_update_v2.h"
 #include "aclnn_kernels/common/op_error_check.h"
 #include "opdev/make_op_executor.h"
 #include "opdev/platform.h"
