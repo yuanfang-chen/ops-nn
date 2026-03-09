@@ -30,7 +30,7 @@ protected:
         std::cout << "Conv2DV2KernelTest TearDown." << std::endl;
     }
 };
-
+namespace {
 uint64_t CalcOutputShape(const uint64_t& shape, const uint64_t& pad1, const uint64_t& pad2,
     const uint64_t& dilation, const uint64_t& stride, const uint64_t& kernelSize)
 {
@@ -170,7 +170,7 @@ void TestSimpleKernel(const std::vector<uint64_t>& inputShape, const std::vector
     uint8_t* workspace = (uint8_t*)AscendC::GmAlloc(1024 * 1024 * 16);
     uint8_t* tiling = (uint8_t*)AscendC::GmAlloc(sizeof(Conv2DTilingData));
 
-    memset(workspace, 0, workspaceSize);
+    memcpy_s(workspace, 0, workspaceSize, 0);
 
     Conv2DTilingData* tilingData = reinterpret_cast<Conv2DTilingData*>(tiling);
     SetTilingData(tilingData, inputShape, weightShape, outputShape, pads, strides, dilations);
@@ -187,7 +187,7 @@ void TestSimpleKernel(const std::vector<uint64_t>& inputShape, const std::vector
     AscendC::GmFree(workspace);
     AscendC::GmFree(tiling);
 }
-
+} // namespace
 TEST_F(Conv2DV2KernelTest, conv2dv2_kernel_test_base)
 {
     std::vector<uint64_t> inputShape = {1, 1, 1, 1};
