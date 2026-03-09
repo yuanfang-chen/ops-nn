@@ -200,13 +200,13 @@ void Conv3DBackpropFilterV2StreamKTiling::AdjustSmallCaseBaseBlock()
 
     AdjustSmallCaseBaseBlockForStreamK(nBlockCnt);
 
-    mBlockCnt = Ops::Base::CeilDiv(mmInfo_.mValue, static_cast<uint64_t>(blockTiling_.singleCoreM));
-    nBlockCnt = Ops::Base::CeilDiv(mmInfo_.nValue, static_cast<uint64_t>(blockTiling_.singleCoreN));
-    totalCnt = mBlockCnt * nBlockCnt * runInfo_.kd * runInfo_.real_g;
-    if (totalCnt > (platformInfo_.core_num >> 1) && totalCnt < platformInfo_.core_num && blockTiling_.blockBaseN >= blockTiling_.blockBaseM) {
-        OP_LOGD(opName_, "begin adjust the block baseN: totalCnt[%lu]", totalCnt);
-        AdjustSmallCaseBaseBlockForSingleCoreN(mBlockCnt, nBlockCnt);
-    }
+    // mBlockCnt = Ops::Base::CeilDiv(mmInfo_.mValue, static_cast<uint64_t>(blockTiling_.singleCoreM));
+    // nBlockCnt = Ops::Base::CeilDiv(mmInfo_.nValue, static_cast<uint64_t>(blockTiling_.singleCoreN));
+    // totalCnt = mBlockCnt * nBlockCnt * runInfo_.kd * runInfo_.real_g;
+    // if (totalCnt > (platformInfo_.core_num >> 1) && totalCnt < platformInfo_.core_num && blockTiling_.blockBaseN >= blockTiling_.blockBaseM) {
+    //     OP_LOGD(opName_, "begin adjust the block baseN: totalCnt[%lu]", totalCnt);
+    //     AdjustSmallCaseBaseBlockForSingleCoreN(mBlockCnt, nBlockCnt);
+    // }
 }
 
 uint64_t Conv3DBackpropFilterV2StreamKTiling::GetSingleShapeKByStreamK()

@@ -1724,7 +1724,7 @@ static aclnnStatus GenConvMmDwOutputByMode(aclTensor *&mmDwOutput,
     mmDwOutput = executor->CreateView(mmDwOutputND, mmDwOutputND->GetViewShape(),
       mmDwOutputND->GetViewOffset());
     CHECK_RET(mmDwOutput != nullptr, ACLNN_ERR_INNER_NULLPTR);
-    mmDwOutput->SetDataType(gradWeight->GetDataType());
+    mmDwOutput->SetDataType(DataType::DT_FLOAT);
 
   return ACLNN_SUCCESS;
 }
