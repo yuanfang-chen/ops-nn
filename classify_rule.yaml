@@ -422,6 +422,13 @@ HPTG1@ops-nn:
                 - ops/ops-nn/norm/rms_norm/op_kernel/arch35/
                 - ops/ops-nn/norm/rms_norm_grad/op_host/rms_norm_grad_regbase_tiling.cpp
                 - ops/ops-nn/norm/rms_norm_grad/op_kernel/arch35/
+                - ops/ops-nn/norm/rms_norm_dynamic_mx_quant/op_host/arch35/
+                - ops/ops-nn/norm/rms_norm_dynamic_mx_quant/op_host/op_host/config/ascend950/
+                - ops/ops-nn/norm/rms_norm_dynamic_mx_quant/op_host/rms_norm_dynamic_mx_quant_def.cpp
+                - ops/ops-nn/norm/rms_norm_dynamic_mx_quant/op_host/rms_norm_dynamic_mx_quant_infershape.cpp
+                - ops/ops-nn/norm/rms_norm_dynamic_mx_quant/op_host/config/ascend950/
+                - ops/ops-nn/norm/rms_norm_dynamic_mx_quant/op_kernel/arch35/
+                - ops/ops-nn/norm/rms_norm_dynamic_mx_quant/rms_norm_dynamic_mx_quant_apt.cpp
                 - ops/ops-nn/norm/add_rms_norm_quant/op_host/add_rms_norm_quant_tiling_arch35.cpp
                 - ops/ops-nn/norm/add_rms_norm_quant/op_kernel/arch35/
                 - ops/ops-nn/norm/add_rms_norm_cast/op_host/add_rms_norm_cast_tiling_arch35.cpp
@@ -1217,6 +1224,11 @@ norm-c@ops-nn:
         - ops/ops-nn/norm/rms_norm/op_kernel/rms_norm_single_row.h
         - ops/ops-nn/norm/rms_norm/op_kernel/rms_norm_split_d.h
         - ops/ops-nn/norm/rms_norm/op_kernel/rms_norm_whole_reduce_sum.h
+        - ops/ops-nn/norm/rms_norm_dynamic_mx_quant/op_host/rms_norm_whole_reduce_sum.h
+        - ops/ops-nn/norm/rms_norm_dynamic_mx_quant/tests/ut/
+        - ops/ops-nn/norm/rms_norm_dynamic_mx_quant/examples/test_aclnn_rms_norm_dynamic_mx_quant.cpp
+        - ops/ops-nn/norm/rms_norm_dynamic_mx_quant/op_graph/
+        - ops/ops-nn/norm/rms_norm_dynamic_mx_quant/CMakeLists.txt
         - ops/ops-nn/norm/rms_norm_grad/op_graph/rms_norm_grad_proto.h
         - ops/ops-nn/norm/rms_norm_grad/op_host/rms_norm_grad_def.cpp
         - ops/ops-nn/norm/rms_norm_grad/op_host/rms_norm_grad_empty_tiling.cpp
