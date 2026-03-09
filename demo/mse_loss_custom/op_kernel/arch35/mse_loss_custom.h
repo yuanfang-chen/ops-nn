@@ -37,7 +37,8 @@ public:
     {}
 
     __aicore__ inline void Init(
-        GM_ADDR input_ptr, GM_ADDR target_ptr, GM_ADDR output_ptr, MseLossCustomTilingData* tiling_data);
+        GM_ADDR input_ptr, GM_ADDR target_ptr, GM_ADDR output_ptr, GM_ADDR workspace_ptr,
+        MseLossCustomTilingData* tiling_data);
     __aicore__ inline void Process();
 
 private:
@@ -46,6 +47,10 @@ private:
     __aicore__ inline void CopyOut(uint32_t idx, uint32_t copyLen);
     __aicore__ inline void CopyOutTail(uint32_t offset, uint32_t copyLen);
     __aicore__ inline void Compute(uint32_t computeLen);
+    __aicore__ inline void CopyOut1(float partialSum);
+    __aicore__ inline void CopyIn2();
+    __aicore__ inline void Compute2();
+    __aicore__ inline void CopyOut2();
     __aicore__ inline void VFComputeMseLoss(
         const AscendC::LocalTensor<T>& inputLocal, const AscendC::LocalTensor<T>& targetLocal,
         const AscendC::LocalTensor<T>& diffLocal, uint32_t count);
@@ -56,25 +61,34 @@ private:
     TQue<QuePosition::VECIN, BUFFER_NUM> inQueueX;
     TQue<QuePosition::VECIN, BUFFER_NUM> inQueueY;
     TQue<QuePosition::VECOUT, BUFFER_NUM> outQueue;
+    TQue<AscendC::TPosition::VECIN, 1> workspaceInQueue;
+    TQue<AscendC::TPosition::VECOUT, 1> workspaceOutQueue;
+    TBuf<AscendC::TPosition::VECCALC> sharedBuf;
     TBuf<QuePosition::VECCALC> diffBuf;
+    // AscendC::TBuf<AscendC::TPosition::VECCALC> sharedBuf;
 
     GlobalTensor<T> inputGm;
     GlobalTensor<T> targetGm;
     GlobalTensor<T> outputGm;
+    GlobalTensor<T> workspaceGm;
 
+    uint32_t usedCoreNum;
     uint32_t elementsPerCore;
     uint32_t tileSize;
     uint32_t innerLoops;
     uint32_t tailSize;
     uint32_t totalElements;
     uint32_t reductionMode;
+    uint32_t programId;
     float localSum;
 };
 
 template <typename T>
 __aicore__ inline void MseLossCustom<T>::Init(
-    GM_ADDR input_ptr, GM_ADDR target_ptr, GM_ADDR output_ptr, MseLossCustomTilingData* tiling_data)
+    GM_ADDR input_ptr, GM_ADDR target_ptr, GM_ADDR output_ptr, GM_ADDR workspace_ptr,
+    MseLossCustomTilingData* tiling_data)
 {
+    this->usedCoreNum = tiling_data->usedCoreNums;
     this->elementsPerCore = tiling_data->elementsPerCore;
     this->tileSize = tiling_data->tileSize;
     this->innerLoops = tiling_data->innerLoops;
@@ -82,16 +96,21 @@ __aicore__ inline void MseLossCustom<T>::Init(
     this->totalElements = tiling_data->totalElements;
     this->reductionMode = tiling_data->reductionMode;
     this->localSum = 0.0f;
+    this->programId = AscendC::GetBlockIdx();
 
     uint32_t start = elementsPerCore * AscendC::GetBlockIdx();
 
     inputGm.SetGlobalBuffer((__gm__ T*)input_ptr + start, elementsPerCore);
     targetGm.SetGlobalBuffer((__gm__ T*)target_ptr + start, elementsPerCore);
     outputGm.SetGlobalBuffer((__gm__ T*)output_ptr, 1);
+    workspaceGm.SetGlobalBuffer((__gm__ T*)workspace_ptr, this->usedCoreNum); // N_CORES = 16
 
     pipe.InitBuffer(inQueueX, 1, this->tileSize * sizeof(T));
     pipe.InitBuffer(inQueueY, 1, this->tileSize * sizeof(T));
+    pipe.InitBuffer(workspaceInQueue, 1, 16 * sizeof(T)); // for loading workspace in core 0
+    pipe.InitBuffer(workspaceOutQueue, 1, this->tileSize * sizeof(T));
     pipe.InitBuffer(outQueue, 1, this->tileSize * sizeof(T));
+
     pipe.InitBuffer(diffBuf, this->tileSize * sizeof(T));
 }
 
@@ -109,14 +128,21 @@ __aicore__ inline void MseLossCustom<T>::Process()
         CopyInTail(this->innerLoops * this->tileSize, this->tailSize);
         Compute(this->tailSize);
     }
+    CopyOut1(this->localSum);
+    AscendC::SyncAll();
 
-    // Final reduction and output
-    if (this->reductionMode == 0) { // mean
-        float totalSum = this->localSum / static_cast<float>(this->totalElements);
-        outputGm.SetValue(0, totalSum);
-    } else if (this->reductionMode == 1) { // sum
-        outputGm.SetValue(0, this->localSum);
+    if (programId == 0) {
+        CopyIn2();
+        Compute2();
+        CopyOut2();
     }
+    // Final reduction and output
+    // if (this->reductionMode == 0) { // mean
+    //     float totalSum = this->localSum / static_cast<float>(this->totalElements);
+    //     outputGm.SetValue(0, totalSum);
+    // } else if (this->reductionMode == 1) { // sum
+    //     outputGm.SetValue(0, this->localSum);
+    // }
 }
 
 template <typename T>
@@ -233,15 +259,58 @@ __aicore__ inline void MseLossCustom<T>::VFComputeReduce(const AscendC::LocalTen
 }
 
 template <typename T>
-__aicore__ inline void MseLossCustom<T>::CopyOut(uint32_t idx, uint32_t copyLen)
+__aicore__ inline void MseLossCustom<T>::CopyOut1(float partialSum)
 {
-    // MSE loss output is scalar, no copy out needed in each iteration
+    AscendC::LocalTensor<float> uploadWorkspaceLocal = workspaceOutQueue.AllocTensor<float>();
+    DataCopyExtParams copyParams;
+    copyParams.blockCount = 1;
+    copyParams.blockLen = static_cast<uint32_t>(sizeof(T));
+
+    uploadWorkspaceLocal.SetValue(0, partialSum);
+    // Copy local tensor to global workspace at position programId
+    AscendC::DataCopyPad(workspaceGm[this->programId], uploadWorkspaceLocal, copyParams);
+
+    workspaceOutQueue.FreeTensor(uploadWorkspaceLocal);
 }
 
 template <typename T>
-__aicore__ inline void MseLossCustom<T>::CopyOutTail(uint32_t offset, uint32_t copyLen)
+__aicore__ inline void MseLossCustom<T>::CopyIn2()
 {
-    // MSE loss output is scalar, no copy out needed
+    AscendC::LocalTensor<float> workspaceLocal = workspaceInQueue.AllocTensor<float>();
+
+    AscendC::DataCopy(workspaceLocal, workspaceGm[0], this->usedCoreNum);
+
+    workspaceInQueue.EnQue(workspaceLocal);
+}
+
+template <typename T>
+__aicore__ inline void MseLossCustom<T>::Compute2()
+{
+    AscendC::LocalTensor<float> workspaceLocal = workspaceInQueue.DeQue<float>();
+    AscendC::LocalTensor<float> sharedLocal = sharedBuf.Get<float>();
+    AscendC::LocalTensor<float> outputLocal = outQueue.AllocTensor<float>();
+
+    // Reduce sum across all cores
+    AscendC::ReduceSum(sharedLocal, workspaceLocal, sharedLocal, this->usedCoreNum);
+    float sumSq = sharedLocal.GetValue(0);
+
+    // Compute mean - remove static_cast as it's not allowed between float and uint
+    float mse = sumSq / this->totalElements;
+
+    outputLocal.SetValue(0, mse);
+
+    workspaceInQueue.FreeTensor(workspaceLocal);
+    outQueue.EnQue(outputLocal);
+}
+
+template <typename T>
+__aicore__ inline void MseLossCustom<T>::CopyOut2()
+{
+    AscendC::LocalTensor<float> outputLocal = outQueue.DeQue<float>();
+
+    AscendC::DataCopy(outputGm[0], outputLocal, 1);
+
+    outQueue.FreeTensor(outputLocal);
 }
 
 } // namespace NsMseLossCustom

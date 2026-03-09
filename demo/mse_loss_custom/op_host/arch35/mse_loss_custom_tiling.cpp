@@ -86,9 +86,11 @@ static ge::graphStatus MseLossCustomTilingFunc(gert::TilingContext* context)
     // 设置TilingKey
     const uint64_t tilingKey = GET_TPL_TILING_KEY(ELEMENTWISE_TPL_SCH_MODE_0);
     context->SetTilingKey(tilingKey);
+    context->SetScheduleMode(1);
 
     size_t* currentWorkspace = context->GetWorkspaceSizes(1);
-    currentWorkspace[0] = 0;
+    size_t requiredWorkspaceBytes = usedCoreNums * sizeof(float);
+    currentWorkspace[0] = requiredWorkspaceBytes;
 
     return ge::GRAPH_SUCCESS;
 }
