@@ -15,6 +15,7 @@
 #ifndef POOL_GRAD_STRUCT_H
 #define POOL_GRAD_STRUCT_H
 
+#include <cstdint>
 #include "kernel_tiling/kernel_tiling.h"
 #include "ascendc/host_api/tiling/template_argument.h"
 

@@ -14,7 +14,6 @@
  */
 #include <cctype>
 #include <algorithm>
-#include <cstdint>
 #include "error_util.h"
 #include "max_pool_grad_tiling_simt.h"
 #include "op_host/tiling_util.h"
