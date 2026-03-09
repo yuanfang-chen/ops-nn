@@ -113,6 +113,17 @@ static bool CheckShape(
     return true;
 }
 
+static bool CheckFormat(const aclTensor* gradOutput, const aclTensor* self, const aclTensor* target, const aclTensor* out)
+{
+    if (gradOutput->GetStorageFormat() != Format::FORMAT_ND || self->GetStorageFormat() != Format::FORMAT_ND ||
+        target->GetStorageFormat() != Format::FORMAT_ND || out->GetStorageFormat() != Format::FORMAT_ND) {
+        OP_LOGE(ACLNN_ERR_PARAM_INVALID, "Format only support ND.");
+        return false;
+ 	}
+    
+    return true;
+}
+
 static aclnnStatus CheckParams(
     const aclTensor* gradOutput, const aclTensor* self, const aclTensor* target, aclTensor* out)
 {
@@ -124,6 +135,9 @@ static aclnnStatus CheckParams(
 
     // 3. 检查输出输出shape
     CHECK_RET(CheckShape(gradOutput, self, target, out), ACLNN_ERR_PARAM_INVALID);
+
+    // 4. 检查数据格式是否支持
+    CHECK_RET(CheckFormat(gradOutput, self, target, out), ACLNN_ERR_PARAM_INVALID);
 
     return ACLNN_SUCCESS;
 }
