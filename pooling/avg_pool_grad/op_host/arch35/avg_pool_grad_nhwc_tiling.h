@@ -24,7 +24,7 @@ namespace optiling
 
 class AvgPoolGradNHWCTiling : public AvgPoolV2GradCommonNHWCTiling {
 public:
-    explicit AvgPoolGradNHWCTiling(gert::TilingContext* context) : AvgPoolGradCommonNHWCTiling(context)
+    explicit AvgPoolGradNHWCTiling(gert::TilingContext* context) : AvgPoolV2GradCommonNHWCTiling(context)
     {}
     ~AvgPoolGradNHWCTiling() override
     {}
