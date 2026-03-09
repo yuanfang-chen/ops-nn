@@ -20,9 +20,9 @@ static constexpr uint64_t TEMPLATE_SIMD_DYN_SORT = 7000;
 static constexpr uint64_t LAST_DIM_SIMD_COND = 128;
 static constexpr uint64_t BUFFER_NUM = 1;
 static constexpr uint64_t SIMD_RESERVED_SIZE = 8192;
-static constexpr uint64_t BASE_A_SIZE = 512;
+static constexpr uint64_t BASE_A_SIZE = 2048;
 static constexpr uint64_t BASE_BLOCK_SIZE = 8192;
-static constexpr uint64_t COL_LIMIT_SIZE = 1024;
+static constexpr uint64_t COL_LIMIT_SIZE = 2048;
 static constexpr uint64_t DOUBLE = 2;
 static constexpr uint32_t SORT_STAT_PADDING = 64;
 
@@ -69,7 +69,7 @@ void UnsortedSegmentSimdDynSortTiling::DoBlockTiling()
     usedCoreNum_ =
         std::min(totalCoreNum_, static_cast<uint64_t>(inputOuterDim_ * colNumAlign * BASE_A_SIZE / BASE_BLOCK_SIZE));
     usedCoreNum_ = usedCoreNum_ == 0 ? 1 : usedCoreNum_;
-    std::tie(sTileNum_, aTileNum_) = AutoTiling(usedCoreNum_, colNumAlign, COL_LIMIT_SIZE);
+    std::tie(sTileNum_, aTileNum_) = AutoTiling(usedCoreNum_, colNumAlign, COL_LIMIT_SIZE, true);
 
     normBlockS_ = Ops::Base::CeilDiv(inputOuterDim_, sTileNum_);
     sTileNum_ = Ops::Base::CeilDiv(inputOuterDim_, normBlockS_);

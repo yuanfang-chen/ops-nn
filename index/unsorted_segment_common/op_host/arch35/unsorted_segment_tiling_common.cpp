@@ -236,7 +236,7 @@ std::tuple<uint64_t, uint64_t> UnsortedSegmentBaseTiling::AutoTiling(
             allTiling.begin(), allTiling.end(), [](const std::vector<uint64_t>& a, const std::vector<uint64_t>& b) {
                 constexpr int NIndex = 1;
                 constexpr int DeltaIndex = 3;
-                return std::make_pair(a[DeltaIndex], a[NIndex]) < std::make_pair(b[DeltaIndex], b[NIndex]);
+                return std::make_pair(a[NIndex], a[DeltaIndex]) < std::make_pair(b[NIndex], b[DeltaIndex]);
             });
     } else {
         std::sort(
