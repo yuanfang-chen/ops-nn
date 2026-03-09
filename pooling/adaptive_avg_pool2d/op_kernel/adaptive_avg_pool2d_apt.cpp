@@ -15,7 +15,7 @@
 
 #include "arch35/adaptive_avg_pool2d_simt.h"
 #include "../adaptive_pool2d_common/arch35/adaptive_avg_pool2d_struct.h"
-// adaptive_pool2d_common/arch35/adaptive_avg_pool2d_struct.h
+
 using namespace AdaptiveAvgPool2dOp;
 template <uint64_t DIV_MODE = TPL_UINT32, uint64_t IS_SIMT = 0>
 __global__ __aicore__ void adaptive_avg_pool2d(
@@ -28,14 +28,14 @@ __global__ __aicore__ void adaptive_avg_pool2d(
     if constexpr (DIV_MODE == TPL_UINT32 && IS_SIMT == 1) {
         REGISTER_TILING_DEFAULT(AdaptivePool2DSimtTilingData);
         GET_TILING_DATA_WITH_STRUCT(AdaptivePool2DSimtTilingData, tilingData, tiling);
-        // AdaptiveAvgPool2dSimt<DTYPE_X, uint32_t> op(&pipe, &tilingData);
-        // op.Init(x, y);
-        // op.Process();
+        AdaptiveAvgPool2dSimt<DTYPE_X, uint32_t> op(&pipe, &tilingData);
+        op.Init(x, y);
+        op.Process();
     } else if constexpr (DIV_MODE == TPL_UINT64 && IS_SIMT == 1) {
         REGISTER_TILING_DEFAULT(AdaptivePool2DSimtTilingData);
         GET_TILING_DATA_WITH_STRUCT(AdaptivePool2DSimtTilingData, tilingData, tiling);
-        // AdaptiveAvgPool2dSimt<DTYPE_X, uint64_t> op(&pipe, &tilingData);
-        // op.Init(x, y);
-        // op.Process();
+        AdaptiveAvgPool2dSimt<DTYPE_X, uint64_t> op(&pipe, &tilingData);
+        op.Init(x, y);
+        op.Process();
     }
 }
