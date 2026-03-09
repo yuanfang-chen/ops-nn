@@ -9,12 +9,12 @@
  */
 
 /*!
- * \file avg_pool_v2_grad_simt_tiling.h
- * \brief simt imply foravg_pool_v2_grad
+ * \file avg_pool_grad_simt_tiling.h
+ * \brief simt imply foravg_pool_grad
  */
 
-#ifndef CANN_AVG_POOL_V2_GRAD_SIMT_TILING_H
-#define CANN_AVG_POOL_V2_GRAD_SIMT_TILING_H
+#ifndef CANN_AVG_POOL_GRAD_SIMT_TILING_H
+#define CANN_AVG_POOL_GRAD_SIMT_TILING_H
 
 #include "avg_pool_grad_tiling_base.h"
 #include "../../../avg_pool_v2_grad/op_host/arch35/avg_pool_v2_grad_simt_tiling.h"
@@ -31,7 +31,12 @@ public:
 protected:
     ge::graphStatus GetPlatformInfo() override;
     ge::graphStatus GetShapeAttrsInfo() override;
+
+public:
+    AvgPoolV2GradInputInfo inputData;
+    uint64_t coreNum;
+    uint64_t ubSize;
 };
 
 } // namespace optiling
-#endif // CANN_AVG_POOL_V2_GRAD_SIMT_TILING_H
+#endif // CANN_AVG_POOL_GRAD_SIMT_TILING_H
