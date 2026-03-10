@@ -181,7 +181,7 @@ aclnnStatus ConvTbcBackwardChecker::CheckTbcParams() {
       OP_CHECK(
           outputTensor_.gradWeight->GetDataType() == inputTensor_.weight->GetDataType(),
           OP_LOGE(
-              ACLNN_ERR_INNER_NULLPTR, "gradWeigh data type[%s] should be equal to weight data type[%s]",
+              ACLNN_ERR_INNER_NULLPTR, "gradWeight data type[%s] should be equal to weight data type[%s]",
               op::ToString(outputTensor_.gradWeight->GetDataType()).GetString(),
               op::ToString(inputTensor_.weight->GetDataType()).GetString()),
           return ACLNN_ERR_PARAM_INVALID);
