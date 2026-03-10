@@ -91,6 +91,7 @@ public:
     constexpr static int32_t C0_SIZE = AscendC::AuxGetC0Size<typename AType::T>();
     constexpr static int32_t BIAS_C0 = AscendC::AuxGetC0Size<typename BiasType::T>();
     constexpr static uint64_t halfL0Size_ = L0AUF_SIZE / BUFFER_NUM / sizeof(A_T);
+    constexpr static uint64_t HALF_L1_SIZE = AscendC::TOTAL_L1_SIZE / DOUBLE_BUFFER_COUNT / sizeof(A_T);
     // Set unitflag state: 3 = final accumulation, 2 = non-final accumulation
     constexpr static uint32_t FINAL_ACCUMULATION = 3;
     constexpr static uint32_t NON_FINAL_ACCUMULATION = 2;
@@ -459,7 +460,7 @@ public:
         fixpipeParams.params.dstNdStride = 1;                                 // dstNdStride
         AscendC::Fixpipe<C_T, float, AscendC::Impl::CFG_ROW_MAJOR_UB>(dstLocal, c1Local, fixpipeParams);
     }
-    
+
     // 重载GlobalTensor
     __aicore__ inline void DoubleCopyOut(
         const AscendC::GlobalTensor<C_T>& cGlobal, uint64_t l0cOffset, uint64_t baseM, uint64_t baseN)
@@ -689,7 +690,9 @@ public:
             // A搬运数据到L1，开启4buffer
             uint64_t l1BufId = abL1LoopCnt_ & (l1BufNum_ - 1);
             uint64_t offsetA = AType::isTrans ? kL1OffsetLength * m_ : kL1OffsetLength;
-            uint64_t offsetAl1 = biasL1Offset_ + aL1OneBuffer_ * l1BufId;
+            uint64_t offsetAl1 = (DispatchPolicy::fullLoadMode == 0 && l1BufNum_ == DOUBLE_BUFFER_COUNT) ?
+                                 (biasL1Offset_ + HALF_L1_SIZE * l1BufId) :
+                                 (biasL1Offset_ + aL1OneBuffer_ * l1BufId);
             AscendC::WaitFlag<AscendC::HardEvent::MTE1_MTE2>(l1BufId);
             uint64_t biasBufId = abL1LoopCnt_ & 0x1;
 
@@ -700,7 +703,10 @@ public:
                     CopyInC1(biasGlobal, biasL1Local, curNL1);
                 }
                 // B搬运数据到L1，开启4buffer
-                bl1Local = l1Local_[bL1Init_ + bL1OneBuffer_ * l1BufId];
+                uint64_t offsetBl1 = (l1BufNum_ == DOUBLE_BUFFER_COUNT) ?
+                                     (biasL1Offset_ + HALF_L1_SIZE * l1BufId + aL1OneBuffer_) :
+                                     (bL1Init_ + bL1OneBuffer_ * l1BufId);
+                bl1Local = l1Local_[offsetBl1];
                 uint64_t offsetB = BType::isTrans ? kL1OffsetLength : kL1OffsetLength * n_;
                 if constexpr (LayoutB == CubeFormat::NZ) {
                     if constexpr (BType::isTrans) {
@@ -897,7 +903,7 @@ private:
             return isBias_ && kIter0 == 0 && kIter1 == 0 && isFirstSplitK_;
         } else {
             return isBias_ && kIter0 == 0 && kIter1 == 0;
-        } 
+        }
     }
 
     __aicore__ inline void Mmad(
