@@ -142,14 +142,14 @@ bool IsTransLastTwoDims(const aclTensor* tensor)
 {
     // 相对于公共仓接口区别于，输入shape仅支持2维，在tensor输入shape为（1, 1）时返回true
     if (tensor->GetViewShape().GetDimNum() != 2) {
-        return ACLNN_ERR_PARAM_INVALID;
+        return false;
     }
     int64_t dim1 = tensor->GetViewShape().GetDimNum() - 1;
     int64_t dim2 = tensor->GetViewShape().GetDimNum() - 2;
     if (tensor->GetViewStrides()[dim2] == 1 && tensor->GetViewStrides()[dim1] == tensor->GetViewShape().GetDim(dim2)) {
         return true;
     }
-    return ACLNN_ERR_PARAM_INVALID;
+    return false;
 }
 
 static bool SetShapeStrideForNZ(const aclTensor* weight, aclTensor* weightTemp, bool transposeX2)
