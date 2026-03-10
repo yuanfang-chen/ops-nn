@@ -12,8 +12,19 @@
  * \file adaptive_avg_pool3d_tiling_big_kernel.cpp
  * \brief
  */
-
+#include <cctype>
+#include <algorithm>
+#include "log/log.h"
+#include "util/math_util.h"
+#include "error_util.h"
+#include "op_host/tiling_base.h"
+#include "op_host/tiling_templates_registry.h"
 #include "adaptive_avg_pool3d_big_kernel_tiling.h"
+#include "op_common/op_host/util/platform_util.h"
+#include "platform/platform_ascendc.h"
+#include "register/op_def_registry.h"
+#include "platform/platform_info.h"
+#include "register/op_impl_registry.h"
 
 namespace optiling {
 
@@ -40,7 +51,11 @@ ge::graphStatus AdaptiveAvgPool3dBigKernelTiling::CheckOutputDtypeInfo()
 
 bool AdaptiveAvgPool3dBigKernelTiling::IsCapable()
 {
-    // 按照搬运对齐的大小全载UB 和 kernelW<=16, 判断是否走当前模板
+    OP_TILING_CHECK(
+        GetAndCheckDataFormat() != ge::GRAPH_SUCCESS,
+        VECTOR_INNER_ERR_REPORT_TILIING(context_, "GetDataFormatAttrInfo fail."),
+        return ge::GRAPH_FAILED);
+    // 按照搬运对齐的大小全载UB, 判断是否走当前模板
     OP_LOGD(context_->GetNodeName(), "AdaptiveAvgPool3dBigKernelTiling IsCapable check.");
     uint64_t kernelDMax = CalKernelSizeOneDimMax(input_.dIn, input_.dOut);
     uint64_t kernelHMax = CalKernelSizeOneDimMax(input_.hIn, input_.hOut);
@@ -94,7 +109,7 @@ void AdaptiveAvgPool3dBigKernelTiling::PrintTilingData() const
     info << ", batchCount: " << avgBigKernelInfo.batchCount;
     info << std::endl;
 
-    OP_LOGI("AdaptiveMaxPool3dBigKernel", "%s", info.str().c_str());
+    OP_LOGI("AdaptiveAvgPool3dBigKernel", "%s", info.str().c_str());
 }
 void AdaptiveAvgPool3dBigKernelTiling::SetTilingData()
 {
@@ -118,7 +133,7 @@ ge::graphStatus AdaptiveAvgPool3dBigKernelTiling::DoOpTiling()
 {
     OP_LOGD(context_->GetNodeName(), "AdaptiveAvgPool3dBigKernelTiling DoOpTiling start.");
     OP_CHECK_IF(CheckOutputDtypeInfo() != ge::GRAPH_SUCCESS,
-        OP_LOGE(context_->GetNodeName(), "AdaptiveMaxPool3d indices dtype unexpected"), return ge::GRAPH_FAILED);
+        OP_LOGE(context_->GetNodeName(), "AdaptiveAvgPool3d indices dtype unexpected"), return ge::GRAPH_FAILED);
     DoBlockTiling();
     SetTilingData();
     PrintTilingData();
