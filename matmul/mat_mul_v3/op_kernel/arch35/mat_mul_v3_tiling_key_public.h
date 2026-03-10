@@ -70,7 +70,7 @@ enum class MatMulV3Model : std::uint8_t
     BASIC = MAT_MUL_BASIC,
     STREAM_K = MAT_MUL_STREAM_K,
     K_EQUAL_ZERO = MAT_MUL_K_EQUAL_ZERO,
-    MN_EQUAL_ONE = MAT_MUL_MN_EQUAL_ONE
+    MAT_MUL_TO_MUL = MAT_MUL_MN_EQUAL_ONE
 };
 
 enum class MatMulV3FullLoad : std::uint8_t
