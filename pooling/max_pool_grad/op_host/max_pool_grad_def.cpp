@@ -60,5 +60,5 @@ public:
     }
 };
 
-OP_ADD(MaxPoolGrad);
+// OP_ADD(MaxPoolGrad);
 } // namespace ops
