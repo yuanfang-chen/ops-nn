@@ -1335,7 +1335,7 @@ norm-c@ops-nn:
     unrelease:
       test_code: null
       non_delivery: null
-      open_source: null  
+      open_source: null
 
 HPTG5@ops-nn:
   src:
