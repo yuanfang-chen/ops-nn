@@ -99,5 +99,5 @@ void MaxPoolGradTiling::DumpTilingInfo()
     OP_LOGI(context_, "%s", str.c_str());
 }
 
-REGISTER_OPS_TILING_TEMPLATE(MaxPoolGrad, MaxPoolGradTiling, 0);
+// REGISTER_OPS_TILING_TEMPLATE(MaxPoolGrad, MaxPoolGradTiling, 0);
 } // namespace optiling
