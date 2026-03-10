@@ -353,7 +353,7 @@ __aicore__ inline void StoreTensorForDtypeTOut(
         __local_mem__ T_X* x2InUb = (__local_mem__ T_X*)xLocal2.GetPhyAddr();
         __local_mem__ T_X* xOutInUb = (__local_mem__ T_X*)xLocal.GetPhyAddr();
         __local_mem__ float* xOutTmp = (__local_mem__ float*)xOutTmpLocal.GetPhyAddr();
-        uint16_t colLoopCount = (baseNDtypeAlign + V_LENGTH - 1) / V_LENGTH;
+        uint16_t colLoopCount = (baseNDtypeAlign + V_LENGTH - 1) / V_LENGTH;  //TODO
 
         __VEC_SCOPE__
         {
