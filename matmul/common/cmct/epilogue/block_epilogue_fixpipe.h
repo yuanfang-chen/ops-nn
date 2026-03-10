@@ -101,6 +101,7 @@ public:
         if constexpr (DispatchPolicy::enableRelu && !AscendC::IsSameType<DataTypeOut, bfloat16_t>::value) {
             AscendC::Relu(ubLocalTmp_, ubLocalTmp_, blockShapeM * blockShapeN);
         }
+        AscendC::PipeBarrier<PIPE_ALL>();
         DataCopyPad<DataTypeOut>(outputGlobal_[offset], ubLocalTmp_, copyParams);
     }
 
