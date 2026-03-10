@@ -1222,8 +1222,6 @@ norm-c@ops-nn:
         - ops/ops-nn/norm/layer_norm_v4/op_kernel/layer_norm_v4.cpp
         - ops/ops-nn/norm/layer_norm_v4/op_kernel/layer_norm_v4_align.h
         - ops/ops-nn/norm/layer_norm_v4/op_kernel/layer_norm_v4_align_limit.h
-        - ops/ops-nn/norm/layer_norm_v4/op_kernel/layer_norm_v4_apt.cpp
-        - ops/ops-nn/norm/layer_norm_v4/op_kernel/layer_norm_v4_apt.h
         - ops/ops-nn/norm/layer_norm_v4/op_kernel/layer_norm_v4_common.h
         - ops/ops-nn/norm/layer_norm_v4/op_kernel/layer_norm_v4_one.h
         - ops/ops-nn/norm/layer_norm_v4/op_kernel/layer_norm_v4_single_read.h
