@@ -118,7 +118,7 @@ static aclnnStatus CheckSocValid()
     return ACLNN_SUCCESS;
 }
 
-static aclnnStatus IsNzFormat(const aclTensor* weight)
+static bool IsNzFormat(const aclTensor* weight)
 {
     return weight->GetStorageFormat() == Format::FORMAT_FRACTAL_NZ ||
            weight->GetStorageFormat() == Format::FORMAT_FRACTAL_NZ_C0_2;
