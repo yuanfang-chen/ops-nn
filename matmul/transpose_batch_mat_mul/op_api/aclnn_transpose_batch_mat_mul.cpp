@@ -72,7 +72,7 @@ inline static bool CheckDtypeValid(const aclTensor* x1, const aclTensor* x2,
     if (x2->GetStorageFormat() == Format::FORMAT_FRACTAL_NZ) {
         auto socVersion = GetCurrentPlatformInfo().GetSocVersion();
         auto npuArch = GetCurrentPlatformInfo().GetCurNpuArch();
-        if (npuArch != NpuArch::DAV_2201) {
+        if ((npuArch != NpuArch::DAV_2201) && (npuArch != NpuArch::DAV_3510)) {
             OP_LOGE(
                 ACLNN_ERR_PARAM_INVALID,
                 "transposebatchmatmulweightnz is unsupported by the current SOC version [%s].",
@@ -172,6 +172,10 @@ static bool CheckShapeValid(const aclTensor* x1, const aclTensor* x2, const aclT
     auto x1_need_transpose = ((*perm_x1)[0] == 1 && (*perm_x1)[1] == 0 && (*perm_x1)[2] == 2);
     auto x2_need_transpose = ((*perm_x2)[0] == 0 && (*perm_x2)[1] == 1 && (*perm_x2)[2] == 2);
     if (GetCurrentPlatformInfo().GetCurNpuArch() == NpuArch::DAV_3510) {
+        if ((x2Shape[1] == 1 || x2Shape[2] == 1) && x2->GetStorageFormat() == Format::FORMAT_FRACTAL_NZ) {
+            OP_LOGE(ACLNN_ERR_PARAM_INVALID, "The k-axis or n-axis can not be 1 when the format is nz.");
+            return false;
+        }
         if (!CheckDavidLimit(scale, perm_x1, perm_x2)) {
             OP_LOGE(ACLNN_ERR_PARAM_INVALID, "npu arch 3510 Limit.");
             return false;
