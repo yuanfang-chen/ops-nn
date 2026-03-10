@@ -204,7 +204,6 @@ __aicore__ inline void DynamicMxQuantNotTailAxis<T, U, ISTAIL>::SplitPreAxisComp
         auto mxScaleAddr = (__ubuf__ uint8_t*)mxScale.GetPhyAddr() + i * this->postAxisSize_;
         auto yAddr = (__ubuf__ uint8_t*)y.GetPhyAddr() + offset / DIGIT_TWO;
         offset += blockCount * this->postAxisSize_;
-        if (this->roundMode_ == MODE_RINT) {
             Compute<RoundMode::CAST_TRUNC, RoundMode::CAST_RINT>(
                 this->postAxisSize_, blockCount, xAddr, mxScaleAddr, yAddr);
         } else if (this->roundMode_ == MODE_ROUND) {
