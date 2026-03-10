@@ -258,13 +258,13 @@ static aclnnStatus DoAdaptiveAvgPool2D(
         auto inputContiguousReshape = l0op::Reshape(inputContiguous, reshapeShape, executor);
         CHECK_RET(inputContiguousReshape != nullptr, ACLNN_ERR_INNER_NULLPTR);
         // get resShape
+        auto resShapeVector = op::ToShapeVector(out->GetViewShape());
         aclIntArray* resShapeArray = executor->AllocIntArray(resShapeVector.data(), resShapeVector.size());
         CHECK_RET(resShapeArray != nullptr, ACLNN_ERR_INNER_NULLPTR);
         if(Ops::NN::AclnnUtil::IsRegbase()){
             auto poolResult = l0op::AdaptiveAvgPool3d(inputReshapeTran, newOutputSize, executor);
             CHECK_RET(poolResult != nullptr, ACLNN_ERR_INNER_NULLPTR);
             // 3d -> 2d
-            auto resShapeVector = op::ToShapeVector(out->GetViewShape());
             auto poolResultReshape = l0op::Reshape(poolResult, resShapeArray, executor);
             CHECK_RET(poolResultReshape != nullptr, ACLNN_ERR_INNER_NULLPTR);
             auto viewCopyResult = l0op::ViewCopy(poolResultReshape, out, executor);
@@ -286,7 +286,6 @@ static aclnnStatus DoAdaptiveAvgPool2D(
             auto resTran = l0op::Transpose(poolResult, permRes, executor);
             CHECK_RET(resTran != nullptr, ACLNN_ERR_INNER_NULLPTR);
             // 3d -> 2d
-            auto resShapeVector = op::ToShapeVector(out->GetViewShape());
             auto resTranReshape = l0op::Reshape(resTran, resShapeArray, executor);
             CHECK_RET(resTranReshape != nullptr, ACLNN_ERR_INNER_NULLPTR);
             auto viewCopyResult = l0op::ViewCopy(resTranReshape, out, executor);
