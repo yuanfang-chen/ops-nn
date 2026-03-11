@@ -24,6 +24,7 @@ static constexpr int64_t DOUBLE_BUFFER = 2;
 static constexpr uint64_t FORMAT_NCHW = 0;
 static constexpr int64_t ASCENDC_TOOLS_WORKSPACE = 16 * 1024 * 1024;
 static constexpr int64_t VL_FACTOR = 4;
+static constexpr int64_t DOUBLE = 2;
 
 void AvgPoolV2GradCommonNCHWTiling::InitializationVars()
 {
@@ -416,17 +417,20 @@ void AvgPoolV2GradCommonNCHWTiling::SetTilingData()
 ge::graphStatus AvgPoolV2GradCommonNCHWTiling::DoOpTiling()
 {
     DoUBTiling();
-    int64_t hBatchCnt = std::min(splitData.hInputInner, inputData.gradShape[H_DIM]) / baseData.hProBatchSize;
     int64_t wBatchCnt = std::min(splitData.wInputInner, inputData.gradShape[W_DIM]) / baseData.wProBatchSize;
-    hBatchCnt = hBatchCnt > 1 ? hBatchCnt : 1;
     wBatchCnt = wBatchCnt > 1 ? wBatchCnt : 1;
-    int64_t allGatherCnt = hBatchCnt * wBatchCnt * splitData.highAxisInner;
+    int64_t vlLen = baseData.vRegSize / sizeof(float);
     OP_CHECK_IF(
-        allGatherCnt <= baseData.vRegSize / VL_FACTOR / sizeof(float),
+        wBatchCnt <= vlLen / DOUBLE,
+        OP_LOGI(context_->GetNodeName(), "nchw template is not capable, wBatchCnt: %ld.", wBatchCnt),
+        return ge::GRAPH_PARAM_INVALID);
+    int64_t repeatTime = wBatchCnt / vlLen;
+    int64_t remainCnt = wBatchCnt % vlLen;
+    OP_CHECK_IF(
+        (repeatTime == 1 && remainCnt <= vlLen / VL_FACTOR),
         OP_LOGI(
-            context_->GetNodeName(),
-            "nchw template is not capable, allGatherCnt: %ld, hBatchCnt is %ld, wBatchCnt: %ld, highAxisInner:%ld.",
-            allGatherCnt, hBatchCnt, wBatchCnt, splitData.highAxisInner),
+            context_->GetNodeName(), "nchw template is not capable, repeatTime: %ld, remainCnt: %ld.", repeatTime,
+            remainCnt),
         return ge::GRAPH_PARAM_INVALID);
 
     DoBlockTiling();
