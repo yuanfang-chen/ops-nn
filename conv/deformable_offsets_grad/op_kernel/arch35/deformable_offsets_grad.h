@@ -160,7 +160,7 @@ __aicore__ __attribute__((always_inline)) inline void BilinearInterpolate(
 }
 
 template <typename T, typename T1>
-__aicore__ __attribute__((always_inline)) inline void DoCompuatePerGroup(
+__aicore__ __attribute__((always_inline)) inline void DoComputePerGroup(
     __gm__ T* gradGmAddr, __gm__ T* inputXGmAddr, __gm__ T* offsetsGmAddr, __gm__ T* yGradXGmAddr,
     __gm__ T* yGradOffsetsGmAddr, T1 gradIdx, T1 inputXIdx, T1 offsetsIdx, T1 yGradXIdx,
     T1 yGradOffsetsIdx, T1 channelPerGroup, T1 iHo, T1 iWo, T1 iKh, T1 iKw,
@@ -239,7 +239,7 @@ __simt_vf__ LAUNCH_BOUND(MAX_THREAD_NUM) __aicore__ void ComputeDeformableOffset
         T1 yGradXIdx = iBatch * inChannel_ * inH_ * inW_ + iDg * channelPerGroup;
         T1 yGradOffsetsIdx = iBatch * outH_ * outW_ * offsetsChannel_ + iDg * kSizeH_ * kSizeW_;
 
-        DoCompuatePerGroup<T, T1>(
+        DoComputePerGroup<T, T1>(
             (__gm__ T*)gradGmAddr, (__gm__ T*)inputXGmAddr, (__gm__ T*)offsetsGmAddr, (__gm__ T*)yGradXGmAddr,
             (__gm__ T*)yGradOffsetsGmAddr, gradIdx, inputXIdx, offsetsIdx, yGradXIdx, yGradOffsetsIdx, channelPerGroup,
             iHo, iWo, iKh, iKw, outW_, inW_, inChannel_, strideH_, strideW_, dilationH_, dilationW_, padsH_, padsW_,
