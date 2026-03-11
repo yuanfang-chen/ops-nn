@@ -249,7 +249,6 @@ void AdaptiveAvgPool3dGradTilingBigKernel::SearchBestTiling()
         return;
     }
     SplitAlignDHW();
-    // SplitUnalignDHW();
     return;
 }
 
@@ -292,29 +291,29 @@ void AdaptiveAvgPool3dGradTilingBigKernel::DoBlockTiling()
 
 void AdaptiveAvgPool3dGradTilingBigKernel::SetTilingData()
 {
-    tilingData->dInput=gradInputD;
-    tilingData->hInput=gradInputH;
-    tilingData->wInput=gradInputW;
-    tilingData->dOutput=gradOutputD;
-    tilingData->hOutput=gradOutputH;
-    tilingData->wOutput=gradOutputW;
-    tilingData->highAxisInner=splitData.highAxisInner;
-    tilingData->highAxisTail=splitData.highAxisTail;
-    tilingData->highAxisOuter=splitData.highAxisOuter;
-    tilingData->dOutputInner=splitData.dOutputInner;
-    tilingData->dOutputTail=splitData.dOutputTail;
-    tilingData->dOutputOuter=splitData.dOutputOuter;
-    tilingData->hOutputInner=splitData.hOutputInner;
-    tilingData->hOutputTail=splitData.hOutputTail;
-    tilingData->hOutputOuter=splitData.hOutputOuter;
-    tilingData->wOutputInner=splitData.wOutputInner;
-    tilingData->wOutputTail=splitData.wOutputTail;
-    tilingData->wOutputOuter=splitData.wOutputOuter;
-    tilingData->normalCoreProcessNum=splitData.normalCoreProcessNum;
-    tilingData->tailCoreProcessNum=splitData.tailCoreProcessNum;
-    tilingData->usedCoreNum=splitData.usedCoreNum;
-    tilingData->outputBufferSize=splitData.outputBufferSize;
-    tilingData->gradInputBufferSize=splitData.gradInputBufferSize;
+    tilingData->dInput = gradInputD;
+    tilingData->hInput = gradInputH;
+    tilingData->wInput = gradInputW;
+    tilingData->dOutput = gradOutputD;
+    tilingData->hOutput = gradOutputH;
+    tilingData->wOutput = gradOutputW;
+    tilingData->highAxisInner = splitData.highAxisInner;
+    tilingData->highAxisTail = splitData.highAxisTail;
+    tilingData->highAxisOuter = splitData.highAxisOuter;
+    tilingData->dOutputInner = splitData.dOutputInner;
+    tilingData->dOutputTail = splitData.dOutputTail;
+    tilingData->dOutputOuter = splitData.dOutputOuter;
+    tilingData->hOutputInner = splitData.hOutputInner;
+    tilingData->hOutputTail = splitData.hOutputTail;
+    tilingData->hOutputOuter = splitData.hOutputOuter;
+    tilingData->wOutputInner = splitData.wOutputInner;
+    tilingData->wOutputTail = splitData.wOutputTail;
+    tilingData->wOutputOuter = splitData.wOutputOuter;
+    tilingData->normalCoreProcessNum = splitData.normalCoreProcessNum;
+    tilingData->tailCoreProcessNum = splitData.tailCoreProcessNum;
+    tilingData->usedCoreNum = splitData.usedCoreNum;
+    tilingData->outputBufferSize = splitData.outputBufferSize;
+    tilingData->gradInputBufferSize = splitData.gradInputBufferSize;
 }
 
 ge::graphStatus AdaptiveAvgPool3dGradTilingBigKernel::DoOpTiling()
@@ -322,8 +321,6 @@ ge::graphStatus AdaptiveAvgPool3dGradTilingBigKernel::DoOpTiling()
     DoUBTiling();
     DoBlockTiling();
     SetTilingData();
-    // PrintBaseData();
-    // PrintSplitData();
     return ge::GRAPH_SUCCESS;
 }
 

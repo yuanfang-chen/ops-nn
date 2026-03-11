@@ -381,7 +381,6 @@ __aicore__ inline void AdaptiveAvgPool3dGradNCDHWBigKernel<T, INDEX>::CopyIn()
     loopInfo.loopSize[2] = dGradInputActual_;
     loopInfo.loopSize[3] = highAxisActual_;
 
-    
     loopInfo.loopSrcStride[0] = 1;
     loopInfo.loopSrcStride[1] = wGradInput_;
     loopInfo.loopSrcStride[2] = wGradInput_ * hGradInput_;
