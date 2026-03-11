@@ -1231,8 +1231,8 @@ norm-c@ops-nn:
       kernel_style: null
     unrelease:
       test_code:
- 	      - ops/ops-nn/norm/*/examples/
- 	      - ops/ops-nn/norm/*/tests/
+        - ops/ops-nn/norm/*/examples/
+        - ops/ops-nn/norm/*/tests/
         - ops/ops-nn/conv/deformable_conv2d/examples/
         - ops/ops-nn/conv/deformable_conv2d/tests/
       non_delivery: null
