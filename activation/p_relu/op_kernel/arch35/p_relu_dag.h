@@ -9,22 +9,23 @@
  */
 
 /* !
- * \file prelu_dag.h
- * \brief
+ * \file p_relu_dag.h
+ * \brief prelu kernel dag
  */
 
-#ifndef CANN_CUSTOM_OPS_PRELU_DAG_H
-#define CANN_CUSTOM_OPS_PRELU_DAG_H
+#ifndef OP_NN_ACTIVATION_P_RELU_OP_KERNEL_PRELU_DAG_H
+#define OP_NN_ACTIVATION_P_RELU_OP_KERNEL_PRELU_DAG_H
 
 #include "atvoss/util/dag.h"
 #include "atvoss/util/vec.h"
 #include "atvoss/util/placeholder.h"
 
-using namespace AscendC;
 namespace PreluOp {
+using namespace Ops::Base;
+
 constexpr int CAST_MODE_NONE = 0;
 constexpr int CAST_MODE_RINT = 1;
-namespace PreluDag1 {
+
 template <class T>
 struct PreluCustom : public Vec::ElemwiseBinaryOP<T, T, T> {
     __aicore__ inline PreluCustom(LocalTensor<T>& dst, LocalTensor<T>& src0, LocalTensor<T>& src1, uint32_t count)
@@ -65,13 +66,12 @@ struct PreluCustom : public Vec::ElemwiseBinaryOP<T, T, T> {
 #endif
     }
 };
-} // namespace PreluDag1
 
 template <typename U>
 struct PreluDAG {
     using OpCopyIn0 = Bind<Vec::CopyInBrc<U>, Placeholder::In0<U>>;
     using OpCopyIn1 = Bind<Vec::CopyInBrc<U>, Placeholder::In1<U>>;
-    using OpPreluResult = Bind<PreluDag1::PreluCustom<U>, OpCopyIn0, OpCopyIn1>;
+    using OpPreluResult = Bind<PreluCustom<U>, OpCopyIn0, OpCopyIn1>;
     using OpCopyOut = Bind<Vec::CopyOut<U>, Placeholder::Out0<U>, OpPreluResult>;
 
     using Outputs = Elems<OpCopyOut>;
@@ -80,4 +80,4 @@ struct PreluDAG {
 };
 } // namespace PreluOp
 
-#endif // CANN_CUSTOM_OPS_PRELU_DAG_H
+#endif // OP_NN_ACTIVATION_P_RELU_OP_KERNEL_PRELU_DAG_H
