@@ -98,7 +98,7 @@ aclnnStatus aclnnEmbedding(
         <td>indices</td> 
         <td>输入</td>
         <td>指向嵌入矩阵的索引。</td>
-        <td>取值范围在0 ~ weight.shape[0]内（包含0，不包含weight.shape[0]）。-</td>
+        <td>取值范围在0 ~ weight.shape[0]内（包含0，不包含weight.shape[0]）。</td>
         <td>INT64、INT32</td>
         <td>ND</td>
         <td>-</td>
@@ -108,7 +108,7 @@ aclnnStatus aclnnEmbedding(
         <td>out</td>
         <td>输出</td>
         <td>嵌入矩阵检索后的结果。</td>
-        <td>dtype需要与weight相同。-</td>
+        <td>dtype需要与weight相同。</td>
         <td>BFLOAT16、FLOAT、FLOAT16、INT64、INT32、INT16、INT8、UINT8、BOOL、DOUBLE、COMPLEX64、COMPLEX128</td>
         <td>ND</td>
         <td>-</td>
