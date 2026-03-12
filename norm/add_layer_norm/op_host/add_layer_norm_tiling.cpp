@@ -396,9 +396,9 @@ static inline bool CheckEqualsAll(std::initializer_list<T> eleList)
 static inline bool HasNoZero(const gert::StorageShape* shapePtr, size_t shapeDim)
 {
     for (uint32_t i = 0; i < shapeDim; i++) {
-        OP_CHECK_IF(
-            shapePtr->GetStorageShape().GetDim(i) == 0, OP_LOGE("HasNoZero", "Invaild shape which have zero dim."),
-            return false);
+        if(shapePtr->GetStorageShape().GetDim(i) == 0) {
+            return false;
+        }
     }
     return true;
 }

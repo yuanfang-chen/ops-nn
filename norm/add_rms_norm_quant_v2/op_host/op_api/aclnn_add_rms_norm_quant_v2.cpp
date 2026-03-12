@@ -658,7 +658,7 @@ aclnnStatus aclnnAddRmsNormQuantV2GetWorkspaceSize(
 
     AddRmsNormQuantV2ACLNN::AddRmsNormQuantV2InputTensor inputTensor = {x1Cont, x2Cont, gammaCont, biasCont, s1Cont, s2Cont, z1Cont, z2Cont};
     AddRmsNormQuantV2ACLNN::ParamStruct paramStruct = {axis, epsilon, divMode};
-
+    auto ret = aclInit(nullptr);
     if (AddRmsNormQuantV2ACLNN::CheckSupportV2(inputTensor, outputTensor, paramStruct)) {
         OP_LOGD("Enter ComputeAddRmsNormQuantV2 ...");
         ret = AddRmsNormQuantV2ACLNN::ComputeAddRmsNormQuantV2(inputTensor, outputTensor, paramStruct, uniqueExecutorForV2.get());
