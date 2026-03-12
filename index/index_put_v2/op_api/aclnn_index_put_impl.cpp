@@ -1099,10 +1099,10 @@ aclnnStatus aclnnIndexPutImplGetWorkspaceSize(aclTensor *selfRef,
     return ACLNN_SUCCESS;
   }
 
-  if (values->GetViewSize().GetShapeSize() == 0 || selfRef->GetViewSize().GetShapeSize() == 0) {
+  if (values->GetViewShape().GetShapeSize() == 0 || selfRef->GetViewShape().GetShapeSize() == 0) {
     *workspaceSize = 0;
     uniqueExecutor.ReleaseTo(executor);
-    OP_LOGD("values ShapeSize:%ld, selfRef ShapeSize:%ld", values->GetViewSize().GetShapeSize(), selfRef->GetViewSize().GetShapeSize());
+    OP_LOGD("values ShapeSize:%ld, selfRef ShapeSize:%ld", values->GetViewShape().GetShapeSize(), selfRef->GetViewShape().GetShapeSize());
     return ACLNN_SUCCESS;
   }
 
