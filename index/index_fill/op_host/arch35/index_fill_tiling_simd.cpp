@@ -93,9 +93,11 @@ void IndexFillSimdTiling::CalcUBBlock()
         OP_LOGI(context_->GetNodeName(), "-----CalcUBBlock enter load part");
         blockFactorUbBufferMask_ = std::min(MAX_MASK_SIZE, blockFactorAlignMask);
         blockFactorUbFactorQ_ = Ops::Base::FloorAlign((ubSize_ - blockFactorUbBufferMask_) / nBuffer / inputData.dtypeSize, oneBlockNum);
+        OP_LOGI(context_->GetNodeName(), "-----CalcUBBlock enter load part 03, blockFactorUbFactorQ_:%llu, blockFactorQ_:%llu", blockFactorUbFactorQ_, blockFactorQ_);
         if (blockFactorUbFactorQ_ * TWO > blockFactorQ_) {
             blockFactorUbFactorQ_ = Ops::Base::CeilAlign(Ops::Base::CeilAlign(blockFactorQ_, TWO), oneBlockNum);
         }
+        OP_LOGI(context_->GetNodeName(), "-----CalcUBBlock enter load part 04, blockFactorUbFactorQ_:%llu, blockFactorQ_:%llu", blockFactorUbFactorQ_, blockFactorQ_);
     }
 
     OP_LOGI(context_->GetNodeName(), "-----CalcUBBlock enter 03---");
