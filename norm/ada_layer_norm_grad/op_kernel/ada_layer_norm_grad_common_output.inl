@@ -80,7 +80,7 @@ __aicore__ inline void AdaLayerNormGradCommon<T, U, isDeterministic>::CopyOutPha
     const AdaLayerNormGradTilingDataCommon* tilingData){
         int64_t BatchRowsNum =
             ((GetBlockIdx() != tilingData->blockNum - 1) ? tilingData->blockFormer : tilingData->blockTail) / tilingData->seq;
-        int64_t rowOfBuffer = ((tilingData->ubFormer + tilingData->seq - 1) / tilingData->seq + 1);
+        int64_t rowOfBuffer = ((tilingData->ubFormer + tilingData->seq - 1) / tilingData->seq + (ilingData->seq == 1 ? 0 : 1));
         int64_t loopOfCp = BatchRowsNum / rowOfBuffer;
         int64_t remainderRow = BatchRowsNum - loopOfCp * rowOfBuffer;
         for(int i = 0; i < loopOfCp; ++i){
