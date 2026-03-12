@@ -658,19 +658,17 @@ aclnnStatus aclnnAddRmsNormQuantV2GetWorkspaceSize(
 
     AddRmsNormQuantV2ACLNN::AddRmsNormQuantV2InputTensor inputTensor = {x1Cont, x2Cont, gammaCont, biasCont, s1Cont, s2Cont, z1Cont, z2Cont};
     AddRmsNormQuantV2ACLNN::ParamStruct paramStruct = {axis, epsilon, divMode};
-    auto ret = aclInit(nullptr);
     if (AddRmsNormQuantV2ACLNN::CheckSupportV2(inputTensor, outputTensor, paramStruct)) {
         OP_LOGD("Enter ComputeAddRmsNormQuantV2 ...");
-        ret = AddRmsNormQuantV2ACLNN::ComputeAddRmsNormQuantV2(inputTensor, outputTensor, paramStruct, uniqueExecutorForV2.get());
+        auto ret = AddRmsNormQuantV2ACLNN::ComputeAddRmsNormQuantV2(inputTensor, outputTensor, paramStruct, uniqueExecutorForV2.get());
         CHECK_RET(ret == ACLNN_SUCCESS, ret);
     } else if (outputTensor.xOut != nullptr) {
         OP_LOGD("Enter ComputeAddRmsNormQuantV1 ...");
-        ret = AddRmsNormQuantV2ACLNN::ComputeAddRmsNormQuantV1(inputTensor, outputTensor, paramStruct, uniqueExecutorForV2.get());
+        auto ret = AddRmsNormQuantV2ACLNN::ComputeAddRmsNormQuantV1(inputTensor, outputTensor, paramStruct, uniqueExecutorForV2.get());
         CHECK_RET(ret == ACLNN_SUCCESS, ret);
     } else {
         CHECK_RET(outputTensor.xOut != nullptr, ACLNN_ERR_PARAM_NULLPTR);
     }
-    CHECK_RET(ret == ACLNN_SUCCESS, ret);
 
     // 获取计算过程中需要使用的workspace大小
     *workspaceSize = uniqueExecutorForV2->GetWorkspaceSize();
