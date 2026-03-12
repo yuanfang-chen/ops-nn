@@ -36,6 +36,7 @@ constexpr int64_t THRESHOLD= 2;
 constexpr int64_t WORKSPACE_SIZE = 16 * 1024 * 1024;
 constexpr int64_t ALIGN_NUM = 32;
 constexpr int64_t MAX_INT32 = 2147483647;
+constexpr int64_t ADAPTIVE_BIG_KERNEL_SIZE = 256;
 
 struct AdaptiveAvgPool3dGradNCDHWBaseInfo {
     int64_t vRegSize{0};
