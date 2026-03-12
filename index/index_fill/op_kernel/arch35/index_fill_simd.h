@@ -284,11 +284,6 @@ __aicore__ inline void IndexFillSimdImpl<T, INDEX_TYPE, COM_T>::Process()
     AscendC::Simt::VF_CALL<IndexFillSimdImpl<T, INDEX_TYPE, COM_T>::IndexFillSimtMaskFill>(
         AscendC::Simt::Dim3(THREAD_NUM), blockIdx_, blockNum_, (__gm__ INDEX_TYPE*)(indicesGm_.GetPhyAddr()), (__gm__ int8_t*)(maskGm_.GetPhyAddr()), indicesNum, n);
     SyncAll();
-    // 打印maskGm信息
-    for (uint64_t i = 0; i < n; i++) {
-        int8_t mask = maskGm_.GetValue(i);
-        AscendC::printf("mask[%llu]:%d \n", i, mask);
-    }
 
     ProcessCopy();
 }
