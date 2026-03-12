@@ -255,6 +255,7 @@ private:
     uint32_t quantGroupSize;
     uint32_t cubeCount_ = 0;
     uint32_t vecCount_ = 0;
+    uint32_t usedCoreNum_ = 0;
     TPipe *pipe_;
     const QuantBatchMatmulV4MsdTilingData *tilingData_;
     const TCubeTiling* matmulTiling_;
@@ -283,6 +284,7 @@ __aicore__ inline void QuantBatchMatmulV4Msd<xType, wType, scaleType, yType, qua
     matmulTiling_ = &(tilingData->matmulTiling);
     baseM_ = matmulTiling_->baseM;
     baseN_ = matmulTiling_->baseN;
+    usedCoreNum_ = matmulTiling_->usedCoreNum;
     if constexpr (quantType == QuantType::K_G) {
         groupSize_ = tilingData_->groupSize;
         groupNum_ = tilingData_->kSize / groupSize_;  // 约束为整除关系
@@ -314,7 +316,7 @@ __aicore__ inline void QuantBatchMatmulV4Msd<xType, wType, scaleType, yType, qua
     pipe_->InitBuffer(x1ScaleInQueue_, 1, ops::CeilDiv(tilingData_->vBaseM * sizeof(scaleType), static_cast<unsigned long>(32)) * 32);
     pipe_->InitBuffer(vecInQueue_, 1, tilingData_->ubCalSize * 2 * sizeof(half));
     pipe_->InitBuffer(vecOutQueue_, 1, tilingData_->ubCalSize * sizeof(yType));
-    pipe_->InitBuffer(tmpBuff_, tilingData_->ubRestBytes);
+    pipe_->InitBuffer(tmpBuff_, tilingData_->ubCalSize * 9);
     uint32_t ubCalSizeFloat = tilingData_->ubCalSize * sizeof(float);
     // ub分配，依次划分中间结果，划分方式参考设计文档
     buffer1_ = tmpBuff_.GetWithOffset<float>(tilingData_->ubCalSize * 2, 0);
@@ -330,6 +332,7 @@ __aicore__ inline void QuantBatchMatmulV4Msd<xType, wType, scaleType, yType, qua
 template <typename xType, typename wType, typename scaleType, typename yType, QuantType quantType, bool bTrans, bool weightNz >
 __aicore__ inline void QuantBatchMatmulV4Msd<xType, wType, scaleType, yType, quantType, bTrans, weightNz >::Process()
 {
+    if (coreIdx_ >= usedCoreNum_) { return; }
     mmObj_.SetOrgShape(mSize_ * 2 , nSize_, kSize_);
     blockDimN_ = ops::CeilDiv(nSize_, baseN_);
     blockDimM_ = ops::CeilDiv(mSize_ * 2, baseM_);
@@ -339,13 +342,13 @@ __aicore__ inline void QuantBatchMatmulV4Msd<xType, wType, scaleType, yType, qua
     while (curBlock < curCount) {
         uint32_t mIdx = curBlock / blockDimN_;
         uint32_t nIdx = curBlock % blockDimN_;
-        workSpaceOffset_ = mmBaseBlockOffset * (coreIdx_ + (cubeCount % tilingData_->parallNum) * tilingData_->coreNum);
+        workSpaceOffset_ = mmBaseBlockOffset * (coreIdx_ + (cubeCount % tilingData_->parallNum) * usedCoreNum_);
         MMCompute(mIdx, nIdx, workSpaceOffset_);
 
         if ASCEND_IS_AIV {
             VectorCompute(mIdx, nIdx, workSpaceOffset_);
         }
-        curBlock += tilingData_->coreNum;
+        curBlock += usedCoreNum_;
     }
 }
 
