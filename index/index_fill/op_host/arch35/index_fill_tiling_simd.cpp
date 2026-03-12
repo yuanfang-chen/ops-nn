@@ -95,7 +95,7 @@ void IndexFillSimdTiling::CalcUBBlock()
         blockFactorUbFactorQ_ = Ops::Base::FloorAlign((ubSize_ - blockFactorUbBufferMask_) / nBuffer / inputData.dtypeSize, oneBlockNum);
         OP_LOGI(context_->GetNodeName(), "-----CalcUBBlock enter load part 03, blockFactorUbFactorQ_:%llu, blockFactorQ_:%llu", blockFactorUbFactorQ_, blockFactorQ_);
         if (blockFactorUbFactorQ_ * TWO > blockFactorQ_) {
-            blockFactorUbFactorQ_ = Ops::Base::CeilAlign(Ops::Base::CeilAlign(blockFactorQ_, TWO), oneBlockNum);
+            blockFactorUbFactorQ_ = Ops::Base::CeilAlign(Ops::Base::CeilDiv(blockFactorQ_, TWO), oneBlockNum);
         }
         OP_LOGI(context_->GetNodeName(), "-----CalcUBBlock enter load part 04, blockFactorUbFactorQ_:%llu, blockFactorQ_:%llu", blockFactorUbFactorQ_, blockFactorQ_);
     }
@@ -119,7 +119,7 @@ void IndexFillSimdTiling::CalcUBBlock()
         blockTailUbBufferMask_ = std::min(MAX_MASK_SIZE, blockTailAlignMask);
         blockTailUbFactorQ_ = Ops::Base::FloorAlign((ubSize_ - blockTailUbBufferMask_) / nBuffer / inputData.dtypeSize, oneBlockNum);
         if (blockTailUbFactorQ_ * TWO > blockTailQ_) {
-            blockTailUbFactorQ_ = Ops::Base::CeilAlign(Ops::Base::CeilAlign(blockTailQ_, TWO), oneBlockNum);
+            blockTailUbFactorQ_ = Ops::Base::CeilAlign(Ops::Base::CeilDiv(blockTailQ_, TWO), oneBlockNum);
         }
     }
 
