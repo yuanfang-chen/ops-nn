@@ -23,6 +23,7 @@
 #include "util/shape_util.h"//#include "built-in/op_proto/util/pooling_infer_utils.h"
 #include "error_util.h" // #include "graph/common_error_codes.h"
 #include "register/op_impl_registry.h"
+#include <map>
 
 /*
 REG_OP(AvgPoolV2)
@@ -41,6 +42,33 @@ REG_OP(AvgPoolV2)
 
 using namespace ge;
 using namespace gert;
+
+const size_t SUPPORTED_DIM_NUM = 4;
+static map<ge::Format, std::string> format2str = {
+    {ge::Format::FORMAT_NCHW, "NCHW"}, {ge::Format::FORMAT_NHWC, "NHWC"}, {ge::Format::FORMAT_HWCN, "HWCN"},
+    {ge::Format::FORMAT_DHWNC, "DHWNC"}, {ge::Format::FORMAT_DHWCN, "DHWCN"}, {ge::Format::FORMAT_NDHWC, "NDHWC"},
+    {ge::Format::FORMAT_NCDHW, "NCDHW"}};
+
+template <typename T>
+static std::string ConcatString(const T& arg) {
+  std::ostringstream oss;
+  oss << arg;
+  return oss.str();
+}
+
+template <typename T, typename... Ts>
+static std::string ConcatString(const T& arg, const Ts& ... arg_left) {
+  std::ostringstream oss;
+  oss << arg;
+  oss << ConcatString(arg_left...);
+  return oss.str();
+}
+
+std::string OtherErrMsg(const std::string& error_detail) {
+  std::string msg = error_detail;
+  return msg;
+}
+
 namespace ops {
 // proto input
 const size_t X_IDX_AVGPOOLV2 = 0;
@@ -170,7 +198,7 @@ static graphStatus InferShapeForAvgPoolV2(InferShapeContext* context)
 
     // Define runtime attrs of avgpoolv2
     const gert::RuntimeAttrs* attrs = context->GetAttrs();
-    OP_LOGE_IF(attrs == nullptr, GRAPH_FAILED, opName, "Get attrs failed.");
+    OP_CHECK_IF(attrs == nullptr, GRAPH_FAILED, opName, "Get attrs failed.");
 
     // Get input desc
     const gert::CompileTimeTensorDesc* tensorDescIn = context->GetInputDesc(X_IDX_AVGPOOLV2);
