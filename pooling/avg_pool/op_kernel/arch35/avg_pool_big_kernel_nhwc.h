@@ -15,6 +15,7 @@
 #define AVG_POOL_NHWC_BIG_KERNEL_H_
 
 #include "avg_pool_common.h"
+#include "op_kernel/math_util.h"
 #include "avg_pool_struct.h"
 
 namespace AvgPool

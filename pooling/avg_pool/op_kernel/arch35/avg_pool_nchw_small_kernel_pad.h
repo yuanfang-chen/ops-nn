@@ -17,6 +17,7 @@
 #include "avg_pool_common.h"
 #include "op_kernel/platform_util.h" // #include "../inc/platform.h"
 #include "../inc/kernel_utils.h"
+#include "op_kernel/math_util.h"
 #include "avg_pool_struct.h"
 
 namespace AvgPool
