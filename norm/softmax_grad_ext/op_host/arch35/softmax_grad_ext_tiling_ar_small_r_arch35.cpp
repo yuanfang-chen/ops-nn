@@ -13,9 +13,9 @@
  * \brief
  */
 #include "softmax_grad_ext_tiling.h"
-#include "op_util.h"
-#include "inc/platform.h"
-#include "tiling/tiling_templates_registry.h"
+// #include "op_util.h"
+// #include "inc/platform.h"
+// #include "tiling/tiling_templates_registry.h"
 
 using namespace ge;
 
