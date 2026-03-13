@@ -723,6 +723,7 @@ void Quantize::WriteTilingData()
     tilingData_->hasZeroPoint = static_cast<int64_t>(hasZeroPoint_);
 
     size_t* currentWorkspace = context_->GetWorkspaceSizes(1);
+    OP_CHECK_NULL_WITH_CONTEXT(context_, currentWorkspace);
     currentWorkspace[0] = SYNC_WORKSPACE_SIZE;
 }
 }  // namespace quantize

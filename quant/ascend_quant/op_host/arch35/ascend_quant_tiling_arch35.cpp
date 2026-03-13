@@ -360,6 +360,7 @@ void AscendQuantRegbase::WriteTilingData()
     tilingData_->dim0 = xInputShape_.GetDim(FIRST_DIM);
 
     size_t* currentWorkspace = context_->GetWorkspaceSizes(1);
+    OP_CHECK_NULL_WITH_CONTEXT(context_, currentWorkspace);
     currentWorkspace[0] = SYNC_WORKSPACE_SIZE;
 }
 } // namespace ascendquantregbase
