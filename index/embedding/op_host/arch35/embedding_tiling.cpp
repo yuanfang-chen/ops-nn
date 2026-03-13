@@ -18,12 +18,12 @@
 
 using Ops::NN::Optiling::TilingRegistry;
 namespace optiling {
-ge::graphStatus TilingForEmbedding(gert::TilingContext* context)
+static ge::graphStatus TilingForEmbedding(gert::TilingContext* context)
 {
     return TilingRegistry::GetInstance().DoTilingImpl(context);
 }
 
-ge::graphStatus TilingPrepareForEmbedding(gert::TilingParseContext* context)
+static ge::graphStatus TilingPrepareForEmbedding(gert::TilingParseContext* context)
 {
     fe::PlatFormInfos* platformInfoPtr = context->GetPlatformInfo();
     OP_LOGE_IF(platformInfoPtr == nullptr, ge::GRAPH_FAILED, context->GetNodeName(), "platformInfoPtr is null");
