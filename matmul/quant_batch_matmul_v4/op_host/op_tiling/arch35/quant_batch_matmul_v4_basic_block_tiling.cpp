@@ -608,15 +608,16 @@ bool QuantBatchMatmulV4BasicBlockTiling::GetFallbackTiling()
     basicBlockParam_.l1Param.scaleFactor = 1;
 
     // baseM=256, baseN=256
+    constexpr int64_t DEFAULT_FALLBACK_BASEM = 256L;
     const int64_t alignSize = isMxType_ ? (weightNzFlag_ ? BLOCK_CUBE : NZ_SINGLE_N_ALIGN_SIZE) : NZ_SINGLE_N_ALIGN_SIZE;
     const int64_t maxMNSize = isMxType_ ? BASE_MN_LIMIT_BUFF_2 : BASE_MN_LIMIT_BUFF_1;
-    basicBlockParam_.basicBlock.baseM = ops::CeilAlign(std::min(basicBlockParam_.mSize, 256L), BLOCK_CUBE);
+    basicBlockParam_.basicBlock.baseM = ops::CeilAlign(std::min(basicBlockParam_.mSize, DEFAULT_FALLBACK_BASEM), BLOCK_CUBE);
     basicBlockParam_.mDim = min(CeilDiv(basicBlockParam_.mSize, basicBlockParam_.basicBlock.baseM), platformParam_.blockNum);
     basicBlockParam_.singleM = ops::CeilAlign(CeilDiv(basicBlockParam_.mSize, basicBlockParam_.mDim), BLOCK_CUBE);
     basicBlockParam_.basicBlock.baseN = min(BASE_BLOCK_MAX, (maxMNSize / basicBlockParam_.basicBlock.baseM) / BLOCK_CUBE * BLOCK_CUBE);
     basicBlockParam_.nDim = min(CeilDiv(basicBlockParam_.nSize, basicBlockParam_.basicBlock.baseN), platformParam_.blockNum / basicBlockParam_.mDim);
     basicBlockParam_.singleN = ops::CeilAlign(CeilDiv(basicBlockParam_.nSize, basicBlockParam_.nDim), alignSize);
-    
+
     // baseK选取能开启L0 DB的最大值，另外满足32对齐，方便MTE2 cache line对齐
     int64_t baseKMax =
         max((BASE_MK_LIMIT / max(basicBlockParam_.basicBlock.baseM, basicBlockParam_.basicBlock.baseN)) / BLOCK_CUBE *
@@ -638,6 +639,12 @@ bool QuantBatchMatmulV4BasicBlockTiling::GetFallbackTiling()
 
             if (basicBlockParam_.basicBlock.baseM * baseK * BUFF_NUM_2 > platformParam_.l0aSize ||
                 basicBlockParam_.basicBlock.baseN * baseK * BUFF_NUM_2 > platformParam_.l0bSize) {
+                continue;
+            }
+
+            const int64_t stepKMax = CeilDiv(basicBlockParam_.singleK, baseK);
+            const int64_t bufferNum = min(stepKMax, BUFF_NUM_4);
+            if (weightNzFlag_ and bufferNum != BUFF_NUM_4 and bufferNum != BUFF_NUM_1) {
                 continue;
             }
 
