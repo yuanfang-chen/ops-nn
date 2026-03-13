@@ -189,10 +189,10 @@ ge::graphStatus RmsNormDynamicMxQuantTilingBase::GetAttr()
     dstType_ = (dstTypePtr != nullptr) ? static_cast<int64_t>(*dstTypePtr) : DST_TYPE_DEFAULT;
     int checkDstType = static_cast<int>(dstType_);
     OP_CHECK_IF(
-        (yDtype_ == ge::DT_FLOAT4_E2M1 && checkDstType != 39) ||
-            (yDtype_ == ge::DT_FLOAT4_E1M2 && checkDstType != 40) ||
-            (yDtype_ == ge::DT_FLOAT8_E4M3FN && checkDstType != 35) ||
-            (yDtype_ == ge::DT_FLOAT8_E5M2 && checkDstType != 34),
+        (yDtype_ == ge::DT_FLOAT4_E2M1 && checkDstType != 40) ||
+            (yDtype_ == ge::DT_FLOAT4_E1M2 && checkDstType != 41) ||
+            (yDtype_ == ge::DT_FLOAT8_E4M3FN && checkDstType != 36) ||
+            (yDtype_ == ge::DT_FLOAT8_E5M2 && checkDstType != 35),
         OP_LOGE(
             context_->GetNodeName(),
             "y's data type[%s] and dst_type[%d] is not corresponded, y's data type: "
