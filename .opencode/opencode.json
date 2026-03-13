@@ -1,0 +1,9 @@
+{
+  "permission": {
+    "skill": {
+      "*": "allow",
+      "operator-doc": "allow",
+      "git-release": "allow"
+    }
+  }
+}
