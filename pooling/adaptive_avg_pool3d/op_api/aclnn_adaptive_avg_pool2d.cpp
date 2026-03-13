@@ -287,30 +287,30 @@ static aclnnStatus DoAdaptiveAvgPool2D_950(
     // 将2d参数转换为3d可以使用的参数
     int64_t newOutputSizeData[] = {1, (*outputSize)[0], (*outputSize)[1]};
     aclIntArray* newOutputSize = executor->AllocIntArray(newOutputSizeData, 3);
-    auto inputContiguous = l0op::Contiguous(self, executor);
-    CHECK_RET(inputContiguous != nullptr, ACLNN_ERR_INNER_NULLPTR);
+    auto inputContiguous950 = l0op::Contiguous(self, executor);
+    CHECK_RET(inputContiguous950 != nullptr, ACLNN_ERR_INNER_NULLPTR);
     // reshape(将3d的input转变为4d并增加D=1维)
-    op::Shape inputContiguousShape = inputContiguous->GetViewShape();
-    int64_t inputDimNum = static_cast<int64_t>(inputContiguousShape.GetDimNum());
+    op::Shape inputContiguousShape950 = inputContiguous950->GetViewShape();
+    int64_t inputDimNum = static_cast<int64_t>(inputContiguousShape950.GetDimNum());
     std::vector<int64_t> valueShape(ncdhwShapeSize);
-    valueShape[0] = inputDimNum == nchwShapeSize ? inputContiguousShape.GetDim(0) : 1;
-    valueShape[1] = inputDimNum == nchwShapeSize ? inputContiguousShape.GetDim(1) : inputContiguousShape.GetDim(0);
+    valueShape[0] = inputDimNum == nchwShapeSize ? inputContiguousShape950.GetDim(0) : 1;
+    valueShape[1] = inputDimNum == nchwShapeSize ? inputContiguousShape950.GetDim(1) : inputContiguousShape950.GetDim(0);
     valueShape[dimD] = 1;
     for (int64_t i = inputDimNum - outputSizeLimit; i < inputDimNum; i++) {
-        valueShape[ncdhwShapeSize - inputDimNum + i] = inputContiguousShape.GetDim(i);
+        valueShape[ncdhwShapeSize - inputDimNum + i] = inputContiguousShape950.GetDim(i);
     }
     auto reshapeShape = executor->AllocIntArray(valueShape.data(), ncdhwShapeSize);
     CHECK_RET(reshapeShape != nullptr, ACLNN_ERR_INNER_NULLPTR);
-    auto inputContiguousReshape = l0op::Reshape(inputContiguous, reshapeShape, executor);
+    auto inputContiguousReshape = l0op::Reshape(inputContiguous950, reshapeShape, executor);
     CHECK_RET(inputContiguousReshape != nullptr, ACLNN_ERR_INNER_NULLPTR);
     // get resShape
     auto resShapeVector = op::ToShapeVector(out->GetViewShape());
-    aclIntArray* resShapeArray = executor->AllocIntArray(resShapeVector.data(), resShapeVector.size());
-    CHECK_RET(resShapeArray != nullptr, ACLNN_ERR_INNER_NULLPTR);
+    aclIntArray* resShapeArray950 = executor->AllocIntArray(resShapeVector.data(), resShapeVector.size());
+    CHECK_RET(resShapeArray950 != nullptr, ACLNN_ERR_INNER_NULLPTR);
     auto poolResult = l0op::AdaptiveAvgPool3d(inputContiguousReshape, newOutputSize, executor);
     CHECK_RET(poolResult != nullptr, ACLNN_ERR_INNER_NULLPTR);
     // 3d -> 2d
-    auto poolResultReshape = l0op::Reshape(poolResult, resShapeArray, executor);
+    auto poolResultReshape = l0op::Reshape(poolResult, resShapeArray950, executor);
     CHECK_RET(poolResultReshape != nullptr, ACLNN_ERR_INNER_NULLPTR);
     auto viewCopyResult = l0op::ViewCopy(poolResultReshape, out, executor);
     CHECK_RET(viewCopyResult != nullptr, ACLNN_ERR_INNER_NULLPTR);
