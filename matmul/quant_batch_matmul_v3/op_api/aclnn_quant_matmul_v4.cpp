@@ -1669,7 +1669,7 @@ static aclnnStatus aclnnQuantMatmulGetWorkspaceSizeCommonProcess(TupleTensor man
             op::ToString(x1->GetDataType()).GetString(),
             op::ToString(x1->GetStorageFormat()).GetString(),
             op::ToString(std::get<INDEX_X1_IN_MANDTORY_TUPLE>(mandatoryTensors)->GetStorageFormat()).GetString(),
-            op::ToString(std::get<INDEX_X1_IN_MANDTORY_TUPLE>(mandatoryTensors)->GetStorageFormat()).GetString(),
+            op::ToString(std::get<INDEX_X1_IN_MANDTORY_TUPLE>(mandatoryTensors)->GetStorageFormat()).GetString()
             );
     auto ret = TensorPreProcess(x1, x2, pertokenScaleOptional, yScale, groupSize);
 
@@ -1678,7 +1678,7 @@ static aclnnStatus aclnnQuantMatmulGetWorkspaceSizeCommonProcess(TupleTensor man
             op::ToString(x1->GetDataType()).GetString(),
             op::ToString(x1->GetStorageFormat()).GetString(),
             op::ToString(std::get<INDEX_X1_IN_MANDTORY_TUPLE>(mandatoryTensors)->GetStorageFormat()).GetString(),
-            op::ToString(std::get<INDEX_X1_IN_MANDTORY_TUPLE>(mandatoryTensors)->GetStorageFormat()).GetString(),
+            op::ToString(std::get<INDEX_X1_IN_MANDTORY_TUPLE>(mandatoryTensors)->GetStorageFormat()).GetString()
             );
 
     CHECK_RET(ret == ACLNN_SUCCESS, ret);
@@ -1690,7 +1690,7 @@ static aclnnStatus aclnnQuantMatmulGetWorkspaceSizeCommonProcess(TupleTensor man
             op::ToString(x1->GetDataType()).GetString(),
             op::ToString(x1->GetStorageFormat()).GetString(),
             op::ToString(std::get<INDEX_X1_IN_MANDTORY_TUPLE>(mandatoryTensors)->GetStorageFormat()).GetString(),
-            op::ToString(std::get<INDEX_X1_IN_MANDTORY_TUPLE>(mandatoryTensors)->GetStorageFormat()).GetString(),
+            op::ToString(std::get<INDEX_X1_IN_MANDTORY_TUPLE>(mandatoryTensors)->GetStorageFormat()).GetString()
             );
 
     CHECK_RET(ret == ACLNN_SUCCESS, ret);
@@ -1702,7 +1702,7 @@ static aclnnStatus aclnnQuantMatmulGetWorkspaceSizeCommonProcess(TupleTensor man
             op::ToString(x1->GetDataType()).GetString(),
             op::ToString(x1->GetStorageFormat()).GetString(),
             op::ToString(std::get<INDEX_X1_IN_MANDTORY_TUPLE>(mandatoryTensors)->GetStorageFormat()).GetString(),
-            op::ToString(std::get<INDEX_X1_IN_MANDTORY_TUPLE>(mandatoryTensors)->GetStorageFormat()).GetString(),
+            op::ToString(std::get<INDEX_X1_IN_MANDTORY_TUPLE>(mandatoryTensors)->GetStorageFormat()).GetString()
             );
 
     auto reformatedX1 = SetTensorToNDFormat(x1);
@@ -1712,7 +1712,7 @@ static aclnnStatus aclnnQuantMatmulGetWorkspaceSizeCommonProcess(TupleTensor man
             op::ToString(x1->GetDataType()).GetString(),
             op::ToString(x1->GetStorageFormat()).GetString(),
             op::ToString(std::get<INDEX_X1_IN_MANDTORY_TUPLE>(mandatoryTensors)->GetStorageFormat()).GetString(),
-            op::ToString(std::get<INDEX_X1_IN_MANDTORY_TUPLE>(mandatoryTensors)->GetStorageFormat()).GetString(),
+            op::ToString(std::get<INDEX_X1_IN_MANDTORY_TUPLE>(mandatoryTensors)->GetStorageFormat()).GetString()
             );
 
     const aclTensor* reformatedX2 = x2;
@@ -1724,7 +1724,7 @@ static aclnnStatus aclnnQuantMatmulGetWorkspaceSizeCommonProcess(TupleTensor man
             op::ToString(x1->GetDataType()).GetString(),
             op::ToString(x1->GetStorageFormat()).GetString(),
             op::ToString(std::get<INDEX_X1_IN_MANDTORY_TUPLE>(mandatoryTensors)->GetStorageFormat()).GetString(),
-            op::ToString(std::get<INDEX_X1_IN_MANDTORY_TUPLE>(mandatoryTensors)->GetStorageFormat()).GetString(),
+            op::ToString(std::get<INDEX_X1_IN_MANDTORY_TUPLE>(mandatoryTensors)->GetStorageFormat()).GetString()
             );
     
     const aclTensor* reformatedScale = GetNDFormat(scale);
@@ -1737,7 +1737,7 @@ static aclnnStatus aclnnQuantMatmulGetWorkspaceSizeCommonProcess(TupleTensor man
             op::ToString(x1->GetDataType()).GetString(),
             op::ToString(x1->GetStorageFormat()).GetString(),
             op::ToString(std::get<INDEX_X1_IN_MANDTORY_TUPLE>(mandatoryTensors)->GetStorageFormat()).GetString(),
-            op::ToString(std::get<INDEX_X1_IN_MANDTORY_TUPLE>(mandatoryTensors)->GetStorageFormat()).GetString(),
+            op::ToString(std::get<INDEX_X1_IN_MANDTORY_TUPLE>(mandatoryTensors)->GetStorageFormat()).GetString()
             );
     
     ret = CheckParams(std::tie(reformatedX1, reformatedX2, reformatedScale),
