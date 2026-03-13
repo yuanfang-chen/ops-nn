@@ -48,8 +48,21 @@ static __aicore__ inline void CalcSetFmatrixParams(Intf *self, uint32_t fmapH, u
             self->ctx.load3d_.padList[2] = 0;
         }
     } else {
-        self->ctx.load3d_.padList[0] = self->ctx.tiling_->backpropPadLeft < 0 ? 0 : self->ctx.tiling_->backpropPadLeft;
-        self->ctx.load3d_.padList[1] = self->ctx.tiling_->backpropPadRight < 0 ? 0 : self->ctx.tiling_->backpropPadRight;
+        if (self->ctx.tiling_->backpropPadLeft < 0) {
+            self->ctx.load3d_.padList[0] = DivCeil(abs(self->ctx.tiling_->backpropPadLeft), self->ctx.tiling_->strideW) * 
+                                           self->ctx.tiling_->strideW + self->ctx.tiling_->backpropPadLeft;
+        } else {
+            self->ctx.load3d_.padList[0] = self->ctx.tiling_->backpropPadLeft;
+        }
+
+        if (self->ctx.tiling_->backpropPadRight < 0) {
+            uint32_t woExpand = ((self->ctx.tiling_->wo - 1) * self->ctx.tiling_->strideW) + 1;
+            uint32_t woEnd = DivCeil((woExpand + self->ctx.tiling_->backpropPadRight), self->ctx.tiling_->strideW);
+            self->ctx.load3d_.padList[1] = woExpand + self->ctx.tiling_->backpropPadRight - ((woEnd - 1) * self->ctx.tiling_->strideW + 1);
+        } else {
+            self->ctx.load3d_.padList[1] = self->ctx.tiling_->backpropPadRight;
+        }
+
         if (self->ctx.curHoIdx_ < 0) {
             self->ctx.load3d_.padList[2] = abs(self->ctx.curHoIdx_);
         } else {
@@ -231,6 +244,16 @@ static __aicore__ inline void CalcLoadToA1Dn2NzParams(Intf *self, Dn2NzParams &d
     CalcCurCoutSizeA1(self, kIdx, curCoutIdx, curCoutSize);
     uint32_t loadToA1HLoop = 0;
     uint32_t woExpand = ((self->ctx.tiling_->wo - 1) * self->ctx.tiling_->strideW) + 1;
+    uint32_t woStart = 0;
+    uint32_t woEnd = DivCeil(woExpand, self->ctx.tiling_->strideW);
+    if (self->ctx.tiling_->backpropPadLeft < 0) {
+        woStart = DivCeil(abs(self->ctx.tiling_->backpropPadLeft), self->ctx.tiling_->strideW);
+    }
+    if (self->ctx.tiling_->backpropPadRight < 0) {
+        woEnd = DivCeil((woExpand + self->ctx.tiling_->backpropPadRight), self->ctx.tiling_->strideW);
+    }
+
+    woExpand = (woEnd - woStart - 1) * self->ctx.tiling_->strideW + 1;
     CalcOutToA1DstAddr(self, strideH, curHoSize, loadToA1HLoop, out2A1DstAddrOffset, woExpand);
 
     if (unlikely(self->ctx.tiling_->strideW * strideH > 1 || self->ctx.realWoSize_ != self->ctx.tiling_->wo)) {
@@ -395,6 +418,11 @@ __aicore__ inline void LoadToA1ForNd2Nz(Intf *self, LocalTensor<typename Intf::S
         woOffset = (self->ctx.curWoLeftIdx_ <= 0 ? 0 :
             DivCeil(self->ctx.curWoLeftIdx_, self->ctx.tiling_->strideW) * self->ctx.tiling_->cout);
     }
+
+    if (self->ctx.tiling_->backpropPadLeft < 0) {
+        woOffset = DivCeil(abs(self->ctx.tiling_->backpropPadLeft), self->ctx.tiling_->strideW);
+    }
+
     uint64_t doOffset = static_cast<uint64_t>(curDoutIdx) * self->ctx.hoWo_ * self->ctx.tiling_->cout;
     uint64_t out2A1SrcAddrOffset = coOffset + doOffset + hoOffset + woOffset;
     if (nd2NzParams.ndNum > 0) { // nd2nz参数有效时，才执行加载，否则先跳过；后续考虑提前计算dn2nz参数减少无效计算
