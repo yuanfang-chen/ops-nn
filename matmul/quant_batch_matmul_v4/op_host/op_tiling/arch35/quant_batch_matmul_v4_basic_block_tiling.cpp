@@ -608,17 +608,14 @@ bool QuantBatchMatmulV4BasicBlockTiling::GetFallbackTiling()
     basicBlockParam_.l1Param.scaleFactor = 1;
 
     // baseM=256, baseN=256
-    int64_t alignSize = isMxType_ ? (weightNzFlag_ ? BLOCK_CUBE : NZ_SINGLE_N_ALIGN_SIZE) : NZ_SINGLE_N_ALIGN_SIZE;
-    basicBlockParam_.mDim = 32; // ops::CeilDiv(basicBlockParam_.mSize, basicBlockParam_.singleM);
+    const int64_t alignSize = isMxType_ ? (weightNzFlag_ ? BLOCK_CUBE : NZ_SINGLE_N_ALIGN_SIZE) : NZ_SINGLE_N_ALIGN_SIZE;
+    const int64_t maxMNSize = isMxType_ ? BASE_MN_LIMIT_BUFF_2 : BASE_MN_LIMIT_BUFF_1;
+    basicBlockParam_.basicBlock.baseM = ops::CeilAlign(std::min(basicBlockParam_.mSize, 256L), BLOCK_CUBE);
+    basicBlockParam_.mDim = min(CeilDiv(basicBlockParam_.mSize, basicBlockParam_.basicBlock.baseM), platformParam_.blockNum);
     basicBlockParam_.singleM = ops::CeilAlign(CeilDiv(basicBlockParam_.mSize, basicBlockParam_.mDim), BLOCK_CUBE);
-    basicBlockParam_.nDim = min(ops::CeilDiv(basicBlockParam_.nSize, BLOCK_CUBE), platformParam_.blockNum / basicBlockParam_.mDim);
+    basicBlockParam_.basicBlock.baseN = min(BASE_BLOCK_MAX, (maxMNSize / basicBlockParam_.basicBlock.baseM) / BLOCK_CUBE * BLOCK_CUBE);
+    basicBlockParam_.nDim = min(CeilDiv(basicBlockParam_.nSize, basicBlockParam_.basicBlock.baseN), platformParam_.blockNum / basicBlockParam_.mDim);
     basicBlockParam_.singleN = ops::CeilAlign(CeilDiv(basicBlockParam_.nSize, basicBlockParam_.nDim), alignSize);
-
-    basicBlockParam_.mDim = CeilDiv(basicBlockParam_.mSize, basicBlockParam_.singleM);
-    basicBlockParam_.nDim = CeilDiv(basicBlockParam_.nSize, basicBlockParam_.singleN);
-
-    basicBlockParam_.basicBlock.baseM = ops::CeilAlign(std::min(basicBlockParam_.singleM, 256L), BLOCK_CUBE);
-    basicBlockParam_.basicBlock.baseN = ops::CeilAlign(std::min(basicBlockParam_.singleN, 256L), alignSize);
     
     // baseK选取能开启L0 DB的最大值，另外满足32对齐，方便MTE2 cache line对齐
     int64_t baseKMax =
