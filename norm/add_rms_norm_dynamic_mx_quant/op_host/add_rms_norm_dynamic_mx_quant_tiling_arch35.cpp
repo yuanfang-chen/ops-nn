@@ -435,6 +435,7 @@ ge::graphStatus AddRmsNormDynamicMxQuantTiling::SetInputParams()
     mxBlockSize_ = MX_BLOCK_SIZE_32;
     blockNumInColAxis_ = Ops::Base::CeilDiv(static_cast<int64_t>(numColAlign_), static_cast<int64_t>(mxBlockSize_));
     OP_LOGI(nodeName.c_str(), "Enter SetInputParams. 44444");
+    OP_LOGI(nodeName.c_str(), "Enter SetInputParams. 44444 %ld", ubBlockSize_);
     isPad_ = (numCol % ubBlockSize_ != 0) ? 1 : 0;
     OP_LOGI(nodeName.c_str(), "Enter SetInputParams. 55555");
     // mxscale output size per row: CeilAlign(CeilDiv(R, 32), 2) for even-pad
