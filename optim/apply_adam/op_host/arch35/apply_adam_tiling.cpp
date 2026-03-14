@@ -42,7 +42,7 @@ constexpr int32_t INPUT_NUM = 10;
 constexpr int32_t VAR_OUT_INDEX = 0;
 constexpr int32_t M_OUT_INDEX = 1;
 constexpr int32_t V_OUT_INDEX = 2;
-constexpr int32_t OUTPUT_NUM = 3;
+constexpr int32_t OUTPUT_NUM = 1;
 
 class ApplyAdamTiling {
 public:
