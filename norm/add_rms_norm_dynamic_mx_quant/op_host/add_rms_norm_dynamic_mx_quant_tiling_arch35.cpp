@@ -434,6 +434,7 @@ ge::graphStatus AddRmsNormDynamicMxQuantTiling::SetInputParams()
     // mxscale output size per row: CeilAlign(CeilDiv(R, 32), 2) for even-pad
     mxScaleSize_ = Ops::Base::CeilAlign(blockNumInColAxis_, static_cast<int64_t>(NUM_TWO));
 
+    OP_LOGI(nodeName.c_str(), "End SetInputParams.");
     return ge::GRAPH_SUCCESS;
 }
 
