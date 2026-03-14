@@ -300,16 +300,16 @@ constexpr static int64_t CONST_TWO = 2;
 constexpr static int64_t CONST_FOUR = 4;
 constexpr static int64_t CONST_SIXTY_THREE = 63;
 
-int64_t LayerNormGradV3TilingBase::FindNearestPower2(const int64_t value)
+int64_t LayerNormGradV3TilingBase::FindNearestPower2(const int64_t value1)
 {
-    if (value <= CONST_ONE) {
+    if (value1 <= CONST_ONE) {
         return CONST_ZERO;
-    } else if (value <= CONST_TWO) {
+    } else if (value1 <= CONST_TWO) {
         return CONST_ONE;
-    } else if (value <= CONST_FOUR) {
+    } else if (value1 <= CONST_FOUR) {
         return CONST_TWO;
     } else {
-        const int64_t num = value - CONST_ONE;
+        const int64_t num = value1 - CONST_ONE;
         const int64_t pow = CONST_SIXTY_THREE - __builtin_clzl(num);
         return (CONST_ONE << pow);
     }
