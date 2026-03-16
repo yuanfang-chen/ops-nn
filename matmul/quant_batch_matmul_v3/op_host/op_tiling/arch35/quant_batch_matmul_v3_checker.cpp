@@ -27,8 +27,22 @@ constexpr size_t LAST_FIRST_DIM_INDEX = 1;
 constexpr size_t DIM_NUM_TWO = 2;
 constexpr size_t SCALE_THREE_DIM = 3;
 constexpr size_t BIAS_THREE_DIM = 3;
-static const std::initializer_list<ge::DataType> LOW_FLOAT_INPUT_LIST = {ge::DT_HIFLOAT8, ge::DT_FLOAT8_E4M3FN,
-    ge::DT_FLOAT8_E5M2, ge::DT_FLOAT4_E2M1};
+
+inline constexpr bool IsLowFloatInputType(ge::DataType dtype)
+{
+    return dtype == ge::DT_HIFLOAT8 || dtype == ge::DT_FLOAT8_E4M3FN || dtype == ge::DT_FLOAT8_E5M2 ||
+           dtype == ge::DT_FLOAT4_E2M1;
+}
+
+inline constexpr bool IsFp8E4Pair(ge::DataType aDtype, ge::DataType bDtype)
+{
+    return aDtype == ge::DT_FLOAT8_E4M3FN && bDtype == ge::DT_FLOAT8_E4M3FN;
+}
+
+inline constexpr bool IsFp4Pair(ge::DataType aDtype, ge::DataType bDtype)
+{
+    return aDtype == ge::DT_FLOAT4_E2M1 && bDtype == ge::DT_FLOAT4_E2M1;
+}
 }
 
 namespace optiling {
@@ -314,10 +328,10 @@ bool QuantBatchMatmulV3Checker::CheckDtypesInRange() const
 
 bool QuantBatchMatmulV3Checker::CheckDtype4WeightNz() const
 {
+    bool isFp8E4Pair = IsFp8E4Pair(inputParams_.aDtype, inputParams_.bDtype);
+    bool isFp4Pair = IsFp4Pair(inputParams_.aDtype, inputParams_.bDtype);
     OP_TILING_CHECK(
-        !(inputParams_.aDtype == ge::DT_INT8 ||
-          (inputParams_.aDtype == ge::DT_FLOAT4_E2M1 && inputParams_.bDtype == ge::DT_FLOAT4_E2M1) ||
-          (inputParams_.aDtype == ge::DT_FLOAT8_E4M3FN && inputParams_.bDtype == ge::DT_FLOAT8_E4M3FN)),
+        !(inputParams_.aDtype == ge::DT_INT8 || isFp4Pair || isFp8E4Pair),
         CUBE_INNER_ERR_REPORT(
             inputParams_.opName,
             "When format of x2 is FRACTAL_NZ, input dtype must be INT8/FLOAT8_E4M3FN/FLOAT4_E2M1, \
@@ -326,8 +340,7 @@ actual x1 is %s, x2 is %s.",
             ge::TypeUtils::DataTypeToSerialString(inputParams_.bDtype).c_str()),
         return false);
     OP_TILING_CHECK(
-        ((inputParams_.aDtype == ge::DT_FLOAT8_E4M3FN && inputParams_.bDtype == ge::DT_FLOAT8_E4M3FN) ||
-         (inputParams_.aDtype == ge::DT_FLOAT4_E2M1 && inputParams_.bDtype == ge::DT_FLOAT4_E2M1)) &&
+        (isFp8E4Pair || isFp4Pair) &&
             !(inputParams_.scaleDtype == ge::DT_FLOAT8_E8M0 && inputParams_.perTokenScaleDtype == ge::DT_FLOAT8_E8M0),
         CUBE_INNER_ERR_REPORT(inputParams_.opName,
                               "When format of x2 is FRACTAL_NZ and input dtype is FLOAT8_E4M3FN or FLOAT4_E2M1, scale \
@@ -798,10 +811,9 @@ but it is %zu while n is %lu.",
 
 bool QuantBatchMatmulV3Checker::ExtraInputCheck() const
 {
-    bool isFloatInput = std::find(LOW_FLOAT_INPUT_LIST.begin(), LOW_FLOAT_INPUT_LIST.end(), inputParams_.aDtype)
-                            == LOW_FLOAT_INPUT_LIST.end();
+    bool isNotLowFloatInput = !IsLowFloatInputType(inputParams_.aDtype);
 
-    OP_TILING_CHECK(isFloatInput && context_->GetOptionalInputShape(GetOffsetIdx()) != nullptr,
+    OP_TILING_CHECK(isNotLowFloatInput && context_->GetOptionalInputShape(GetOffsetIdx()) != nullptr,
                     CUBE_INNER_ERR_REPORT(inputParams_.opName, "Not support offset with input dtype(%s) yet.",
                                           ge::TypeUtils::DataTypeToSerialString(inputParams_.aDtype).c_str()),
                     return false);
