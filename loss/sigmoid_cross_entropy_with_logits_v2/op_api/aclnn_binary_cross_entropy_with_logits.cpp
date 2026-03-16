@@ -233,7 +233,7 @@ static aclnnStatus BinaryCrossEntropyWithLogitsStub(const aclTensor* self, const
   if (weight != nullptr) {
     auto weightContiguous = l0op::Contiguous(weight, executor);
     CHECK_RET(weightContiguous != nullptr, ACLNN_ERR_INNER_NULLPTR);
-    auto weightCast = l0op::Cast(weightContiguous, promoteType, executor);
+    weightCast = l0op::Cast(weightContiguous, promoteType, executor);
     CHECK_RET(weightCast != nullptr, ACLNN_ERR_INNER_NULLPTR);
   }
 
