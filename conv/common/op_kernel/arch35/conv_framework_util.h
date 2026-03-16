@@ -16,7 +16,7 @@
 #ifndef CONV_FRAMEWORK_UTIL_H
 #define CONV_FRAMEWORK_UTIL_H
 
-#include "kernel_utils.h"
+#include "kernel_operator.h"
 
 using namespace AscendC;
 
