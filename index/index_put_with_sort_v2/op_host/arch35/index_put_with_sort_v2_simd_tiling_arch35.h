@@ -9,9 +9,9 @@
  */
 
 /*!
-* \file index_put_with_sort_v2_simd_tiling_arch35.h
-* \brief IndexPutWithSortV2 tiling file
-*/
+ * \file index_put_with_sort_v2_simd_tiling_arch35.h
+ * \brief IndexPutWithSortV2 tiling file
+ */
 #ifndef OPS_BUILD_IN_OP_TILING_RUNTIME_INDEX_PUT_WITH_SORT_V2_SIMD_ARCH35_H
 #define OPS_BUILD_IN_OP_TILING_RUNTIME_INDEX_PUT_WITH_SORT_V2_SIMD_ARCH35_H
 
@@ -38,10 +38,8 @@ protected:
     ge::graphStatus PostTiling() override;
 
     int64_t inOutUb_ = 0;
-    int64_t castUb_ = 0;
     int64_t xCastDtypeSize_ = 0;
     bool isCast_ = false;
-    int64_t useCoreNum_ = 0;
 
     int64_t indicesFactor_ = 0;
     int64_t ubFactor_ = 0;

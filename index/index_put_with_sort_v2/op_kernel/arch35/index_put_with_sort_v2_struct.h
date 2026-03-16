@@ -10,9 +10,9 @@
 
 
 /*!
-* \file index_put_with_sort_v2_struct.h
-* \brief
-*/
+ * \file index_put_with_sort_v2_struct.h
+ * \brief
+ */
 #ifndef INDEX_PUT_WITH_SORT_V2_STRUCT_H
 #define INDEX_PUT_WITH_SORT_V2_STRUCT_H
 #include "ascendc/host_api/tiling/template_argument.h"
@@ -23,21 +23,21 @@ ASCENDC_TPL_ARGS_DECL(IndexPutWithSortV2,
     ASCENDC_TPL_BOOL_DECL(ALL_INDEXED, 0, 1),
     ASCENDC_TPL_BOOL_DECL(INDEXED_BLOCK_MODE, 0, 1),
     ASCENDC_TPL_BOOL_DECL(IS_CAST, 0, 1),
-    ASCENDC_TPL_BOOL_DECL(KERNEL_SIMD, 0, 1)
+    ASCENDC_TPL_BOOL_DECL(KERNEL_SIMD, 0, 1),
 );
 
 ASCENDC_TPL_SEL(
     ASCENDC_TPL_ARGS_SEL(
         ASCENDC_TPL_BOOL_SEL(ACCUMULATE, 0, 1),
         ASCENDC_TPL_BOOL_SEL(ALL_INDEXED, 0, 1),
-        ASCENDC_TPL_BOOL_SEL(INDEXED_BLOCK_MODE, 0, 1),
+        ASCENDC_TPL_BOOL_SEL(INDEXED_BLOCK_MODE, 0, 1)
         ASCENDC_TPL_BOOL_SEL(IS_CAST, 0, 1),
         ASCENDC_TPL_BOOL_SEL(KERNEL_SIMD, 0)
     ),
     ASCENDC_TPL_ARGS_SEL(
         ASCENDC_TPL_BOOL_SEL(ACCUMULATE, 0, 1),
         ASCENDC_TPL_BOOL_SEL(ALL_INDEXED, 0, 1),
-        ASCENDC_TPL_BOOL_SEL(INDEXED_BLOCK_MODE, 0, 1),
+        ASCENDC_TPL_BOOL_SEL(INDEXED_BLOCK_MODE, 0, 1)
         ASCENDC_TPL_BOOL_SEL(IS_CAST, 0, 1),
         ASCENDC_TPL_BOOL_SEL(KERNEL_SIMD, 1)
     ),
@@ -63,15 +63,15 @@ public:
 
 class IndexPutWithSortV2TilingData {
 public:
-int64_t nonIndexedDimNum = 0;
-int64_t indexedDimSize = 0;
-int64_t nonIndexedDimSize = 0;
-int64_t nonIdxedStride[MAX_DIM_NUM] = {0};
-int64_t nonIdxedSelfStride[MAX_DIM_NUM] = {0};
-int64_t nonIdxedValueStride[MAX_DIM_NUM] = {0};
-int64_t idxedValueStride = 0;
-int64_t indexedThreadNum = 0;
-int64_t nonIndexedThreadNum = 0;
+  int64_t nonIndexedDimNum = 0;
+  int64_t indexedDimSize = 0;
+  int64_t nonIndexedDimSize = 0;
+  int64_t nonIdxedStride[MAX_DIM_NUM] = {0};
+  int64_t nonIdxedSelfStride[MAX_DIM_NUM] = {0};
+  int64_t nonIdxedValueStride[MAX_DIM_NUM] = {0};
+  int64_t idxedValueStride = 0;
+  int64_t indexedThreadNum = 0;
+  int64_t nonIndexedThreadNum = 0;
 };
 
 #endif // INDEX_PUT_WITH_SORT_V2_STRUCT_H

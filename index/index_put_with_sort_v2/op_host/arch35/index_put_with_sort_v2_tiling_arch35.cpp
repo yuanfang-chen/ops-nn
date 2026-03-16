@@ -86,9 +86,9 @@ ge::graphStatus IndexPutWithSortV2Tiling::CheckInputsShape()
         return ge::GRAPH_FAILED;
     }
     auto inputXDesc = context_->GetInputDesc(INPUT_INDEX_0);
- 	OP_CHECK_NULL_WITH_CONTEXT(context_, inputXDesc);
- 	auto inputXDtype = inputXDesc->GetDataType();
- 	xDataType_ = inputXDtype;
+    OP_CHECK_NULL_WITH_CONTEXT(context_, inputXDesc);
+    auto inputXDtype = inputXDesc->GetDataType();
+    xDataType_ = inputXDtype;
 
     // check linear_index
     inputShape = context_->GetInputShape(INPUT_INDEX_1);
@@ -100,9 +100,9 @@ ge::graphStatus IndexPutWithSortV2Tiling::CheckInputsShape()
     }
     indexedDimSize_ = storageShape1.GetShapeSize();
     auto indexed = context_->GetInputDesc(INPUT_INDEX_1);
- 	OP_CHECK_NULL_WITH_CONTEXT(context_, indexed);
- 	auto indexedDtype = indexed->GetDataType();
- 	indicesTypeSize_ = (indexedDtype == ge::DT_INT64) ? B8_SIZE : B4_SIZE;
+    OP_CHECK_NULL_WITH_CONTEXT(context_, indexed);
+    auto indexedDtype = indexed->GetDataType();
+    indicesTypeSize_ = (indexedDtype == ge::DT_INT64) ? B8_SIZE : B4_SIZE;
 
     // check pos_idx
     inputShape = context_->GetInputShape(INPUT_INDEX_2);
@@ -174,7 +174,7 @@ ge::graphStatus IndexPutWithSortV2Tiling::GetShapeAttrsInfo()
     }
     isContinous_ = IsIndexedContinous(indexedSizes_, indexedSizesDimNum);
     accumulate_ = *attrs->GetBool(1);
-
+    
     for (size_t i = 0; i < selfDimNum_; i++) { // 注意之前要校验selfDimNum_和 indexedSizesDimNum一致
         if (indexedSizes_[i] == 0) {
             nonIdxedDims_[nonIndexedDimNum_] = selfDims_[i];
@@ -223,7 +223,7 @@ void IndexPutWithSortV2Tiling::LogTilingResult()
 {
     OP_LOGI(context_->GetNodeName(), "indexedDimSize_: %ld, nonIndexedDimSize_: %ld", indexedDimSize_, nonIndexedDimSize_);
 }
- 	 
+
 template<typename T>
 void CopyArray(T &arrSrc, T &arrDst, uint8_t count)
 {
@@ -235,7 +235,7 @@ void CopyArray(T &arrSrc, T &arrDst, uint8_t count)
 void IndexPutWithSortV2Tiling::SetTilingData()
 {
     IndexPutWithSortV2TilingData* tilingData =
-    context_->GetTilingData<IndexPutWithSortV2TilingData>();
+        context_->GetTilingData<IndexPutWithSortV2TilingData>();
     tilingData->nonIndexedDimNum = static_cast<int64_t>(nonIndexedDimNum_);
     tilingData->indexedDimSize = indexedDimSize_;
     tilingData->nonIndexedDimSize = nonIndexedDimSize_;
@@ -413,7 +413,7 @@ ge::graphStatus Tiling4IndexPutWithSortV2(gert::TilingContext* context)
     return Ops::NN::Optiling::TilingRegistry::GetInstance().DoTilingImpl(context);
 }
 
-static ge::graphStatus TilingPrepare4IndexPutWithSortV2(gert::TilingParseContext* context) 
+ge::graphStatus TilingPrepare4IndexPutWithSortV2(gert::TilingParseContext* context)
 {
     return ge::GRAPH_SUCCESS;
 }
