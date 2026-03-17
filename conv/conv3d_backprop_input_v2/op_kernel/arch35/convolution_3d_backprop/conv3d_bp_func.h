@@ -651,7 +651,11 @@ static __aicore__ inline void UpdateFullLoadL1Status(Intf *self)
         if (!isLastRearrangeHWIter && CheckFreeA1ForKernelSplit(self)) {
             self->ctx.isFreeA1_ = true;
         }
+<<<<<<< HEAD
         self->ctx.isFreeB1_ = self->ctx.isFreeB1_ && (isLastRearrangeHWIter || self->ctx.tiling_->hk ==1);
+=======
+        self->ctx.isFreeB1_ = self->ctx.isFreeB1_ && isLastRearrangeHWIter;
+>>>>>>> 322c64f2f2ec6485a7520c4df7ccadb4d339e76a
     } else {
         if (self->ctx.isB1FullLoadFlag_ && self->ctx.tiling_->dk == 1) {
             // c04场景和group>1（包括enlarge>1）场景不支持calRound间不释放B矩阵
