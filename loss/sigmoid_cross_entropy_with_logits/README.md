@@ -31,7 +31,3 @@
 
 - predict 和 target 必须具有相同的数据类型和形状
 - 支持 float16、float32、bfloat16 数据类型
-
-## 第三方框架兼容性
-
-- 兼容 TensorFlow 的 SigmoidCrossEntropyWithLogits 算子
