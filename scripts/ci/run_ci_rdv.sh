@@ -116,7 +116,7 @@ echo "op_name_list:$op_name_list"
 IFS=',' read -r -a op_name_array <<< "$op_name_list"
 
 source /usr/local/Ascend/cann/set_env.sh
-export LD_LIBRARY_PATH=${LD_LIBRARY_PATH}:/usr/local/Ascend/cann-9.0.0/x86_64-linux/lib64/
+env
 
 result_flag=0
 for op_name in "${op_name_array[@]}"; do
