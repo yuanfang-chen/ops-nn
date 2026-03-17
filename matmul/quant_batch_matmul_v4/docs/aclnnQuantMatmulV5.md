@@ -709,9 +709,9 @@ aclnnStatus aclnnQuantMatmulV5(
       | INT4                      | INT4                      | FLOAT32     | FLOAT32         | FLOAT16     | null     | null         | null       | BFLOAT16                               |
 
   - x1、x2、x1Scale、x2Scale和groupSize的取值关系：
-    |量化类型| x1数据类型                 | x2数据类型                 | x1Scale数据类型| x2Scale数据类型| x1 shape | x2 shape| x1Scale shape|x2Offset| x2Scale shape| yOffset shape| [gsM，gsN，gsK]|
+    |量化类型| x1数据类型                 | x2数据类型                 | x1Scale数据类型| x2Scale数据类型| x1 shape | x2 shape| x1Scale shape| x2Scale shape|x2Offset shape| yOffset shape| [gsM，gsN，gsK]|
     | ----- | ------------------------- | ------------------------- | -------------- | ------------- | -------- | ------- | ------------ | ------ |------------ | ------------ | ------------ |
-    | K-G量化 | INT8                    |INT32                   |FLOAT32              |UINT64       |(m, k) |(k, ceil(n / 8))|(m, 1)|null|(ceil(k / 256), n)| (n) | [0, 0, 256]|
+    | K-G量化 | INT8                    |INT32                   |FLOAT32              |UINT64       |(m, k) |(k, ceil(n / 8))|(m, 1)|(ceil(k / 256), n)|null| (n) | [0, 0, 256]|
     | K-G量化 | INT4                    |INT4                    |FLOAT32              |FLOAT32      |(m, k)|(n, k)|(m, 1)|(ceil(k / 256), n)|(ceil(k / 256), n)| null | [0, 0, 256]|
   - x1的约束：
     - 当数据类型为INT8时，k需与256对齐，并小于18432。transposeX1为false。
