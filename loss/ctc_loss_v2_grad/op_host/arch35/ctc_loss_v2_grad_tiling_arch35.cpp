@@ -328,7 +328,6 @@ ge::graphStatus CTCLossV2GradTiling4AscendC::Init()
     const auto* zeroInfinityPtr = attrs->GetAttrPointer<bool>(2);
     OP_CHECK_NULL_WITH_CONTEXT(context_, zeroInfinityPtr);
     zeroInfinity = (*zeroInfinityPtr) ? 1 : 0;
-    OP_LOGD(context_->GetNodeName(), "zeroInfinity is %ld.", zeroInfinity);
     return InitSimtParams();
 }
 
