@@ -93,7 +93,7 @@ static ge::graphStatus InferShape4AddRmsNormDynamicMxQuant(gert::InferShapeConte
     if (x1Shape->GetDim(dim) == UNKNOWN_DIM_VALUE_) {
         dimSize = UNKNOWN_DIM_VALUE_;
     } else {
-        dimSize = Ops::Base::CeilDiv(x1Shape->GetDim(dim), MX_BLOCK_SIZE);
+        dimSize = (x1Shape->GetDim(dim) + MX_BLOCK_SIZE - 1) / MX_BLOCK_SIZE;
         dimSize = (dimSize + ALIGN_NUM - 1) / ALIGN_NUM;
     }
 
