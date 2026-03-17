@@ -166,10 +166,6 @@ public:
             SetFlag<HardEvent::MTE2_MTE1>(0);
             WaitFlag<HardEvent::MTE2_MTE1>(0);
 
-            mL1AlignLen_ = CeilAlign(mL1Len_, BLOCK_CUBE);
-            nL1AlignLen_ = CeilAlign(nL1Len_, BLOCK_CUBE);
-    
-            LocalTensor<float> biasBtTensor;
             bool cmatrixInitVal = kLoopIdx == 0;
             int32_t kFractalIdx = totalKLoopIdx_ * kL1Size_ / kL0Size_;
             int32_t stepK = CeilDiv(kL1Len_, static_cast<int64_t>(kL0Size_));
@@ -410,8 +406,6 @@ private:
     int64_t scaleBL1Size_;
     int64_t kL1Size_;
     int64_t kL1Len_;
-    int64_t mL1AlignLen_;
-    int64_t nL1AlignLen_;
     int64_t scaleFactor_;
     int64_t kL1Offset_;
     uint64_t nSize_;
@@ -427,22 +421,12 @@ private:
     static constexpr int32_t BUFFER_L0A_HALF_SHL = 15;
     static constexpr int32_t BUFFER_L0B_HALF_SHL = 15;
     static constexpr int32_t GROUP_SIZE_32 = 32;
-    static constexpr int32_t SCALE_COPY_GROUP_SIZE = 2;
-    static constexpr int32_t SCALE_COPY_DEFAULT_STRIDE = 0;
-    static constexpr int32_t SCALE_COPY_DEFAULT_NS_STRIDE = 1;
-    static constexpr uint64_t IDX_0 = 0;
-    static constexpr uint64_t IDX_1 = 1;
-    static constexpr uint64_t IDX_2 = 2;
-    static constexpr uint64_t IDX_3 = 3;
     static constexpr uint64_t SYNC_MODE4 = 4;
     static constexpr uint64_t SYNC_AIV_AIC_FLAG = 2;
     static constexpr uint64_t QUADRUPLE_BUFFER = 4;
     static constexpr uint64_t FLAG_ID_MAX = 16;
     static constexpr uint64_t L1_BUFFER_HALF_SIZE = 256 * 1024;
     static constexpr uint64_t DOUBLE_BUFFER = 2;
-    static constexpr uint64_t C0_SIZE_B8 = 32;
-    static constexpr uint64_t FRACTAL_SIZE = 512; // 16 * 32
-    static constexpr uint64_t C0_SIZE_MX_B8 = 2;
     static constexpr uint8_t MAX_AL1_BUF_NUM = 4;
     static constexpr uint64_t FIXP_QUANT_SCALAR_VALUE = 0x42800000; // FP32类型的64的16进制表示
     static constexpr TEventID eventIdsMte1ToMte2_[MAX_AL1_BUF_NUM] = {0, 1, 2, 3};

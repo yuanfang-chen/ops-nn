@@ -33,23 +33,6 @@
 
 
 
-template<typename T>
-struct MyMakeDNLayout {
-__aicore__ inline static decltype(auto) Execute(size_t row, size_t column)
-{
-    return AscendC::Te::MakeDNLayout<T>(row, column);
-}
-};
-
-template<typename T>
-struct MyMakeZnLayout {
-__aicore__ inline static decltype(auto) Execute(size_t row, size_t column)
-{
-    return AscendC::Te::MakeZnLayout<T>(row, column);
-}
-};
-
-
 namespace QuantBatchMatmulV4 {
 
 
@@ -57,8 +40,6 @@ using AscendC::fp8_e8m0_t;
 using ProblemShape = AscendC::Std::tuple<uint64_t, uint64_t, uint64_t>;          // m, n, k
 using TileShapeL1 = AscendC::Std::tuple<uint32_t, uint32_t, uint32_t, uint32_t>; // m, n, ka, kb
 using TileShapeL0 = AscendC::Std::tuple<uint32_t, uint32_t, uint32_t>;           // m, n, k
-using LayoutA = decltype(AscendC::Te::MakeNDLayout<DTYPE_X1>(0, 0));
-using LayoutC = decltype(AscendC::Te::MakeNDLayout<DTYPE_Y>(0, 0));
 using LayoutBias = AscendC::Layout<AscendC::Std::tuple<uint64_t>, AscendC::Std::tuple<Cmct::Gemm::_1>>;
 using LayoutScaleA = decltype(AscendC::Te::MakeScaleANDLayout<fp8_e8m0_t>(0, 2));
 using LayoutScaleB = decltype(AscendC::Te::MakeScaleBDNLayout<fp8_e8m0_t>(2, 0));
