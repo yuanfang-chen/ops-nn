@@ -29,7 +29,7 @@ constexpr uint8_t LOOP_MDN = 3;
 static constexpr uint8_t SYNC_MODE2 = 2;
 static constexpr uint16_t SYNC_AIV_AIC_DET_FLAG = 6;
 // dx 累加轴大小阈值，支持修改
-static constexpr uint64_t SINGLE_BLOCK_ADD_THRESHOLD = 16;
+static constexpr uint64_t SINGLE_BLOCK_ADD_THRESHOLD = 4096;
 
 template <typename filterType, int filterFormat, typename dedyType, int dedyFormat, typename yType, int yFormat,
     typename biasType, int biasFormat,
