@@ -1005,7 +1005,9 @@ struct IterateAll {
 #if (__NPU_ARCH__ == 5102)
         if (Intf::Config::fType::format != Convolution3DBackprop::CubeFormat::UNSUPPORT &&
             self->ctx.tiling_->quantMode == static_cast<uint8_t>(Convolution3DBackprop::QuantMode::VECTOR_QUANT)) {
-            self->ctx.scaleL1Que_.FreeTensor(self->ctx.scaleL1Buf_);
+            if ASCEND_IS_AIC_SCALAR {
+                self->ctx.scaleL1Que_.FreeTensor(self->ctx.scaleL1Buf_);
+            }
         }
 #endif
         self->ctx.isFirstIter_ = true;
@@ -1032,7 +1034,7 @@ struct VecPreProcess {
             if ASCEND_IS_AIC_SCALAR {
                 // 反向event(实际只需要保证vector核内的时序,不加反向event时cube到vector之间的event有可能会下超过16次,导致报错)
                 if (self->ctx.isLastDk_) {
-                    CrossCoreWaitFlag<SYNC_MODE, PIPE_FIX>(FLAG_FIXP_ID);
+                    CvCrossCoreWait<Intf, PIPE_MTE3, PIPE_FIX>(self, FLAG_FIXP_ID);
                 }
             }
         }
@@ -1051,7 +1053,7 @@ struct VecPostProcess {
         if (unlikely(self->ctx.enableSplitDk_)) {
             if ASCEND_IS_AIC_SCALAR {
                 if (self->ctx.isLastDk_) {
-                    CrossCoreSetFlag<SYNC_MODE, PIPE_FIX>(FLAG_MTE2_VEC_ID);
+                    CvCrossCoreSet<Intf, PIPE_FIX, PIPE_MTE2>(self, FLAG_MTE2_VEC_ID);
                 }
             }
             if ASCEND_IS_AIV_SCALAR {
@@ -1059,9 +1061,9 @@ struct VecPostProcess {
                     return;
                 }
                 if (self->ctx.isLastDk_) {
-                    CrossCoreWaitFlag<SYNC_MODE, PIPE_MTE2>(FLAG_MTE2_VEC_ID);
+                    CvCrossCoreWait<Intf, PIPE_FIX, PIPE_MTE2>(self, FLAG_MTE2_VEC_ID);
                     CastToDstType<Intf>(self, output, enAtomic, enSequentialWrite);
-                    CrossCoreSetFlag<SYNC_MODE, PIPE_MTE3>(FLAG_FIXP_ID);
+                    CvCrossCoreSet<Intf, PIPE_MTE3, PIPE_FIX>(self, FLAG_FIXP_ID);
                 }
             }
         }

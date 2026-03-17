@@ -438,7 +438,12 @@ static __aicore__ inline void SetFixPipeQuantVal(Intf *self, FixpipeParamsC310<C
         fixPipeParams.quantPre = QuantMode_t::QF322FP8_PRE;
         fixPipeParams.deqScalar = DQ_SCALAR_ONE;
     } else if constexpr(std::is_same<typename Intf::DstT, int8_t>::value) {
-        fixPipeParams.quantPre = QuantMode_t::VREQ8;
+        if (self->ctx.tiling_->quantMode == static_cast<uint8_t>(Convolution3DBackprop::QuantMode::VECTOR_QUANT)) {
+            fixPipeParams.quantPre = QuantMode_t::VREQ8;
+        } else {
+            fixPipeParams.quantPre = QuantMode_t::REQ8;
+            fixPipeParams.deqScalar = self->ctx.deqScalar_;
+        }
     }
 }
 
@@ -456,7 +461,10 @@ static __aicore__ inline void LoadL0c2OutForKernelSplitHW(Intf *self, const Loca
     SetFixPipeQuantVal<Intf>(self, fixPipeParams);
     fixPipeParams.params.srcNzC0Stride = 1; // src M stride, loop0_src_stride (unit: 32B)
     fixPipeParams.nSize = self->ctx.baseUseN_; // N: cin
+#if (__NPU_ARCH__ == 5102)
     fixPipeParams.reluEn = self->ctx.tiling_->enRelu;
+    fixPipeParams.preReluMode = static_cast<ReluMode>(self->ctx.tiling_->enRelu);
+#endif
     // loop1_src_stride, c0_size, cin1
     fixPipeParams.srcStride = AlignUp16(self->ctx.baseUseM_); // src N stride, loop1_src_stride (unit: 32B)
     // 由于tiling切M的时候是hi*wi一个整体对齐到32B进行切分，可能无法保证切到一个完整的wi，而ub指令又有对齐要求，所以需要分块对齐搬运
