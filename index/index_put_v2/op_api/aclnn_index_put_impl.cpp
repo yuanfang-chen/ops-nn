@@ -1114,7 +1114,7 @@ aclnnStatus aclnnIndexPutImplGetWorkspaceSize(aclTensor *selfRef,
   bool isHighPrecision = accumulate && (selfRef->GetDataType() == op::DataType::DT_FLOAT16 || 
                                         selfRef->GetDataType() == op::DataType::DT_BF16 ||selfRef->GetDataType() == op::DataType::DT_INT8 
                                         || selfRef->GetDataType() == op::DataType::DT_UINT8);
-  bool isValueScalar = values->GetViewShape().isScalar();
+  bool isValueScalar = values->GetViewShape().IsScalar();
   bool isNonContiguous = isIndexPutV2 && nonContiguous && !isAiCpu && !isHighPrecision && !isValueScalar;    // 非连续+AiCore+IndexPutV2分支
   OP_LOGI("isIndexPutV2 is %s", isIndexPutV2 ? "true" : "false");
   OP_LOGI("nonContiguous is %s", nonContiguous ? "true" : "false");
