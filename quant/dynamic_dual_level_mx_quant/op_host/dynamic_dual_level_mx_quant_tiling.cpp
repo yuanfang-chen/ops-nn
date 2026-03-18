@@ -173,17 +173,18 @@ ge::graphStatus DynamicDualLevelMxQuantTiling::GetAndCheckShape()
 
     auto smoothScaleShapePtr = context_->GetInputShape(1);
     if (smoothScaleShapePtr != nullptr) {
-        auto smoothScaleShape = xShapePtr->GetStorageShape();
+        auto smoothScaleShape = smoothScaleShapePtr->GetStorageShape();
 
+        bool isScalar = smoothScaleShape.IsScalar() || (smoothScaleShape.GetDimNum() == 1 && smoothScaleShape.GetDim(0) == 1);
         OP_CHECK_IF(
-            !smoothScaleShape.IsScalar() && (smoothScaleShape.GetDimNum() != 1 ||
+            !isScalar && (smoothScaleShape.GetDimNum() != 1 ||
                 smoothScaleShape.GetDim(0) != xShape.GetDim(xShape.GetDimNum() - 1)),
             OP_LOGE(
                 context_->GetNodeName(),
                 "The size of smooth_scale [%ld] should match the size of the last axis of x [%ld], please check.",
                 smoothScaleShape.GetDim(0), xShape.GetDim(xShape.GetDimNum() - 1)),
             return ge::GRAPH_FAILED);
-        needSmoothScale = !smoothScaleShape.IsScalar();
+        needSmoothScale = !isScalar;
     }
 
     auto yShapePtr = context_->GetOutputShape(0);

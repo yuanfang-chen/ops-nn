@@ -354,7 +354,7 @@ __aicore__ inline void DynamicDualLevelMxQuantBase<xDtype, roundMode, needSmooth
     inQueue.EnQue(xLocal);
     if constexpr (needSmoothScale) {
         LocalTensor<xDtype> smoothScaleLocal = smoothScaleQueue.AllocTensor<xDtype>();
-        CopyToLocal(smoothScaleLocal, smoothScaleGm_[smoothScaleGmAddr], dataLen, inBurst);
+        CopyToLocal(smoothScaleLocal, smoothScaleGm_[smoothScaleGmAddr], dataLen, 1);
         smoothScaleQueue.EnQue(smoothScaleLocal);
     }
 }
@@ -391,6 +391,7 @@ __aicore__ inline void DynamicDualLevelMxQuantBase<xDtype, roundMode, needSmooth
     LocalTensor<uint8_t> level1Scale = level1ScaleQueue.AllocTensor<uint8_t>();
     LocalTensor<uint8_t> y = outQueue.AllocTensor<uint8_t>();
     LocalTensor<uint16_t> level1ScaleReciprocal = level1ScaleReciprocalBuf.Get<uint16_t>();
+    LocalTensor<xDtype> smoothScale;
 
     auto xUbAddr = (__ubuf__ xDtype*)x.GetPhyAddr();
     auto yUbAddr = (__ubuf__ uint8_t*)y.GetPhyAddr();
@@ -399,7 +400,7 @@ __aicore__ inline void DynamicDualLevelMxQuantBase<xDtype, roundMode, needSmooth
     auto level1ScaleReciprocalUbAddr = (__ubuf__ uint16_t*)level1ScaleReciprocal.GetPhyAddr();
     __ubuf__ xDtype* smoothScaleAddr = nullptr;
     if constexpr (needSmoothScale) {
-        LocalTensor<xDtype> smoothScale = smoothScaleQueue.DeQue<xDtype>();
+        smoothScale = smoothScaleQueue.DeQue<xDtype>();
         smoothScaleAddr = (__ubuf__ xDtype*)smoothScale.GetPhyAddr();
     }
 
@@ -436,6 +437,9 @@ __aicore__ inline void DynamicDualLevelMxQuantBase<xDtype, roundMode, needSmooth
     level1ScaleQueue.EnQue(level1Scale);
     outQueue.EnQue(y);
     inQueue.FreeTensor(x);
+    if constexpr (needSmoothScale) {
+        smoothScaleQueue.FreeTensor(smoothScale);
+    }
 }
 
 template <typename xDtype, AscendC::RoundMode roundMode, bool needSmoothScale>
@@ -479,13 +483,13 @@ __simd_vf__ inline void DynamicDualLevelMxQuantBase<xDtype, roundMode, needSmoot
         MicroAPI::Mul(x3, x3, smoothScale3, maskAll16);
 
         MicroAPI::DataCopy<xDtype, MicroAPI::PostLiteral::POST_MODE_UPDATE, Reg::StoreDist::DIST_NORM>(
-            xDstAddr, x0, vlForHalfNumber_);
+            xDstAddr, x0, vlForHalfNumber_, maskAll16);
         MicroAPI::DataCopy<xDtype, MicroAPI::PostLiteral::POST_MODE_UPDATE, Reg::StoreDist::DIST_NORM>(
-            xDstAddr, x1, vlForHalfNumber_);
+            xDstAddr, x1, vlForHalfNumber_, maskAll16);
         MicroAPI::DataCopy<xDtype, MicroAPI::PostLiteral::POST_MODE_UPDATE, Reg::StoreDist::DIST_NORM>(
-            xDstAddr, x2, vlForHalfNumber_);
+            xDstAddr, x2, vlForHalfNumber_, maskAll16);
         MicroAPI::DataCopy<xDtype, MicroAPI::PostLiteral::POST_MODE_UPDATE, Reg::StoreDist::DIST_NORM>(
-            xDstAddr, x3, vlForHalfNumber_);
+            xDstAddr, x3, vlForHalfNumber_, maskAll16);
     }
 }
 
