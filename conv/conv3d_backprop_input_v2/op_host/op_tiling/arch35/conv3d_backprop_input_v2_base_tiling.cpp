@@ -1043,7 +1043,11 @@ void Conv3DBackpropInputV2TilingArch35::PrintTilingData()
        << " enlarge: " << static_cast<uint32_t>(tiling.enlarge)
        << " hf32Flag: " << static_cast<uint32_t>(tiling.hf32Flag)
        << " initOutputFlag: " << static_cast<uint32_t>(tiling.initOutputFlag)
-       << " isBiasFullLoad: " << static_cast<uint32_t>(tiling.isBiasFullLoad) << " batch: " << tiling.batch
+       << " isBiasFullLoad: " << static_cast<uint32_t>(tiling.isBiasFullLoad) 
+       << " enableVecTrans: " << static_cast<uint32_t>(tiling.enableVecTrans) 
+       << " enableFullLoad: " << static_cast<uint32_t>(tiling.enableFullLoad) 
+       << " quantMode: " << static_cast<uint32_t>(tiling.quantMode)
+       << " batch: " << tiling.batch
        << " cin: " << tiling.cin << " cout: " << tiling.cout << " cinG: " << tiling.cinG
        << " coutG: " << tiling.coutG << " cout1: " << tiling.cout1 << " cin1: " << tiling.cin1
        << " cout1G: " << tiling.cout1G << " cin1G: " << tiling.cin1G << " dout: " << tiling.dout
@@ -1065,8 +1069,29 @@ void Conv3DBackpropInputV2TilingArch35::PrintTilingData()
        << " stepM: " << tiling.stepM << " stepN: " << tiling.stepN << " stepKa: " << tiling.stepKa
        << " stepKb: " << tiling.stepKb << " singleIterateDk: " << tiling.singleIterateDk
        << " singleCoreBatch: " << tiling.singleCoreBatch << " singleCoreM: " << tiling.singleCoreM
-       << " enableVecTrans: " << static_cast<uint32_t>(tiling.enableVecTrans)
        << " kSCoutFullLoad: " << ksTiling.kSCoutFullLoad << " kSUseWorkSpace: " << ksTiling.kSUseWorkSpace;
+    OP_LOGD(opName_, "api tiling: %s", ss.str().c_str());
+}
+
+void Conv3DBackpropInputV2TilingArch35::PrintRunInfoData() {
+    std::stringstream ss;
+    ss << "batch_n: " << runInfo_.batch_n << " groups: " << runInfo_.groups << " real_g: " << runInfo_.real_g
+       << " dedx_cin: " << runInfo_.dedx_cin << " dedx_cin_g: " << runInfo_.dedx_cin_g
+       << " dedx_cin1: " << runInfo_.dedx_cin1 << " dedx_cin1_g: " << runInfo_.dedx_cin1_g
+       << " dedy_cout: " << runInfo_.dedy_cout << " dedy_cout_g: " << runInfo_.dedy_cout_g
+       << " dedy_cout1: " << runInfo_.dedy_cout1 << " dedy_cout1_g: " << runInfo_.dedy_cout1_g
+       << " dedx_d: " << runInfo_.dedx_d << " dedx_h: " << runInfo_.dedx_h
+       << " dedx_w: " << runInfo_.dedx_w << " dedy_d: " << runInfo_.dedy_d
+       << " dedy_h: " << runInfo_.dedy_h << " dedy_w: " << runInfo_.dedy_w
+       << " kernel_d: " << runInfo_.kernel_d << " kernel_h: " << runInfo_.kernel_h
+       << " kernel_w: " << runInfo_.kernel_w << " stride_d: " << runInfo_.stride_d
+       << " stride_h: " << runInfo_.stride_h << " stride_w: " << runInfo_.stride_w
+       << " pad_t: " << runInfo_.pad_t  <<" pad_h: "<<runInfo_.pad_h<<" pad_b:"<<runInfo_.pad_b<<" pad_u:"<<runInfo_.pad_u<<" pad_d:"<<runInfo_.pad_d<<" pad_l:"<<runInfo_.pad_l<<" pad_r:"<<runInfo_.pad_r
+       <<" backprop_pad_t:"<<runInfo_.backprop_pad_t<<" backprop_pad_h:"<<runInfo_.backprop_pad_h<<" backprop_pad_b:"<<runInfo_.backprop_pad_b<<" backprop_pad_u:"<<runInfo_.backprop_pad_u<<" backprop_pad_d:"<<runInfo_.backprop_pad_d<<" backprop_pad_l:"<<runInfo_.backprop_pad_l<<" backprop_pad_r:"<<runInfo_.backprop_pad_r
+       <<" dilation_d:"<<runInfo_.dilation_d<<" dilation_h:"<<runInfo_.dilation_h<<" dilation_w:"<<runInfo_.dilation_w
+       << " enlarge: " << runInfo_.enlarge << " hf32_flag: " << runInfo_.hf32_flag << " initOutputFlag: " << runInfo_.initOutputFlag
+       << " enRelu: " << runInfo_.enRelu << " quantMode: " << runInfo_.quantMode << " outBackpropFormat: " << runInfo_.outBackpropFormat
+       << " filterFormat: " << runInfo_.filterFormat << " yFormat: " << runInfo_.yFormat;
     OP_LOGD(opName_, "api tiling: %s", ss.str().c_str());
 }
 
