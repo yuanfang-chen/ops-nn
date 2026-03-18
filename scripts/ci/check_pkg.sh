@@ -15,12 +15,12 @@
 
 current_dir=$(pwd)
 variables_cmake="cmake/variables.cmake"
-pr_file=$(realpath "${1:-pr_filelist.txt}")
 # 提取 OP_CATEGORY_LIST 的值
 op_category_list=$(grep -oP 'set\(OP_CATEGORY_LIST\s*\K".*"' $current_dir/$variables_cmake | sed 's/"//g')
 IFS=' ' read -r -a op_categories <<< "$op_category_list"
 
 THREAD_NUM="-j16"
+pr_file="pr_filelist.txt"
 while [[ $# -gt 0 ]]; do
     case "$1" in
         -j)
@@ -36,7 +36,12 @@ while [[ $# -gt 0 ]]; do
             THREAD_NUM="$1"
             shift
             ;;
+        -*)
+            echo "Unknown option: $1"
+            shift
+            ;;
         *)
+            pr_file=$(realpath "${1:-pr_filelist.txt}")
             shift
             ;;
     esac
