@@ -9,7 +9,7 @@
 # INCLUDING BUT NOT LIMITED TO NON-INFRINGEMENT, MERCHANTABILITY, OR FITNESS FOR A PARTICULAR PURPOSE.
 # See LICENSE in the root of the software repository for the full text of the License.
 # ----------------------------------------------------------------------------
-__golden__ = {
+__input__ = {
         "kernel": {
             "sparse_tensor_dense_mat_mul": "sparse_tensor_dense_mat_mul_inputs"
         }
@@ -39,7 +39,7 @@ def sparse_tensor_dense_mat_mul_inputs(x1_indices, x1_values, x1_shape, x2, adjo
     x1_indices = generate_np_x1_indices(
         x1row, x1col, nnz, ori_x1_indices.dtype)
 
-    return (x1_indices, x1_values, x1_shape, x2), (x1_indices, x1_values, x1_shape, x2)
+    return x1_indices, x1_values, x1_shape, x2
 
 def generate_np_x1_indices(num_rows: int, num_cols: int, nnz: int, idx_dtype: np.dtype):
     if num_rows == 0 or num_cols == 0:

@@ -9,7 +9,7 @@
 # INCLUDING BUT NOT LIMITED TO NON-INFRINGEMENT, MERCHANTABILITY, OR FITNESS FOR A PARTICULAR PURPOSE.
 # See LICENSE in the root of the software repository for the full text of the License.
 # ----------------------------------------------------------------------------
-__inputs__ = {
+__input__ = {
         "kernel": {
             "weight_quant_batch_matmul_v2": "weight_quant_batch_matmul_v2_inputs"
         }
