@@ -890,7 +890,7 @@ static const aclTensor* IndexPutV2Process(const aclTensor* selfCast, const aclTe
     const aclTensor* tmp = selfCast;
     if (isNonContiguous) {
         allIndicesTensorList = executor->AllocTensorList(allDefinedIndices.data(), allDefinedIndices.size());
-        if (values->GetViewShape().IsScalar()) {
+        if (valuesCast->GetViewShape().IsScalar()) {
           bool iscontiguousIdx = CheckIfContiguous(indices, definedIndices, allIndices, executor);
           valueBroadcast = valuesToBroadcastArch3510(selfCast, definedIndices, valuesCast, masks,
                                                         iscontiguousIdx, executor);     
@@ -1125,7 +1125,6 @@ aclnnStatus aclnnIndexPutImplGetWorkspaceSize(aclTensor *selfRef,
   OP_LOGI("nonContiguous is %s", nonContiguous ? "true" : "false");
   OP_LOGI("isAiCpu is %s", isAiCpu ? "true" : "false");
   OP_LOGI("isHighPrecision is %s", isHighPrecision ? "true" : "false");
-  OP_LOGI("isValueScalar is %s", isValueScalar ? "true" : "false");
   OP_LOGI("isNonContiguous is %s", isNonContiguous ? "true" : "false");
   int64_t indicesSize = static_cast<int64_t>(indices->Size());
   int64_t selfSize = selfCast->GetViewShape().GetDimNum();
