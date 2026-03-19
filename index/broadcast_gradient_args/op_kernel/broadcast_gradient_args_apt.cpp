@@ -13,6 +13,7 @@
  * \brief
  */
 
+#define ASCENDC_DUMP 0
 #include "./arch35/broadcast_gradient_args_perf.h"
 #include "./arch35/broadcast_gradient_args_scalar.h"
 
