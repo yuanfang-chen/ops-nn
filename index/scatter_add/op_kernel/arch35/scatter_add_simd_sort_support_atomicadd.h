@@ -23,6 +23,7 @@ using namespace AscendC;
 using namespace ScatterAddCommon;
 
 constexpr uint32_t SORT_PADDING = 64;
+static constexpr uint32_t DOUBLE = 2;
 constexpr AscendC::MicroAPI::CastTrait castTraitU32U16 = {
     AscendC::MicroAPI::RegLayout::ZERO,
     AscendC::MicroAPI::SatMode::NO_SAT,
@@ -59,7 +60,7 @@ private:
 
     TQue<QuePosition::VECIN, 1> updatesQueue_;
     TQue<QuePosition::VECIN, 1> indicesQueue_;
-    TQue<QuePosition::VECOUT, 1> outQueueRes_;
+    TQue<QuePosition::VECOUT, DOUBLE> outQueueRes_;
     TBuf<QuePosition::VECCALC> castIndicesQue_;
     TBuf<QuePosition::VECCALC> sortIndicesQue_;
     TBuf<QuePosition::VECCALC> updatesOriginIdexQue_;
@@ -82,7 +83,7 @@ __aicore__ inline void ScatterAddSIMDSortSupportAtomicAdd<T, U, CAST_T, updatesI
 
     pipe_.InitBuffer(indicesQueue_, 1, ops::CeilAlign(tilingData_.ubFactorRow * sizeof(U), UB_AGLIN_VALUE));
     pipe_.InitBuffer(updatesQueue_, 1, ops::CeilAlign(tilingData_.ubFactorRow * tilingData_.ubFactorCol * sizeof(T), UB_AGLIN_VALUE));
-    pipe_.InitBuffer(outQueueRes_, 1, tilingData_.ubFactorRow * tilingData_.ubFactorCol * sizeof(T));
+    pipe_.InitBuffer(outQueueRes_, DOUBLE, tilingData_.ubFactorRow * tilingData_.ubFactorCol * sizeof(T));
     pipe_.InitBuffer(updatesOriginIdexQue_, ops::CeilAlign(tilingData_.ubFactorRow * sizeof(uint32_t), UB_AGLIN_VALUE));
     pipe_.InitBuffer(uniqueIdCountQue_, ops::CeilAlign(tilingData_.ubFactorRow * sizeof(int32_t), UB_AGLIN_VALUE) + SORT_PADDING);
     if constexpr (castType == CAST_0) {
