@@ -44,10 +44,13 @@ inline static const std::array<aclTensor*, ADD_RMS_NORM_DYNAMIC_QUANT_OUT_NUM> A
     Shape dummyShape({1});
 
     auto y1Out = executor->AllocTensor(x1->GetViewShape(), op::DataType(dstType), op::Format::FORMAT_ND);
+    OP_CHECK_NULL(y1Out, OP_LOGE("AddRmsNormDynamicQuant", "AllocTensor for y1Out failed."); return {nullptr, nullptr, nullptr});
     auto xOut = executor->AllocTensor(x1->GetViewShape(), x1->GetDataType(), op::Format::FORMAT_ND);
+    OP_CHECK_NULL(xOut, OP_LOGE("AddRmsNormDynamicQuant", "AllocTensor for xOut failed."); return {nullptr, nullptr, nullptr});
     auto y2Out = out2Flag ?
                      executor->AllocTensor(x1->GetViewShape(), op::DataType(dstType), op::Format::FORMAT_ND) :
                      executor->AllocTensor(dummyShape, op::DataType(dstType), op::Format::FORMAT_ND);
+    OP_CHECK_NULL(y2Out, OP_LOGE("AddRmsNormDynamicQuant", "AllocTensor for y2Out failed."); return {nullptr, nullptr, nullptr});
 
     OP_LOGD(
         "y1Out=[%s], y2Out=[%s], xOut=[%s].", op::ToString(y1Out->GetViewShape()).GetString(),
