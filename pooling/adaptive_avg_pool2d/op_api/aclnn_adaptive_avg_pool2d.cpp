@@ -392,7 +392,7 @@ aclnnStatus aclnnAdaptiveAvgPool2dGetWorkspaceSize(
     auto uniqueExecutor = CREATE_EXECUTOR();
     CHECK_RET(uniqueExecutor.get() != nullptr, ACLNN_ERR_INNER_CREATE_EXECUTOR);
 
-    if (self->IsEmpty()) {
+    if (self->IsEmpty() || Ops::NN::AclnnUtil::IsRegbase() && out->IsEmpty()) {
         *workspaceSize = 0;
         uniqueExecutor.ReleaseTo(executor);
         return ACLNN_SUCCESS;
