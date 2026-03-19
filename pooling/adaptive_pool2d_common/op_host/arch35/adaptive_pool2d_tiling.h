@@ -95,6 +95,7 @@ protected:
                                     size_t output_size_len, size_t input_dim_num);
     ge::graphStatus CheckNpuArch();
     uint64_t CalKernelSizeOneDimMax(uint64_t inSize, uint64_t outSize);
+    ge::graphStatus AdaptivePool2dBaseTiling::CheckOutDims();
 };
 
 }// namespace optiling
