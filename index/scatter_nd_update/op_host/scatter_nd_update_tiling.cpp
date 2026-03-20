@@ -23,6 +23,7 @@
 #include "log/log.h"
 #include "platform/platform_info.h"
 #include "tiling/tiling_api.h"
+#include "register/op_impl_registry.h"
 
 namespace optiling {
 
@@ -36,7 +37,7 @@ static ge::graphStatus Tiling4ScatterNdUpdate(gert::TilingContext* context) {
 ge::graphStatus TilingPrepareScatterNdUpdateForAscendC(gert::TilingParseContext* context)
 {
     OP_LOGD(context->GetNodeName(), "Start init ScatterNdUpdate Tiling.");
-    auto compile_info = reinterpret_cast<ScatterNdUpdateCompileInfo*>(context->GetCompileInfo());
+    auto compile_info = context->GetCompiledInfo<ScatterNdUpdateCompileInfo>();
     OP_CHECK_NULL_WITH_CONTEXT(context, compile_info);
     auto platformInfo = context->GetPlatformInfo();
     OP_CHECK_NULL_WITH_CONTEXT(context, platformInfo);
