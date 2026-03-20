@@ -34,6 +34,7 @@ constexpr uint32_t UB_BUFFER_NUMBER = 4; // ub上分成4块buffer
 constexpr uint32_t UB_RESTBYTES = UB_CALSIZE * sizeof(float) * UB_BUFFER_NUMBER;
 constexpr uint32_t CV_PARAll_NUM = 4;
 constexpr size_t SUPPORT_DIM = 2;
+constexpr uint32_t SYS_WORKSPACE_SIZE = 16U * 1024U * 1024U;
 
 }
 
@@ -312,7 +313,6 @@ ge::graphStatus QuantBatchMatmulV4MsdTiling::DoOpTiling()
 
 bool QuantBatchMatmulV4MsdTiling::DoOpTilingPerChannel()
 {
-    constexpr uint32_t SYS_WORKSPACE_SIZE = 16U * 1024U * 1024U;
     SetTransAttr(trans_);
     isUbQuant_ = false;
     OP_LOGE_IF(!QuantBatchMatmulV3BasicTiling::DoBasicTiling(), ge::GRAPH_FAILED, inputParams_.opName, "DoBasicTiling failed.");
@@ -359,10 +359,7 @@ void QuantBatchMatmulV4MsdTiling::SetMatmulTilingFromBasicTiling()
 
 bool QuantBatchMatmulV4MsdTiling::DoOpTilingPerGroup()
 {
-    constexpr uint32_t SYS_WORKSPACE_SIZE = 16U * 1024U * 1024U;
     constexpr uint32_t vBaseMSize = 32;
-    uint32_t singleN = 256;
-    uint32_t singleM = 128;
     tilingData_->coreNum = compileInfo_.aicNum;
     tilingData_->groupSize = inputParams_.groupSize;
     tilingData_->kSize = inputParams_.kSize;
@@ -375,7 +372,8 @@ bool QuantBatchMatmulV4MsdTiling::DoOpTilingPerGroup()
     if(!SetMatmulTilingPerGroup()) {
         return false;
     }
-    workspaceSize_ = SYS_WORKSPACE_SIZE + CV_PARAll_NUM * compileInfo_.aicNum * singleN * singleM * sizeof(int16_t);
+    uint64_t baseSize = tilingData_.matmulTiling.baseM * tilingData_.matmulTiling.baseN;
+    workspaceSize_ = SYS_WORKSPACE_SIZE + CV_PARAll_NUM * compileInfo_.aicNum * baseSize * sizeof(int16_t);
     return true;
 }
 
