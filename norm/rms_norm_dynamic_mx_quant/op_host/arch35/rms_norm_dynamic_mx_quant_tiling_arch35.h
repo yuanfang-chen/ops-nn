@@ -78,6 +78,7 @@ constexpr int32_t TEMPLATE_FULL_LOAD_GENERAL_PRIORITY = 100;
 
 // ============== TilingKey ==============
 constexpr int64_t TILINGKEY_FULL_LOAD_GENERAL = 1000;
+constexpr int64_t TILING_KEY_FULL_LOAD_OPTIMIZE = 10000;
 
 // ============== Dtype Support ==============
 const std::set<ge::DataType> X_SUPPORT_DTYPE_SET = {ge::DT_FLOAT16, ge::DT_BF16};
@@ -107,6 +108,7 @@ TILING_DATA_FIELD_DEF(int64_t, totalNMxBlockNum);
 TILING_DATA_FIELD_DEF(int64_t, needPadN);
 TILING_DATA_FIELD_DEF(int64_t, needPadScale);
 TILING_DATA_FIELD_DEF(int64_t, scaleAlg);
+TILING_DATA_FIELD_DEF(int64_t, roundMode);
 TILING_DATA_FIELD_DEF(int64_t, hasInputBeta);
 TILING_DATA_FIELD_DEF(int64_t, hasOutputRstd);
 TILING_DATA_FIELD_DEF(float, epsilon);
@@ -116,6 +118,7 @@ END_TILING_DATA_DEF;
 
 // ============== Register TilingData ==============
 REGISTER_TILING_DATA_CLASS(RmsNormDynamicMxQuant, RmsNormDynamicMxQuantFullLoadGeneralTilingData);
+// REGISTER_TILING_DATA_CLASS(RmsNormDynamicMxQuant_10000, RmsNormDynamicMxQuantFullLoadGeneralTilingData);
 
 // ============== CompileInfo ==============
 struct RmsNormDynamicMxQuantCompileInfo {
@@ -189,7 +192,7 @@ protected:
     ge::graphStatus GetAttr();
     ge::graphStatus CheckShape();
     RoundModeList GetRoundMode(const std::string& roundMode);
-    bool IsOptimizeCondition();
+    bool IsOptimizeCondition() const;
 
     int64_t totalCoreNum_{0};
     int64_t usedCoreNum_{0};

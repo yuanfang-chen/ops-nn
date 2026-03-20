@@ -66,6 +66,12 @@ ge::graphStatus RmsNormDynamicMxQuantFullLoadGeneralTiling::DoOpTiling()
                            (totalNMxBlockAligned * DOUBLE_BUFFER * FP16_BYTES + binAddTmpLen * FP32_BYTES +
                             FP32_BYTES * 3 + totalNMxBlockAligned * FP16_BYTES + totalNMxBlockAligned * DOUBLE_BUFFER +
                             totalNMxBlockNumAlignedTwo * FP16_BYTES * (4 + needPadScale) + totalNMxBlockAligned);
+    if (Y_SUPPORT_DTYPE_FP4_SET.count(yDtype_) != 0) {
+        mUbFactorMax = (ubSize_ - gammaBetaUbSize - blockAlignReserve - 3 * totalNMxBlockAligned * DOUBLE_BUFFER) /
+                       (totalNMxBlockAligned * DOUBLE_BUFFER * FP16_BYTES + binAddTmpLen * FP32_BYTES + FP32_BYTES * 3 +
+                        totalNMxBlockAligned * FP16_BYTES + totalNMxBlockAligned / 2 * DOUBLE_BUFFER +
+                        totalNMxBlockNumAlignedTwo * FP16_BYTES * (4 + needPadScale) + totalNMxBlockAligned);
+    }
 
     OP_CHECK_IF(
         mUbFactorMax < 1,
@@ -91,6 +97,7 @@ ge::graphStatus RmsNormDynamicMxQuantFullLoadGeneralTiling::DoOpTiling()
     tilingData_.set_needPadN(needPadN);
     tilingData_.set_needPadScale(needPadScale);
     tilingData_.set_scaleAlg(scaleAlg_);
+    tilingData_.set_roundMode(roundMode_);
     tilingData_.set_hasInputBeta(hasInputBeta_);
     tilingData_.set_hasOutputRstd(hasOutputRstd_);
     tilingData_.set_epsilon(epsilon_);
@@ -107,6 +114,9 @@ ge::graphStatus RmsNormDynamicMxQuantFullLoadGeneralTiling::DoOpTiling()
 
 uint64_t RmsNormDynamicMxQuantFullLoadGeneralTiling::GetTilingKey() const
 {
+    if (IsOptimizeCondition()) {
+        return TILING_KEY_FULL_LOAD_OPTIMIZE;
+    }
     return TILINGKEY_FULL_LOAD_GENERAL;
 }
 
