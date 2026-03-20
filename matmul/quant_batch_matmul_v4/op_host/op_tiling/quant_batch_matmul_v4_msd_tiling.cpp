@@ -372,7 +372,7 @@ bool QuantBatchMatmulV4MsdTiling::DoOpTilingPerGroup()
     if(!SetMatmulTilingPerGroup()) {
         return false;
     }
-    uint64_t baseSize = tilingData_.matmulTiling.baseM * tilingData_.matmulTiling.baseN;
+    uint64_t baseSize = tilingData_->matmulTiling.baseM * tilingData_->matmulTiling.baseN;
     workspaceSize_ = SYS_WORKSPACE_SIZE + CV_PARAll_NUM * compileInfo_.aicNum * baseSize * sizeof(int16_t);
     return true;
 }
