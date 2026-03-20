@@ -434,7 +434,9 @@ ge::graphStatus ScatterAddTiling::TilingSimdSupportAtomicAddSortCompute()
     GetCastType();
 
     uint64_t baseCol = BASE_A_SIZE / updatesDtypeSize_;             // 列按BASE_A_SIZE切分
+    std::cout << "1====baseCol=" << baseCol << std::endl;
     DoBlockTiling(baseCol);                                         // 计算每个核切分的数量，分别按行/列分整核/尾核
+    std::cout << "2====normBlockCol_=" << normBlockCol_ << std::endl;
     if (normBlockCol_ * updatesDtypeSize_ <= COL_LIMIT_SIZE) {      // 如果整核列数小于设定值（1024B），则将baseCol 与normBlockCol_保持一致
         baseCol = normBlockCol_;
     }
@@ -448,6 +450,7 @@ ge::graphStatus ScatterAddTiling::TilingSimdSupportAtomicAddSortCompute()
                           (baseCol * updatesDtypeSize_ + indicesDtypeSize_ + indicesCastDtypeSize_);
     uint64_t baseRow = maxBaseRow;
     if (coreMaxRow < baseRow) {    // 在单循环行数超过block行数时，将单循环行数缩小至block行数，并重新计算单循环列数
+        std::cout << "3====coreMaxRow=" << coreMaxRow << "baseRow=" << baseRow << std::endl;
         baseRow = coreMaxRow;
         baseCol = (ubSize_ - BUFFER_NUM_SIMD_SORT * (ubBlock + baseRow * (indicesDtypeSize_ + indicesCastDtypeSize_))) /
                   BUFFER_NUM_SIMD_SORT / (baseRow * updatesDtypeSize_);
@@ -456,6 +459,7 @@ ge::graphStatus ScatterAddTiling::TilingSimdSupportAtomicAddSortCompute()
 
     // ub split for sort case
     ubFactorRow_ = CalBestBaseSize(1, maxBaseRow);   // 通过二分法计算排序情况下的单循环行数
+    std::cout << "4====ubFactorRow_=" << ubFactorRow_ << std::endl;
     if (coreMaxRow < ubFactorRow_) {                 // coreMaxRow < ubFactorRow_时刷新单循环行数，并重新计算单循环列数
         ubFactorRow_ = coreMaxRow;                   
         uint64_t indicesSortBufCnt = 2;
@@ -467,6 +471,7 @@ ge::graphStatus ScatterAddTiling::TilingSimdSupportAtomicAddSortCompute()
                                   Ops::Base::CeilAlign(ubFactorRow_ * sizeof(uint32_t), ubBlock) * indicesSortBufCnt -
                                   Ops::Base::CeilAlign(sortNeedTmpSize, ubBlock) - SORT_STAT_PADDING - SORT_STAT_PADDING;
         } else {
+            std::cout << "5====ubFactorRow_=" << ubFactorRow_ << std::endl;
             uint64_t sortNeedTmpSize = static_cast<uint64_t>(GetSortTmpSize(indicesCastDtype_, ubFactorRow_, false));
             remainSize = ubSize_ - Ops::Base::CeilAlign(ubFactorRow_ * indicesCastDtypeSize_, ubBlock) -
                                   Ops::Base::CeilAlign(ubFactorRow_ * indicesDtypeSize_, ubBlock) * BUFFER_NUM_SIMD_SORT -
