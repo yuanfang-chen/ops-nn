@@ -69,13 +69,12 @@ static inline bool IsSocVersionSupportBf16()
     return curArch == NpuArch::DAV_2201 || Ops::NN::AclnnUtil::IsRegbase(curArch);
 }
 
-static inline bool CheckDtypeValid(const aclTensor* self, const op::DataType dtype, const aclTensor* out)
+static inline bool CheckDtypeConvertValid(const aclTensor* self, const op::DataType dtype, const aclTensor* out)
 {
     const std::initializer_list<DataType> DTYPE_SUPPORT_LIST = DTYPE_SUPPORT_LIST_910B_C;
 
     OP_CHECK_DTYPE_NOT_SUPPORT(self, DTYPE_SUPPORT_LIST, return false);
     OP_CHECK_DTYPE_NOT_SUPPORT(out, DTYPE_SUPPORT_LIST, return false);
-    OP_CHECK_DTYPE_NOT_MATCH(out, dtype, return false);
     OP_CHECK(
         CheckType(dtype, DTYPE_SUPPORT_LIST),
         OP_LOGE(
@@ -101,6 +100,15 @@ static inline bool CheckDtypeValid(const aclTensor* self, const op::DataType dty
             op::ToString(selfDtype).GetString(), op::ToString(DTYPE_CONVERT_LIST).GetString(),
             op::ToString(dtype).GetString()),
         return false);
+    return true;
+}
+
+static inline bool CheckDtypeValid(const aclTensor* self, const op::DataType dtype, const aclTensor* out)
+{
+    OP_CHECK_DTYPE_NOT_MATCH(out, dtype, return false);
+    if (Ops::NN::AclnnUtil::IsRegbase()) {
+        return CheckDtypeConvertValid(self, dtype, out);
+    }
     return true;
 }
 
@@ -244,12 +252,23 @@ static aclnnStatus aclnnLinalgVectorA3(const aclTensor* selfContiguous, InputPar
     auto epsilon = static_cast<float>(0);
 
     const aclTensor* normOut;
-    if(CheckOrdValue(inputParams.ord)) {
+    bool isPromoteValid = CheckDtypeConvertValid(inputParams.self, op::ToOpDataType(inputParams.dtype), inputParams.out);
+    bool isOrdValid = CheckOrdValue(inputParams.ord);
+    if(isOrdValid && isPromoteValid) {
         op::DataType promoteType = op::PromoteType(inputParams.self->GetDataType(), inputParams.out->GetDataType());
         auto selfContiguousCast = l0op::Cast(selfContiguous, promoteType, executor);
         CHECK_RET(selfContiguousCast != nullptr, ACLNN_ERR_INNER_NULLPTR);
 
         normOut = l0op::LpNormV2(selfContiguousCast, selfContiguousCast, CalculateOrdValue(inputParams.ord), inputParams.dims, inputParams.keepDims, epsilon, executor);
+        CHECK_RET(normOut != nullptr, ACLNN_ERR_INNER_NULLPTR);
+    } else if (CheckOrdValue(inputParams.ord) && !isPromoteValid) {
+        auto selfContiguousCast = l0op::Cast(selfContiguous, op::DataType::DT_FLOAT, executor);
+        CHECK_RET(selfContiguousCast != nullptr, ACLNN_ERR_INNER_NULLPTR);
+
+        normOut = l0op::LpNormV2(selfContiguousCast, selfContiguousCast, CalculateOrdValue(inputParams.ord), inputParams.dims, inputParams.keepDims, epsilon, executor);
+        CHECK_RET(normOut != nullptr, ACLNN_ERR_INNER_NULLPTR);
+
+        normOut = l0op::Cast(normOut, inputParams.out->GetDataType(), executor);
         CHECK_RET(normOut != nullptr, ACLNN_ERR_INNER_NULLPTR);
     } else {
         auto selfContiguousCast = l0op::Cast(selfContiguous, op::DataType::DT_FLOAT, executor);
@@ -289,9 +308,17 @@ aclnnStatus aclnnLinalgVectorNormGetWorkspaceSize(
     if (self->IsEmpty() || out->IsEmpty()) {
         *workspaceSize = static_cast<uint64_t>(0);
         if (!out->IsEmpty()) {
-            auto output = uniqueExecutor.get()->AllocTensor(out->GetViewShape(), out->GetDataType());
+            aclTensor* output;
+            if (!CheckType(out->GetDataType(), DTYPE_SUPPORT_LIST_910B_C)) {
+                output = uniqueExecutor.get()->AllocTensor(out->GetViewShape(), op::DataType::DT_FLOAT);
+            } else {
+                output = uniqueExecutor.get()->AllocTensor(out->GetViewShape(), out->GetDataType());
+            }
             auto zeroOut = l0op::ZerosLike(output, uniqueExecutor.get());
             CHECK_RET(zeroOut != nullptr, ACLNN_ERR_INNER_NULLPTR);
+            if  (!CheckType(out->GetDataType(), DTYPE_SUPPORT_LIST_910B_C)) {
+                zeroOut = l0op::Cast(zeroOut, out->GetDataType(), uniqueExecutor.get());
+            }
             auto viewCopyOut = l0op::ViewCopy(zeroOut, out, uniqueExecutor.get());
             CHECK_RET(viewCopyOut != nullptr, ACLNN_ERR_INNER_NULLPTR);
             *workspaceSize = uniqueExecutor->GetWorkspaceSize();
