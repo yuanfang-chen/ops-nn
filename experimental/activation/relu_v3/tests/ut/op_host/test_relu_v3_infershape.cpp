@@ -112,6 +112,35 @@ TEST_F(ReluV3InfershapeTest, success_with_dynamic_unknown_dim_skips_static_check
         Ops::Base::ToString(expect));
 }
 
+TEST_F(ReluV3InfershapeTest, success_when_all_dims_dynamic_unknown)
+{
+    auto impl = gert::OpImplRegistry::GetInstance().GetOpImpl("ReluV3");
+    ASSERT_NE(impl, nullptr);
+    const auto inferShapeFunc = impl->infer_shape;
+
+    gert::StorageShape xShape = {{-1, -1}, {-1, -1}};
+    gert::StorageShape yShape = {{}, {}};
+    gert::StorageShape maskShape = {{}, {}};
+
+    auto holder = gert::InferShapeContextFaker()
+                      .NodeIoNum(1, 2)
+                      .IrInstanceNum({1})
+                      .InputShapes({&xShape})
+                      .OutputShapes({&yShape, &maskShape})
+                      .NodeInputTd(0, ge::DT_FLOAT, ge::FORMAT_ND, ge::FORMAT_ND)
+                      .NodeOutputTd(0, ge::DT_FLOAT, ge::FORMAT_ND, ge::FORMAT_ND)
+                      .NodeOutputTd(1, ge::DT_UINT1, ge::FORMAT_ND, ge::FORMAT_ND)
+                      .Build();
+
+    ASSERT_EQ(inferShapeFunc(holder.GetContext<gert::InferShapeContext>()), ge::GRAPH_SUCCESS);
+
+    gert::Shape expect = {-1, -1};
+    ASSERT_EQ(Ops::Base::ToString(*holder.GetContext<gert::InferShapeContext>()->GetOutputShape(0)),
+        Ops::Base::ToString(expect));
+    ASSERT_EQ(Ops::Base::ToString(*holder.GetContext<gert::InferShapeContext>()->GetOutputShape(1)),
+        Ops::Base::ToString(expect));
+}
+
 TEST_F(ReluV3InfershapeTest, fail_when_input_rank_zero)
 {
     auto impl = gert::OpImplRegistry::GetInstance().GetOpImpl("ReluV3");

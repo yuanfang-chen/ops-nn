@@ -99,7 +99,9 @@ static void RunReluV3Tiling(gert::StorageShape& xShape, gert::StorageShape& ySha
 
     ASSERT_EQ(tiling_func(tiling_context), ge::GRAPH_SUCCESS);
 
-    auto* tiling = reinterpret_cast<const ReluV3TilingData*>(param->GetData());
+    auto* raw_tiling = tiling_context->GetRawTilingData();
+    ASSERT_NE(raw_tiling, nullptr);
+    auto* tiling = reinterpret_cast<const ReluV3TilingData*>(raw_tiling->GetData());
     ASSERT_NE(tiling, nullptr);
     outTiling = *tiling;
     outTilingKey = tiling_context->GetTilingKey();
