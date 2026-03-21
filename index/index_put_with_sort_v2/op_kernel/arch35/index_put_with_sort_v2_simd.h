@@ -435,7 +435,7 @@ __aicore__ inline void IndexPutWithSortV2SIMDKernel<SELF_TYPE, IDX_TYPE, ACCUMUL
             auto addrOfst = i * vfLen;
             DataCopy(valueSumReg, valueSumAddr + addrOfst);
             AscendC::MicroAPI::Cast<SELF_TYPE, CAST_TYPE, castTraitFloatTo16>(valueResultReg, valueSumReg, valueMaskReg);
-            DataCopy(valueResultAddr + addrOfst, valueResultReg, valueMaskReg);
+            DataCopy<SELF_TYPE, MicroAPI::StoreDist::DIST_PACK_B32>(valueResultAddr + addrOfst, valueResultReg, valueMaskReg);
         }
     }
     valueSumQue_.EnQue(valueResult);
