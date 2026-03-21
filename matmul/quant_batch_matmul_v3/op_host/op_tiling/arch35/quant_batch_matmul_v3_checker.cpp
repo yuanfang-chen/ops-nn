@@ -781,7 +781,7 @@ but it is %zu while n is %lu.",
 
 bool QuantBatchMatmulV3Checker::ExtraInputCheck() const
 {
-    OP_TILING_CHECK(!IsLowFloatInputType(inputParams_.aDtype) &&
+    OP_TILING_CHECK(IsLowFloatInputType(inputParams_.aDtype) &&
                     context_->GetOptionalInputShape(GetOffsetIdx()) != nullptr,
                     CUBE_INNER_ERR_REPORT(inputParams_.opName, "Not support offset with input dtype(%s) yet.",
                                           ge::TypeUtils::DataTypeToSerialString(inputParams_.aDtype).c_str()),
