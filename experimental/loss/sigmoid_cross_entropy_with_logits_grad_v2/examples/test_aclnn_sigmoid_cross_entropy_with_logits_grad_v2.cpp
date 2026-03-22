@@ -197,7 +197,14 @@ int main() {
 
   // 4. 同步等待任务执行结束
   ret = aclrtSynchronizeStream(stream);
-  CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("aclrtSynchronizeStream failed. ERROR: %d\n", ret); return ret);
+  if (ret != ACL_SUCCESS) {
+    const char* err_msg = aclGetRecentErrMsg();
+    LOG_PRINT("aclrtSynchronizeStream failed. ERROR: %d\n", ret);
+    if (err_msg != nullptr) {
+      LOG_PRINT("Recent error: %s\n", err_msg);
+    }
+    return ret;
+  }
 
   // 5. 获取输出的值
   auto size = GetShapeSize(commonShape);
