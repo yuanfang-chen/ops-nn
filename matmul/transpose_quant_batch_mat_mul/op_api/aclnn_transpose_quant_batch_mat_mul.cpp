@@ -159,7 +159,7 @@ static bool CheckPermValid(const aclIntArray* permX1, const aclIntArray* permX2,
         return false;
     }
     if (!allowedPermX2) {
-        OP_LOGE(ACLNN_ERR_PARAM_INVALID, permX2ErrorInfo);
+        OP_LOGE(ACLNN_ERR_PARAM_INVALID, permX2ErrorInfo.c_str());
         return false;
     }
     if (!allowedPermY) {
