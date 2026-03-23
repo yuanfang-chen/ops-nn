@@ -60,7 +60,7 @@ public:
 #if defined(__NPU_ARCH__) && (__NPU_ARCH__ == 3510) || defined(__DAV_310R6__)
         if constexpr ((kernelSplitMode != TPL_SPLIT_KERNEL_HW) &&
             groupMode == TPL_GROUP_MODE_ORIGIN) {
-            if (!tilingData->conv3DDxTiling.enableSplitDk) {
+            if (!tiling_->enableSplitDk) {
                 if ASCEND_IS_AIV {
                     return;
                 }
@@ -94,7 +94,7 @@ public:
 #if defined(__NPU_ARCH__) && (__NPU_ARCH__ == 3510) || defined(__DAV_310R6__)
         if constexpr ((kernelSplitMode != TPL_SPLIT_KERNEL_HW) &&
             groupMode == TPL_GROUP_MODE_ORIGIN) {
-            if (!tilingData->conv3DDxTiling.enableSplitDk) {
+            if (!tiling_->enableSplitDk) {
                 if ASCEND_IS_AIV {
                     return;
                 }
@@ -181,39 +181,39 @@ protected:
     GlobalTensor<biasType> biasGm_;
 #endif
 
-    uint64_t batchStrideA_ = 1;
-    uint64_t batchStrideC_ = 1;
-    uint64_t groupStrideA_ = 1;
-    uint64_t groupStrideB_ = 1;
-    uint64_t groupStrideC_ = 1;
-    uint64_t coutStrideA_ = 1;
-    uint64_t cinStrideB_ = 1;
-    uint64_t cinStrideC_ = 1;
+    uint64_t batchStrideA_;
+    uint64_t batchStrideC_;
+    uint64_t groupStrideA_;
+    uint64_t groupStrideB_;
+    uint64_t groupStrideC_;
+    uint64_t coutStrideA_;
+    uint64_t cinStrideB_;
+    uint64_t cinStrideC_;
 
-    uint64_t offsetA_ = 0;
-    uint64_t offsetB_ = 0;
-    uint64_t offsetC_ = 0;
+    uint64_t offsetA_;
+    uint64_t offsetB_;
+    uint64_t offsetC_;
 #if defined(__DAV_310R6__)
     uint64_t offsetBias_ = 0;
 #endif
 
-    uint32_t kSCoreIdx_ = 0;
-    uint32_t batchCoreIdx_ = 0;
-    uint32_t mCoreIdx_ = 0;
-    uint32_t nCoreIdx_ = 0;
-    uint32_t kCoreIdx_ = 0;
-    uint32_t dCoreIdx_ = 0;
-    uint32_t groupCoreIdx_ = 0;
-    int32_t curHoStartIdx_ = 0;
+    uint32_t kSCoreIdx_;
+    uint32_t batchCoreIdx_;
+    uint32_t mCoreIdx_;
+    uint32_t nCoreIdx_;
+    uint32_t kCoreIdx_;
+    uint32_t dCoreIdx_;
+    uint32_t groupCoreIdx_;
+    int32_t curHoStartIdx_;
 
-    uint64_t singleShapeBatch_ = 0;
-    uint64_t singleShapeM_ = 0;
-    uint32_t singleShapeN_ = 0;
-    uint64_t singleShapeK_ = 0;
-    uint32_t singleShapeDin_ = 0;
-    uint32_t singleShapeGroup_ = 0;
-    uint32_t singleShapeNInGroup_ = 0;
-    uint64_t singleShapeKInGroup_ = 0;
+    uint64_t singleShapeBatch_;
+    uint64_t singleShapeM_;
+    uint32_t singleShapeN_;
+    uint64_t singleShapeK_;
+    uint32_t singleShapeDin_;
+    uint32_t singleShapeGroup_;
+    uint32_t singleShapeNInGroup_;
+    uint64_t singleShapeKInGroup_;
 
     const conv_bp_v2_kernel::TConv3DInputV2Tiling* tiling_;
     const conv_bp_v2_kernel::Conv3DBackpropInputV2Params* params_;
