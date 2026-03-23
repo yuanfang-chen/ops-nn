@@ -6,19 +6,19 @@
 
 | 产品                                                         |  是否支持   |
 | :----------------------------------------------------------- |:-------:|
-| <term>Ascend 950PR/Ascend 950DT</term>                             |    √    |
-| <term>Atlas A3 训练系列产品/Atlas A3 推理系列产品</term>     |    √    |
-| <term>Atlas A2 训练系列产品/Atlas A2 推理系列产品</term> |    √    |
+| <term>Ascend 950PR/Ascend 950DT</term>                             |    ✓    |
+| <term>Atlas A3 训练系列产品/Atlas A3 推理系列产品</term>     |    ✓    |
+| <term>Atlas A2 训练系列产品/Atlas A2 推理系列产品</term> |    ✓    |
 | <term>Atlas 200I/500 A2 推理产品</term>                      |    ×    |
-| <term>Atlas 推理系列产品 </term>                             |    √    |
+| <term>Atlas 推理系列产品</term>                             |    ✓    |
 | <term>Atlas 训练系列产品</term>                              |    ×    |
 
 ## 功能说明
 
-- 接口功能：兼容aclnnQuantMatmulV3接口功能，在其基础上支持K-C && K-T[量化模式](../../../docs/zh/context/量化介绍.md)。完成量化的矩阵乘计算，最小支持输入维度为2维，最大支持输入维度为6维。相似接口有aclnnMm（仅支持2维Tensor作为输入的矩阵乘）和aclnnBatchMatMul（仅支持三维的矩阵乘，其中第一维是Batch维度）。
+- 接口功能：兼容aclnnQuantMatmulV3接口功能，并在其基础上支持K-C && K-T [量化模式](../../../docs/zh/context/量化介绍.md)。完成量化的矩阵乘计算，最小支持输入维度为2维，最大支持输入维度为6维。相似接口有aclnnMm（仅支持2维Tensor作为输入的矩阵乘）和aclnnBatchMatMul（仅支持三维的矩阵乘，其中第一维是Batch维度）。
 - 计算公式：
   - <term>Atlas A2 训练系列产品/Atlas A2 推理系列产品</term>、<term>Atlas A3 训练系列产品/Atlas A3 推理系列产品</term>、<term>Ascend 950PR/Ascend 950DT</term>：
-    - 无pertoken无bias：
+    - 无pertoken、无bias：
 
       $$
       out = x1@x2 * scale + offset
@@ -42,13 +42,13 @@
       out = x1@x2 * scale * pertokenScaleOptional
       $$
 
-    - pertoken， bias INT32（此场景无offset）：
+    - pertoken、bias INT32（此场景无offset）：
 
       $$
       out = (x1@x2 + bias) * scale * pertokenScaleOptional
       $$
 
-    - pertoken， bias BFLOAT16/FLOAT16/FLOAT32（此场景无offset）：
+    - pertoken、bias BFLOAT16/FLOAT16/FLOAT32（此场景无offset）：
 
       $$
       out = x1@x2 * scale * pertokenScaleOptional + bias
@@ -61,7 +61,7 @@
       out = x1@x2 * scale + offset
       $$
 
-    - bias int32：
+    - bias INT32：
 
       $$
       out = (x1@x2 + bias) * scale + offset
@@ -97,7 +97,7 @@ aclnnStatus aclnnQuantMatmulV4(
 ## aclnnQuantMatmulV4GetWorkspaceSize
 
 - **参数说明：**
-  <table style="undefined;table-layout: fixed; width: 1552px"><colgroup>
+  <table style="table-layout: fixed; width: 1552px"><colgroup>
   <col style="width: 198px">
   <col style="width: 121px">
   <col style="width: 220px">
@@ -133,7 +133,7 @@ aclnnStatus aclnnQuantMatmulV4(
       <td>INT8、INT32、INT4</td>
       <td>ND</td>
       <td>2-6</td>
-      <td>x</td>
+      <td>×</td>
   </tr>
   <tr>
       <td>x2</td>
@@ -151,9 +151,9 @@ aclnnStatus aclnnQuantMatmulV4(
         </ul>
       </td>
       <td>INT8、INT32、INT4</td>
-      <td>ND</td>
-      <td>2-6</td>
-      <td>x</td>
+      <td>ND、NZ</td>
+      <td>2-6（ND）<br>4-8（NZ）</td>
+      <td>×</td>
   </tr>
   <tr>
       <td>scale</td>
@@ -241,10 +241,10 @@ aclnnStatus aclnnQuantMatmulV4(
             <li>NZ格式下：</li>
                 <li>transposeX2为true时shape为：（batch，k1，n1，n0，k0），batch可不存在，其中k0 = 32，n0 = 16，x1 shape中的k和x2 shape中的k1需要满足以下关系：ceil（k / 32） = k1。</li>
                 <li>transposeX2为false情况下各个维度表示：（batch，n1，k1，k0，n0），batch可不存在，其中k0 = 16，n0 = 32，x1 shape中的k和x2 shape中的k1需要满足以下关系：ceil（k / 16） = k1。</li>
-        </ul>
+      </ul>
       </td>
       <td>BOOL</td>
-      <td>ND</td>
+      <td>-</td>
       <td>-</td>
       <td>-</td>
     </tr>
@@ -266,7 +266,7 @@ aclnnStatus aclnnQuantMatmulV4(
       <td>-</td>
       <td>-</td>
       <td>-</td>
-      <td>✓</td>
+      <td>-</td>
     </tr>
     <tr>
       <td>executor</td>
@@ -281,8 +281,8 @@ aclnnStatus aclnnQuantMatmulV4(
   </tbody></table>
   
   - <term>Atlas 推理系列产品</term>：
-    - x1与x2的最后一维大小不能超过65535（x1的最后一维指transposeX1为true时的m或transposeX1为false时的k，x2的最后一维指transposeX2为true时的k或transposeX2为false时的n。
- 	- x1数据类型支持INT8。
+    - x1与x2的最后一维大小不能超过65535（x1的最后一维指transposeX1为true时的m或transposeX1为false时的k，x2的最后一维指transposeX2为true时的k或transposeX2为false时的n）。
+    - x1数据类型支持INT8。
     - x2数据类型支持INT8，为NZ格式时，不支持transposeX2为false的场景。
     - bias数据类型支持INT32。
     - scale数据类型支持UINT64、INT64。
@@ -313,7 +313,7 @@ aclnnStatus aclnnQuantMatmulV4(
 
   第一段接口完成入参校验，出现以下场景时报错：
 
-    <table style="undefined;table-layout: fixed; width: 1030px"><colgroup>
+    <table style="table-layout: fixed; width: 1030px"><colgroup>
     <col style="width: 262px">
     <col style="width: 121px">
     <col style="width: 819px">
@@ -339,7 +339,7 @@ aclnnStatus aclnnQuantMatmulV4(
         <td>x1、x2、bias、scale、offset或out的shape不满足校验条件。</td>
     </tr>
     <tr>
-        <td>x1、x2、bias、x2Scale、x2Offset或out是空tensor。</td>
+        <td>x1、x2、bias、scale、offset或out是空tensor。</td>
     </tr>
     </tbody>
     </table>
@@ -347,7 +347,7 @@ aclnnStatus aclnnQuantMatmulV4(
 ## aclnnQuantMatmulV4
 
 - **参数说明：**
-    <table style="undefined;table-layout: fixed; width: 1030px"><colgroup>
+    <table style="table-layout: fixed; width: 1030px"><colgroup>
     <col style="width: 153px">
     <col style="width: 121px">
     <col style="width: 880px">
@@ -435,7 +435,7 @@ aclnnStatus aclnnQuantMatmulV4(
 
 - <term>Atlas A2 训练系列产品/Atlas A2 推理系列产品</term>、<term>Atlas A3 训练系列产品/Atlas A3 推理系列产品</term>、<term>Ascend 950PR/Ascend 950DT</term>：
 
-  ```Cpp
+  ```cpp
   #include <iostream>
   #include <memory>
   #include <vector>
@@ -646,7 +646,7 @@ aclnnStatus aclnnQuantMatmulV4(
 - <term>Atlas A2 训练系列产品/Atlas A2 推理系列产品</term>、<term>Atlas A3 训练系列产品/Atlas A3 推理系列产品</term>：
 x2为NZ格式场景(transposeX2=false)。
 
-  ```Cpp
+  ```cpp
   #include <iostream>
   #include <memory>
   #include <vector>
@@ -737,6 +737,7 @@ x2为NZ格式场景(transposeX2=false)。
       auto size = static_cast<uint64_t>(GetShapeSize(shape));
 
       const aclIntArray *mat2Size = aclCreateIntArray(shape.data(), shape.size());
+      std::unique_ptr<aclIntArray, aclnnStatus (*)(const aclIntArray *)> mat2SizePtr(mat2Size, aclDestroyIntArray);
       auto ret = aclnnCalculateMatmulWeightSizeV2(mat2Size, dataType, &size);
       CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("aclnnCalculateMatmulWeightSizeV2 failed. ERROR: %d\n", ret);
                 return ret);
@@ -797,6 +798,7 @@ x2为NZ格式场景(transposeX2=false)。
       std::vector<int8_t> x2HostData = {1, 1, 1, 1, 1, 1};
       std::vector<int32_t> biasHostData = {1, 1, 1};
       std::vector<float> scaleHostData = {1, 1, 1};
+      std::vector<uint64_t> quantParamHostData(scaleHostData.size(), 0);
       std::vector<float> offsetHostData = {1, 1, 1};
       std::vector<float> pertokenScaleHostData = {1, 1, 1, 1, 1};
       std::vector<uint16_t> outHostData = {1, 1, 1, 1, 1, 1, 1, 1,
@@ -817,7 +819,7 @@ x2为NZ格式场景(transposeX2=false)。
       std::unique_ptr<void, aclError (*)(void *)> scaleDeviceAddrPtr(scaleDeviceAddr, aclrtFree);
       CHECK_RET(ret == ACL_SUCCESS, return ret);
       // 创建quantParam aclTensor
-      ret = CreateAclTensor(scaleHostData, scaleShape, &quantParamDeviceAddr, aclDataType::ACL_UINT64, &quantParam);
+      ret = CreateAclTensor(quantParamHostData, scaleShape, &quantParamDeviceAddr, aclDataType::ACL_UINT64, &quantParam);
       std::unique_ptr<aclTensor, aclnnStatus (*)(const aclTensor *)> quantParamTensorPtr(quantParam,
                                                                                         aclDestroyTensor);
       std::unique_ptr<void, aclError (*)(void *)> quantParamDeviceAddrPtr(quantParamDeviceAddr, aclrtFree);
@@ -937,7 +939,7 @@ x2为NZ格式场景(transposeX2=false)。
 
 x2为NZ格式场景(transposeX2=true)。
 
-  ```Cpp
+  ```cpp
   #include <iostream>
   #include <memory>
   #include <vector>
@@ -1028,6 +1030,7 @@ x2为NZ格式场景(transposeX2=true)。
       auto size = static_cast<uint64_t>(GetShapeSize(shape));
 
       const aclIntArray *mat2Size = aclCreateIntArray(shape.data(), shape.size());
+      std::unique_ptr<aclIntArray, aclnnStatus (*)(const aclIntArray *)> mat2SizePtr(mat2Size, aclDestroyIntArray);
       auto ret = aclnnCalculateMatmulWeightSizeV2(mat2Size, dataType, &size);
       CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("aclnnCalculateMatmulWeightSizeV2 failed. ERROR: %d\n", ret);
                 return ret);
@@ -1092,6 +1095,7 @@ x2为NZ格式场景(transposeX2=true)。
       std::vector<int8_t> x2TransposedHostData = {1, 1, 1, 1, 1, 1};
       std::vector<int32_t> biasHostData = {1, 1, 1};
       std::vector<float> scaleHostData = {1, 1, 1};
+      std::vector<uint64_t> quantParamHostData(scaleHostData.size(), 0);
       std::vector<float> offsetHostData = {1, 1, 1};
       std::vector<float> pertokenScaleHostData = {1, 1, 1, 1, 1};
       std::vector<uint16_t> outHostData = {1, 1, 1, 1, 1, 1, 1, 1,
@@ -1119,7 +1123,7 @@ x2为NZ格式场景(transposeX2=true)。
       std::unique_ptr<void, aclError (*)(void *)> scaleDeviceAddrPtr(scaleDeviceAddr, aclrtFree);
       CHECK_RET(ret == ACL_SUCCESS, return ret);
       // 创建quantParam aclTensor
-      ret = CreateAclTensor(scaleHostData, scaleShape, &quantParamDeviceAddr, aclDataType::ACL_UINT64, &quantParam);
+      ret = CreateAclTensor(quantParamHostData, scaleShape, &quantParamDeviceAddr, aclDataType::ACL_UINT64, &quantParam);
       std::unique_ptr<aclTensor, aclnnStatus (*)(const aclTensor *)> quantParamTensorPtr(quantParam,
                                                                                         aclDestroyTensor);
       std::unique_ptr<void, aclError (*)(void *)> quantParamDeviceAddrPtr(quantParamDeviceAddr, aclrtFree);
@@ -1158,6 +1162,7 @@ x2为NZ格式场景(transposeX2=true)。
       std::vector<int64_t> dimsData = {1, 0};
       // 创建dims aclIntArray
       aclIntArray *dims = aclCreateIntArray(dimsData.data(), dimsData.size());
+      std::unique_ptr<aclIntArray, aclnnStatus (*)(const aclIntArray *)> dimsPtr(dims, aclDestroyIntArray);
       // 调用aclnnPermute第一段接口
       ret = aclnnPermuteGetWorkspaceSize(x2, dims, x2Transposed, &workspaceSize, &executor);
       CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("aclnnPermuteGetWorkspaceSize failed. ERROR: %d\n", ret); return ret);
@@ -1170,7 +1175,7 @@ x2为NZ格式场景(transposeX2=true)。
       }
       // 调用aclnnPermute第二段接口
       ret = aclnnPermute(workspaceAddr, workspaceSize, executor, stream);
-      CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("aclnnPermuteGetWorkspaceSize failed. ERROR: %d\n", ret); return ret);
+      CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("aclnnPermute failed. ERROR: %d\n", ret); return ret);
 
       workspaceSize = 0;
       // 调用aclnnTransMatmulWeight第一段接口
@@ -1259,7 +1264,7 @@ x2为NZ格式场景(transposeX2=true)。
 - <term>Atlas A2 训练系列产品/Atlas A2 推理系列产品</term>、<term>Atlas A3 训练系列产品/Atlas A3 推理系列产品</term>：
 INT4量化场景(x1和x2数据类型为INT4，transposeX2=false)。
 
-  ```Cpp
+  ```cpp
   #include <iostream>
   #include <memory>
   #include <vector>
@@ -1382,6 +1387,7 @@ INT4量化场景(x1和x2数据类型为INT4，transposeX2=false)。
       std::vector<int8_t> x2Int4PackHostData(n * k / 2, 1);
       std::vector<int32_t> biasHostData(n, 1);
       std::vector<float> scaleHostData(n, 1);
+      std::vector<uint64_t> quantParamHostData(scaleHostData.size(), 0);
       std::vector<uint16_t> outHostData(m * n, 1);
 
       // 创建x1 aclTensor
@@ -1407,7 +1413,7 @@ INT4量化场景(x1和x2数据类型为INT4，transposeX2=false)。
       std::unique_ptr<void, aclError (*)(void *)> scaleDeviceAddrPtr(scaleDeviceAddr, aclrtFree);
       CHECK_RET(ret == ACL_SUCCESS, return ret);
       // 创建quantParam aclTensor
-      ret = CreateAclTensor(scaleHostData, scaleShape, &quantParamDeviceAddr, aclDataType::ACL_UINT64, &quantParam);
+      ret = CreateAclTensor(quantParamHostData, scaleShape, &quantParamDeviceAddr, aclDataType::ACL_UINT64, &quantParam);
       std::unique_ptr<aclTensor, aclnnStatus (*)(const aclTensor *)> quantParamTensorPtr(quantParam,
                                                                                         aclDestroyTensor);
       std::unique_ptr<void, aclError (*)(void *)> quantParamDeviceAddrPtr(quantParamDeviceAddr, aclrtFree);
