@@ -24,46 +24,32 @@ def weight_quant_batch_matmul_v2_inputs(x1, x2, antiquant_scale, antiquant_offse
                                         transpose_weight: bool = False, antiquant_group_size: int = 0,
                                         dtype: int = -1, inner_precise: int = 0,  **kwargs):
     output_dtypes = kwargs['output_dtypes']
-    input_dtypes = kwargs['input_dtypes']
-    short_soc_version = kwargs['short_soc_version']
     input_ranges = kwargs['input_ranges']
     testcase_name = kwargs['testcase_name']
-    if short_soc_version in ("MC62CM12A"):
-        if antiquant_offset is not None:
-            antiquant_offset = change_antiquant_dtype(antiquant_offset, x1.dtype, input_ranges[3])  # antiquant_offset存在时修正数值范围
-        if quant_scale is not None:
-            quant_scale = weight_quant_bmmv2_uint64_quant_scale_generate(quant_scale.shape, testcase_name)
+    if antiquant_offset is not None:
+        antiquant_offset = change_antiquant_dtype(antiquant_offset, x1.dtype, input_ranges[3])       # antiquant_offset 存在时修正数值范围
 
-        has_offset = antiquant_offset is not None
-        input_antiquant_scale = wqbmm_antiquant_scale_generate(antiquant_scale.shape, has_offset, output_dtypes[0], testcase_name)
-        if bias is not None:
-            bias = wqbmm_bias_generate(bias, testcase_name)
-        return x1, x2, input_antiquant_scale, antiquant_offset, quant_scale, quant_offset, bias
-    else:
-        if type(antiquant_offset) != type(None):
-            antiquant_offset = change_antiquant_dtype(antiquant_offset, x1.dtype, input_ranges[3])       # antiquant_offset 存在时修正数值范围
+    if antiquant_scale.dtype.name == "float8_e8m0":
+        x1_mx_gm = np.random.uniform(127, 130, size=antiquant_scale.shape).astype(np.uint8)
+        x1_mx = 2**(x1_mx_gm.astype(np.float64) - 127)
+        antiquant_scale = x1_mx.astype("float8_e8m0")
 
-        if antiquant_scale.dtype.name == "float8_e8m0":
-            x1_mx_gm = np.random.uniform(127, 130, size=antiquant_scale.shape).astype(np.uint8)
-            x1_mx = 2**(x1_mx_gm.astype(np.float64) - 127)
-            antiquant_scale = x1_mx.astype("float8_e8m0")
+    if antiquant_scale.dtype.name == "uint64":
+        antiquant_scale = weight_quant_bmmv2_uint64_antiquant_scale_generate(antiquant_scale, input_ranges, testcase_name)
 
-        if antiquant_scale.dtype.name == "uint64":
-            antiquant_scale = weight_quant_bmmv2_uint64_antiquant_scale_generate(antiquant_scale, input_ranges, testcase_name)
+    if output_dtypes[0] == "int8":
+        quant_scale = weight_quant_bmmv2_uint64_quant_scale_generate(quant_scale.shape, testcase_name)
 
-        if output_dtypes[0] == "int8":
-            quant_scale = weight_quant_bmmv2_uint64_quant_scale_generate(quant_scale.shape, testcase_name)
+    if x2.dtype.name == "float4_e2m1":
+        from ml_dtypes import float4_e2m1fn
+        x2_ori = np.random.uniform(-6, 6, size=x2.shape).astype(bfloat16)
+        x2 = pack_4bits(x2_ori.astype(float4_e2m1fn)).reshape(x2.shape[:-1] + (x2.shape[-1] // 2,))
 
-        if x2.dtype.name == "float4_e2m1":
-            from ml_dtypes import float4_e2m1fn
-            x2_ori = np.random.uniform(-6, 6, size=x2.shape).astype(bfloat16)
-            x2 = pack_4bits(x2_ori.astype(float4_e2m1fn)).reshape(x2.shape[:-1] + (x2.shape[-1] // 2,))
+    if x2.dtype.name == 'float4_e1m2':
+        x2_ori = np.random.uniform(-2, 2, size=x2.shape).astype(np.float64)
+        x2 = trans_np_bfloat16_tensor_to_fp4_e1m2(x2_ori.astype(bfloat16))
 
-        if x2.dtype.name == 'float4_e1m2':
-            x2_ori = np.random.uniform(-2, 2, size=x2.shape).astype(np.float64)
-            x2 = trans_np_bfloat16_tensor_to_fp4_e1m2(x2_ori.astype(bfloat16))
-
-        return x1, x2, antiquant_scale, antiquant_offset, quant_scale, quant_offset, bias
+    return x1, x2, antiquant_scale, antiquant_offset, quant_scale, quant_offset, bias
     
  # 伪量化算子量化参数dtype虽然是浮点,data_range要求是整型[-128,127]
 def change_antiquant_dtype(antiquant_offset, x_dtype, input_data_range):
@@ -108,66 +94,6 @@ def get_quant_pre(scale, offset):
 
     return quant_pre_u64
 
-def wqbmm_antiquant_scale_generate(antiquant_scale_shape, has_offset, out_dtype, testcase_name):
-    # quant_offset结果整合进antiquant_scale中，不在quant_offset中体现
-    fp32_antiquant_scale = np.random.uniform(low=1, high=1, size=antiquant_scale_shape).astype(np.float32)
-    fp32_antiquant_scale = (fp32_antiquant_scale / (1 << 16)).astype(np.float32)  #f16s8原始输出需要*2^-16
-    uint32_antiquant_scale = np.frombuffer(fp32_antiquant_scale, np.uint32).reshape(antiquant_scale_shape)
-    # 与高19位运算，模拟硬件
-    uint32_antiquant_scale &= 0XFFFFE000
- 
-    if has_offset:
-        offset_shape = (antiquant_scale_shape[-1], )
-        fp32_offset = np.random.uniform(low=-5, high=5, size=offset_shape).astype(np.int8)
- 
-    # anitquant
-    if out_dtype != "int8":
-        fp32_antiquant_scale = np.frombuffer(uint32_antiquant_scale, np.float32).reshape(antiquant_scale_shape)
-        np.save(testcase_name + "_antiquant_scale.npy", fp32_antiquant_scale)
-        uint64_antiquant_scale = np.zeros(antiquant_scale_shape, np.uint64)
-        uint64_antiquant_scale |= np.uint64(uint32_antiquant_scale)
-    # requant
-    elif out_dtype == "int8":
-        fp32_antiquant_scale = np.frombuffer(uint32_antiquant_scale, np.float32).reshape(antiquant_scale_shape)
-        np.save(testcase_name + "_antiquant_scale.npy", fp32_antiquant_scale)
- 
-        fp32_quant_scale = np.random.uniform(low=-5, high=5, size=antiquant_scale_shape).astype(np.float32)
-        uint32_quant_scale = np.frombuffer(fp32_quant_scale, np.uint32).reshape(antiquant_scale_shape)
-        fp32_quant_scale = np.frombuffer(uint32_quant_scale, np.float32).reshape(antiquant_scale_shape)
-        np.save(testcase_name + "_quant_scale.npy", fp32_quant_scale)
-        new_fp32_antiquant_scale = fp32_antiquant_scale * fp32_quant_scale
- 
-        uint32_antiquant_scale = np.frombuffer(new_fp32_antiquant_scale, np.uint32).reshape(antiquant_scale_shape)
-        # 与高19位运算，模拟硬件
-        uint32_antiquant_scale &= 0XFFFFE000
- 
-        s9_offset = 0
-        if has_offset:
-            np.save(testcase_name + "_offset.npy", fp32_offset)
-            s9_offset = f32_2_s9(fp32_offset).astype(int).reshape(offset_shape)
-            s9_offset &= 0X1FF
-            s9_offset = s9_offset[0] if antiquant_scale_shape[-1] < offset_shape[-1] else s9_offset
-        uint64_antiquant_scale = np.zeros(antiquant_scale_shape, np.uint64)
-        uint64_antiquant_scale |= np.uint64(uint32_antiquant_scale)
-        uint64_antiquant_scale |= np.uint64(s9_offset << 37)
-        uint64_antiquant_scale |= 1 << 46
- 
-    return uint64_antiquant_scale
-
-def f32_2_s9(array):
-    array_round = np.round(array)
-    array_round_clip = np.clip(array_round, -256, 255)
-    return array_round_clip
-
-def wqbmm_bias_generate(bias, testcase_name):
-    bias_shape = bias.shape
-    input_bias = np.random.uniform(low=-3, high=3, size=bias_shape).astype(np.float16)
-    input_bias = np.frombuffer(input_bias, np.float16).reshape(bias_shape)
-    np.save(testcase_name + "_bias.npy", input_bias)
-    # biasDtype == int32需要手动膨胀，非浮点型计算时内部不会做膨胀
-    if bias.dtype.name == "int32":
-        input_bias = (input_bias * (1 << 16)).astype(np.int32)
-    return input_bias
 
 # adapt fixpipe perf, process antiquant_scale uint64 scene
 def weight_quant_bmmv2_uint64_antiquant_scale_generate(antiquant_scale, input_data_ranges, testcase_name):
@@ -226,7 +152,6 @@ def pack_4bits(src: np.ndarray):
     return out
 
 def trans_np_bfloat16_tensor_to_fp4_e1m2(in_tensor):
-    import numpy as np
     shape_tensor = in_tensor.shape
     multi_shape = np.prod(shape_tensor)
     out_tensor = np.zeros(multi_shape).astype(np.uint8)
@@ -247,7 +172,6 @@ def trans_np_bfloat16_tensor_to_fp4_e1m2(in_tensor):
     return fp4_tensor
 
 def cvt_bfloat16_to_fp4_e1m2(x):
-    import math
     sRet = 0
     if x < 0.0:
         sRet = 1

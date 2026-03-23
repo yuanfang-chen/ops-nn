@@ -35,7 +35,6 @@ def weight_quant_batch_matmul_v2_golden(x1, x2, antiquant_scale, antiquant_offse
     weight_format = input_formats[1]
     input_dtypes = kwargs['input_dtypes']
     output_dtypes = kwargs['output_dtypes']
-    x2_input_dtype = input_dtypes[1]
     testcase_name = kwargs['testcase_name']
 
     arr_temp=np.array([1]).astype(x1.dtype)
@@ -55,13 +54,13 @@ def weight_quant_batch_matmul_v2_golden(x1, x2, antiquant_scale, antiquant_offse
     soc_ver = kwargs['short_soc_version']
     full_soc_ver = kwargs['full_soc_version']
 
-    if (trans_a == False):
+    if (trans_a is False):
         m, k = x1.shape[-2], x1.shape[-1]
     else:
         k, m = x1.shape[-2], x1.shape[-1]
 
     if soc_ver in ("Ascend910B", "Ascend910_93", "Ascend910D", "Ascend910_95", "Ascend950") and weight_format == "ND":
-        if (trans_b == False):
+        if (trans_b is False):
             k, n = x2.shape
         else:
             n, k = x2.shape
@@ -76,8 +75,8 @@ def weight_quant_batch_matmul_v2_golden(x1, x2, antiquant_scale, antiquant_offse
     # weight如果是NZ格式 golden采用ND的origin shape
     weight_format = input_formats[1]
     if (weight_format == "FRACTAL_NZ"):
-        # 910_95/910_96的A16场景
-        if (x1.dtype.name == "bfloat16" or x1.dtype.name == "float16") and (soc_ver in ("Ascend910_95", "Ascend910_96", "Ascend950")):
+        # 910_95的A16场景
+        if (x1.dtype.name == "bfloat16" or x1.dtype.name == "float16") and (soc_ver in ("Ascend910_95", "Ascend950")):
             x2 = trans_nz2nd(x2)
         else:
             x2 = trans_nz2nd(x2)
@@ -85,13 +84,13 @@ def weight_quant_batch_matmul_v2_golden(x1, x2, antiquant_scale, antiquant_offse
         # Ascend910D wqbmmv2 weight-nz 格式 C0=16, 目前仅 A16W4 用到
         if soc_ver in ["Ascend910D", "Ascend910_95", "Ascend950"]:
             k_size = x2.shape[k_dim]
-        if (trans_b == False):
+        if (trans_b is False):
             k, n = x2.shape
         else:
             n, k = x2.shape
 
     # 910B MSD-非group性能优化场景(A16W8, m<=96, x矩阵不转置，不支持C8)
-    if (("Ascend910B" in soc_ver) or ("Ascend910_93" in soc_ver)) and (trans_a == False) and (m <= 96) and ((x2_dtype == "int8") or (x2_dtype == "int4")) and (output_dtypes[0] != "int8") and (antiquant_scale.dtype.name != "uint64"):
+    if (("Ascend910B" in soc_ver) or ("Ascend910_93" in soc_ver)) and (trans_a is False) and (m <= 96) and ((x2_dtype == "int8") or (x2_dtype == "int4")) and (output_dtypes[0] != "int8") and (antiquant_scale.dtype.name != "uint64"):
         # 910B MSD-group性能优化场景(额外加限制 M<= groupsize/8, weight矩阵不转置)
 
         is_msd = context.other_runtime_params.get("is_msd") 
@@ -99,7 +98,7 @@ def weight_quant_batch_matmul_v2_golden(x1, x2, antiquant_scale, antiquant_offse
 
         if (antiquant_mode == "antiquant_pergroup"):
             group_size = antiquant_group_size
-            if (m <= (group_size / 8)) and (trans_b == False):
+            if (m <= (group_size / 8)) and (trans_b is False):
                 is_msd_group = judge_msd_group(x1, x2, group_size, full_soc_ver)
                 if inner_precise == 1:
                     print("Current is 910B MSD-group High perf scence")
@@ -117,14 +116,14 @@ def weight_quant_batch_matmul_v2_golden(x1, x2, antiquant_scale, antiquant_offse
             # 910B A16W8 MSD非group开放泛化能力
             # 多核切K tiling策略无法精准适配golden(走msd nogroup精度失败需确认用例golden是否走msd_nogroup)
             splitK, tilingKeyHead = ComputeSplitK(m, n, k, x2_dtype, trans_b, full_soc_ver)
-            if ((tilingKeyHead == 106) and (x2_dtype == "int4")) and ((trans_b == False) or (n < 2*m)):
+            if ((tilingKeyHead == 106) and (x2_dtype == "int4")) and ((trans_b is False) or (n < 2*m)):
                 print("Current tiling is 106XXX, but trans_b=false or (n < 2m) not support A16W4 msd nogroup")
             elif ((tilingKeyHead == 106) or (x2_dtype == "int4")):
                 return _weight_quant_batchmatmul_msd_group(x1, x2, antiquant_scale, antiquant_offset, bias, transpose_x, transpose_weight, group_size)
             else:
                 return _weight_quant_batchmatmul_msd_nogroup(x1, x2, antiquant_scale, antiquant_offset, quant_scale, quant_offset, bias, transpose_x, transpose_weight, weight_format)
     else:
-        print("Current is 910B normal perf scence")
+        print("Current is normal perf scence")
 
     #x1、x2输入处理
     x1 = torch.from_numpy(x1.astype(np.float32))
@@ -144,7 +143,7 @@ def weight_quant_batch_matmul_v2_golden(x1, x2, antiquant_scale, antiquant_offse
                 x2 =  torch.from_numpy(trans_np_fp4_e1m2_tensor_to_bfloat16(x2).astype(np.float32).astype(np.float16)).to(torch.float32)
             else:
                 x2 = torch.from_numpy(trans_np_fp4_e2m1_tensor_to_bfloat16(x2).astype(np.float32).astype(np.float16)).to(torch.float32)
-        if (trans_b == False):
+        if (trans_b is False):
             k, n = x2.shape
         else:
             n, k = x2.shape
@@ -163,13 +162,10 @@ def weight_quant_batch_matmul_v2_golden(x1, x2, antiquant_scale, antiquant_offse
     if x1_dtype.name == "bfloat16":
         if is_mxfp4:
             antiquant_scale = torch.from_numpy(antiquant_scale.astype(np.float32))
-        elif is_f8_input and soc_ver != "Ascend910_96":
+        elif is_f8_input:
             antiquant_scale = torch.from_numpy(antiquant_scale.astype(np.float32)).to(torch.bfloat16)
         else:
             x2 = x2.to(torch.float32)
-            if antiquant_scale.dtype.name == "uint64" and soc_ver == "Ascend910_96":
-                antiquant_scale = np.load(testcase_name + "_antiscale.npy").astype(np.float16)
-                os.remove(testcase_name + "_antiscale.npy")
             antiquant_scale = torch.from_numpy(antiquant_scale.astype(np.float32))
     elif x1_dtype.name == "float16":
         x2 = x2.to(torch.float16)
@@ -193,10 +189,6 @@ def weight_quant_batch_matmul_v2_golden(x1, x2, antiquant_scale, antiquant_offse
                 antiquant_scale = antiquant_scale.reshape(antiquant_scale.shape[0], 1)
             array_trans = gen_axes_for_transpose(len(antiquant_scale.shape) - 2, [1, 0])
             antiquant_scale = antiquant_scale.permute(*array_trans)
-
-    is_v121_pergroup = (soc_ver == "Ascend910_96" and antiquant_mode == "antiquant_pergroup" and not is_mxfp4 and
-                    x1_dtype.name in ["float16", "bfloat16"] and
-                    str(input_dtypes[1]) in ["int4", "float4_e2m1", "int8", "float8_e4m3fn"])
 
     # numpy(0,)  实际shape a.shape=(0,) 维度数len(a.shape)=1  第一个shape值len(a)=0
     if (antiquant_mode == "antiquant_pertensor") or (antiquant_mode == "antiquant_perchannel"):
@@ -234,24 +226,18 @@ def weight_quant_batch_matmul_v2_golden(x1, x2, antiquant_scale, antiquant_offse
         group_size = antiquant_group_size
         x2 = x2.numpy()
         antiquant_scale = antiquant_scale.numpy()
-        #V121的A16W4场景输入scale的shape是kn需要转置成nk
-        if is_v121_pergroup:
-            antiquant_scale = antiquant_scale.T
-            antiquant_scale = antiquant_scale.astype(np.float32)
-            x2 = x2.astype(np.float32)
         if (antiquant_offset is not None) and (len(antiquant_offset) != 0):
             if x1_dtype.name == "bfloat16":
                 antiquant_offset = antiquant_offset.astype(np.float32)
             if trans_b:
                 if len(antiquant_offset.shape) != 1: # 2维
                     antiquant_offset = np.transpose(antiquant_offset)
-        if not is_v121_pergroup:
-            for i in range(k_size):
-                group_size_dim = i // group_size
-                if (antiquant_offset is not None) and (len(antiquant_offset) != 0):
-                    x2[i,:] = (x2[i,:]  + antiquant_offset[group_size_dim,:]) * antiquant_scale[group_size_dim,:]
-                else:
-                    x2[i,:] = x2[i,:] * antiquant_scale[group_size_dim,:]
+        for i in range(k_size):
+            group_size_dim = i // group_size
+            if (antiquant_offset is not None) and (len(antiquant_offset) != 0):
+                x2[i,:] = (x2[i,:]  + antiquant_offset[group_size_dim,:]) * antiquant_scale[group_size_dim,:]
+            else:
+                x2[i,:] = x2[i,:] * antiquant_scale[group_size_dim,:]
 
 
         x2 = torch.from_numpy(x2)
@@ -259,16 +245,13 @@ def weight_quant_batch_matmul_v2_golden(x1, x2, antiquant_scale, antiquant_offse
         if (antiquant_offset is not None) and (len(antiquant_offset) != 0):
             antiquant_offset = torch.from_numpy(antiquant_offset)
 
-    if (not is_v121_pergroup) and x1_dtype.name == "bfloat16":
+    if x1_dtype.name == "bfloat16":
         x1 = x1.to(torch.bfloat16)
         x2 = x2.to(torch.bfloat16)
     elif antiquant_scale_dtype.name == "uint64":
         x2 = x2.to(torch.float16) # np的golden在fixpipe模板下先转回FP16
 
-    if not is_v121_pergroup:
-        output_y = torch.matmul(x1.to(torch.float32), x2.to(torch.float32))
-    else:
-        output_y = compute_v121_pergroup(x1, x2, antiquant_scale, group_size, m, n, k)
+    output_y = torch.matmul(x1.to(torch.float32), x2.to(torch.float32))
 
     if (custom_splitk_flag and x1_dtype.name == "bfloat16") or antiquant_scale_uint64:
         output_y = output_y * antiquant_scale
@@ -320,7 +303,6 @@ def gen_axes_for_transpose(offset, base):
     return [x for x in range(offset)] + [x + offset for x in base]
 
 def trans_np_fp4_e1m2_tensor_to_bfloat16(in_tensor):
-    import numpy as np
     shape_tensor = in_tensor.shape
     multi_shape = np.prod(shape_tensor)
     out_tensor = np.zeros(multi_shape)
@@ -354,48 +336,7 @@ def cvt_fp4_e1m2_to_bfloat16(x):
 
     return Fp4e1m2ToBf16[first_fp4str], Fp4e1m2ToBf16[second_fp4str]
 
-def compute_v121_pergroup(x1, x2, antiquant_scale, group_size, m, n, k):
-    import torch
-    """
-    按组计算矩阵乘并乘以 antiquant_scale，模拟C+V计算过程
-
-    参数:
-        x1: 输入张量，shape [m, k]
-        x2: 输入张量，shape [k, n]
-        antiquant_scale: scale 张量，shape [k // group_size, n]
-
-    返回:
-        output_y: 计算结果，shape [m, n]
-    """
-
-    # 初始化输出矩阵
-    output_y = torch.zeros((m, n), dtype=torch.float32)
-
-    # 按组计算
-    for i in range(k // group_size):
-        start_idx = i * group_size
-        end_idx = start_idx + group_size
-
-        # 分块取 x1 和 x2
-        x1_slice = x1[:, start_idx:end_idx]  # shape: [m, group_size]
-        x2_slice = x2[start_idx:end_idx, :]  # shape: [group_size, n]
-
-        # 矩阵乘
-        matmul_result = torch.matmul(x1_slice.to(torch.float32), x2_slice.to(torch.float32))  # shape: [m, n]
-
-        # 取对应的 antiquant_scale
-        scale_slice = antiquant_scale[i, :]  # shape: [n]
-
-        # 乘以 scale
-        scaled_result = matmul_result * scale_slice  # shape: [m, n]
-
-        # 累加到输出
-        output_y += scaled_result
-
-    return output_y
-
 def trans_np_fp4_e2m1_tensor_to_bfloat16(in_tensor):
-    import numpy as np
     shape_tensor = in_tensor.shape
     multi_shape = np.prod(shape_tensor)
     out_tensor = np.zeros(multi_shape)
@@ -455,8 +396,6 @@ def F16_matmul_S8(a, b, bias, fixed_shif_val = 13):
         for i in range(M):
             mul_bias_32bit = round(bias[h])
             for j in range(int(np.ceil(K / 16))):
-                # if h == 0 and i == 0:
-                #     print(f'baseK = {baseK}')
                 a_max_exp_5bit = 0
                 for ind in range(baseK):
                     val_F162U16 = np.frombuffer(a[i][baseK*j+ind], np.uint16)
@@ -492,8 +431,6 @@ def F16_matmul_S8(a, b, bias, fixed_shif_val = 13):
                     mul_result_32bit = np.clip(mul_tmp_28bit >> shift_value_6bit, int32_min, int32_max)
                 else:
                     mul_result_32bit = np.clip(mul_tmp_28bit << -shift_value_6bit, int32_min, int32_max)
-                # mul_result_32bit = np.clip(mul_result_32bit + mul_bias_32bit, int32_min, int32_max)
-
                 c[i][h] += mul_result_32bit
             c[i][h] = np.clip(c[i][h] + mul_bias_32bit, int32_min, int32_max)
     return c
@@ -565,7 +502,6 @@ def ceil_div(a, b):
     return (a + b - 1) // b
 
 def _weight_quant_batchmatmul_msd_group(x, w, scale, offset, bias, transpose_x, transpose_weight, group_size):
-    import copy
     x_dtype = x.dtype
     w_dtype = w.dtype.name
 
