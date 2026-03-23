@@ -153,83 +153,48 @@ __aicore__ inline void MatMulUnAlignedKernelDeterministicSplitK(GM_ADDR aGM, GM_
             return;
         }
         using cType = MatmulType<C_TYPE::pos, C_TYPE::format, float, C_TYPE::isTrans>;
-        if (isL2cacheSplit) {	 
-             if (matmulTilingData.matmulRunInfo.nd2nzA && !matmulTilingData.matmulRunInfo.nd2nzB) {	 
-                 using aType = MatmulType<A_TYPE::pos, CubeFormat::NZ, typename A_TYPE::T, A_TYPE::isTrans>;	 
-                 if (matmulTilingData.matmulRunInfo.isNzB) {	 
-                     using bType = MatmulType<B_TYPE::pos, CubeFormat::NZ, typename B_TYPE::T, B_TYPE::isTrans>;	 
-                     MatMulMultiCoreSplitKDivideL2cache<aType, bType, cType, BIAS_TYPE>(alignedworkspaceGM, bGM, biasGM, mmOffsetGM,	 
-                                                                         singleSize,	 
-                                                                         matmulTilingData.matmulRunInfo.isHf32,	 
-                                                                         &que, tiling, tiling.isBias);	 
-                 } else { 
-                     MatMulMultiCoreSplitKDivideL2cache<aType, B_TYPE, cType, BIAS_TYPE>(alignedworkspaceGM, bGM, biasGM, mmOffsetGM, 
-                                                                         singleSize, 
-                                                                         matmulTilingData.matmulRunInfo.isHf32, 
-                                                                         &que, tiling, tiling.isBias); 
-                 } 
-             } else if (!matmulTilingData.matmulRunInfo.nd2nzA && matmulTilingData.matmulRunInfo.nd2nzB) { 
-                 using bType = MatmulType<B_TYPE::pos, CubeFormat::NZ, typename B_TYPE::T, B_TYPE::isTrans>;	 
-                 if (matmulTilingData.matmulRunInfo.isNzA) {	 
-                     using aType = MatmulType<A_TYPE::pos, CubeFormat::NZ, typename A_TYPE::T, A_TYPE::isTrans>;	 
-                     MatMulMultiCoreSplitKDivideL2cache<aType, bType, cType, BIAS_TYPE>(aGM, alignedworkspaceGM,	 
-                                                                         biasGM, mmOffsetGM, singleSize,	 
-                                                                         matmulTilingData.matmulRunInfo.isHf32,	 
-                                                                         &que, tiling, tiling.isBias); 
-                 } else { 
-                     MatMulMultiCoreSplitKDivideL2cache<A_TYPE, bType, cType, BIAS_TYPE>(aGM, alignedworkspaceGM, 
-                                                                         biasGM, mmOffsetGM, singleSize, 
-                                                                         matmulTilingData.matmulRunInfo.isHf32, 
-                                                                         &que, tiling, tiling.isBias); 
-                } 
-            } else if (matmulTilingData.matmulRunInfo.nd2nzA && matmulTilingData.matmulRunInfo.nd2nzB) { 
-                using aType = MatmulType<A_TYPE::pos, CubeFormat::NZ, typename A_TYPE::T, A_TYPE::isTrans>;	 
+        GM_ADDR aActualGM = aGM;
+        GM_ADDR bActualGM = bGM;
+        
+        if (!matmulTilingData.matmulRunInfo.nd2nzA && !matmulTilingData.matmulRunInfo.nd2nzB) {
+            CallMatMulFunc<A_TYPE, B_TYPE, cType, BIAS_TYPE>(aActualGM, bActualGM, biasGM, mmOffsetGM, singleSize,
+                                                             matmulTilingData.matmulRunInfo.isHf32,
+                                                             &que, tiling, tiling.isBias, isL2cacheSplit);
+        } else if (matmulTilingData.matmulRunInfo.nd2nzA && !matmulTilingData.matmulRunInfo.nd2nzB) {
+            using aType = MatmulType<A_TYPE::pos, CubeFormat::NZ, typename A_TYPE::T, A_TYPE::isTrans>;
+            aActualGM = alignedworkspaceGM;
+            if (matmulTilingData.matmulRunInfo.isNzB) {
                 using bType = MatmulType<B_TYPE::pos, CubeFormat::NZ, typename B_TYPE::T, B_TYPE::isTrans>;
-
-                MatMulMultiCoreSplitKDivideL2cache<aType, bType, cType, BIAS_TYPE>(alignedworkspaceGM, alignedworkspaceGM +
-                                                                        alignedOriM * alignedKaSize * sizeof(A_T),	 
-                                                                        biasGM, mmOffsetGM, singleSize,	 
-                                                                        matmulTilingData.matmulRunInfo.isHf32,	 
-                                                                        &que, tiling, tiling.isBias); 
-            } 
-        } else {	 
-            if (matmulTilingData.matmulRunInfo.nd2nzA && !matmulTilingData.matmulRunInfo.nd2nzB) {	 
-                using aType = MatmulType<A_TYPE::pos, CubeFormat::NZ, typename A_TYPE::T, A_TYPE::isTrans>;	 
-                if (matmulTilingData.matmulRunInfo.isNzB) {	 
-                    using bType = MatmulType<B_TYPE::pos, CubeFormat::NZ, typename B_TYPE::T, B_TYPE::isTrans>; 
-                    MatMulMultiCoreSplitKDivide<aType, bType, cType, BIAS_TYPE>(alignedworkspaceGM, bGM, biasGM, mmOffsetGM, 
-                                                                        singleSize, 
-                                                                        matmulTilingData.matmulRunInfo.isHf32, 
-                                                                        &que, tiling, tiling.isBias); 
-                } else { 
-                    MatMulMultiCoreSplitKDivide<aType, B_TYPE, cType, BIAS_TYPE>(alignedworkspaceGM, bGM, biasGM, mmOffsetGM, 
-                                                                        singleSize, 
-                                                                        matmulTilingData.matmulRunInfo.isHf32, 
-                                                                        &que, tiling, tiling.isBias); 
-                } 
-            } else if (!matmulTilingData.matmulRunInfo.nd2nzA && matmulTilingData.matmulRunInfo.nd2nzB) { 
-                using bType = MatmulType<B_TYPE::pos, CubeFormat::NZ, typename B_TYPE::T, B_TYPE::isTrans>; 
-                if (matmulTilingData.matmulRunInfo.isNzA) { 
-                    using aType = MatmulType<A_TYPE::pos, CubeFormat::NZ, typename A_TYPE::T, A_TYPE::isTrans>; 
-                    MatMulMultiCoreSplitKDivide<aType, bType, cType, BIAS_TYPE>(aGM, alignedworkspaceGM, 
-                                                                        biasGM, mmOffsetGM, singleSize, 
-                                                                        matmulTilingData.matmulRunInfo.isHf32, 
-                                                                        &que, tiling, tiling.isBias); 
-                } else { 
-                    MatMulMultiCoreSplitKDivide<A_TYPE, bType, cType, BIAS_TYPE>(aGM, alignedworkspaceGM, 
-                                                                        biasGM, mmOffsetGM, singleSize, 
-                                                                        matmulTilingData.matmulRunInfo.isHf32, 
-                                                                        &que, tiling, tiling.isBias); 
-                } 
-            } else if (matmulTilingData.matmulRunInfo.nd2nzA && matmulTilingData.matmulRunInfo.nd2nzB) { 
-                using aType = MatmulType<A_TYPE::pos, CubeFormat::NZ, typename A_TYPE::T, A_TYPE::isTrans>; 
-                using bType = MatmulType<B_TYPE::pos, CubeFormat::NZ, typename B_TYPE::T, B_TYPE::isTrans>; 
-                MatMulMultiCoreSplitKDivide<aType, bType, cType, BIAS_TYPE>(alignedworkspaceGM, alignedworkspaceGM + 
-                                                                        alignedOriM * alignedKaSize * sizeof(A_T), 
-                                                                        biasGM, mmOffsetGM, singleSize, 
-                                                                        matmulTilingData.matmulRunInfo.isHf32, 
-                                                                        &que, tiling, tiling.isBias); 
-            } 
+                CallMatMulFunc<aType, bType, cType, BIAS_TYPE>(aActualGM, bActualGM, biasGM, mmOffsetGM, singleSize,
+                                                               matmulTilingData.matmulRunInfo.isHf32,
+                                                               &que, tiling, tiling.isBias, isL2cacheSplit);
+            } else {
+                CallMatMulFunc<aType, B_TYPE, cType, BIAS_TYPE>(aActualGM, bActualGM, biasGM, mmOffsetGM, singleSize,
+                                                                matmulTilingData.matmulRunInfo.isHf32,
+                                                                &que, tiling, tiling.isBias, isL2cacheSplit);
+            }
+        } else if (!matmulTilingData.matmulRunInfo.nd2nzA && matmulTilingData.matmulRunInfo.nd2nzB) {
+            using bType = MatmulType<B_TYPE::pos, CubeFormat::NZ, typename B_TYPE::T, B_TYPE::isTrans>;
+            bActualGM = alignedworkspaceGM;
+            if (matmulTilingData.matmulRunInfo.isNzA) {
+                using aType = MatmulType<A_TYPE::pos, CubeFormat::NZ, typename A_TYPE::T, A_TYPE::isTrans>;
+                CallMatMulFunc<aType, bType, cType, BIAS_TYPE>(aActualGM, bActualGM, biasGM, mmOffsetGM, singleSize,
+                                                               matmulTilingData.matmulRunInfo.isHf32,
+                                                               &que, tiling, tiling.isBias, isL2cacheSplit);
+            } else {
+                CallMatMulFunc<A_TYPE, bType, cType, BIAS_TYPE>(aActualGM, bActualGM, biasGM, mmOffsetGM, singleSize,
+                                                                matmulTilingData.matmulRunInfo.isHf32,
+                                                                &que, tiling, tiling.isBias, isL2cacheSplit);
+            }
+        } else {
+            // 默认情况：nd2nzA和nd2nzB均为true
+            using aType = MatmulType<A_TYPE::pos, CubeFormat::NZ, typename A_TYPE::T, A_TYPE::isTrans>;
+            using bType = MatmulType<B_TYPE::pos, CubeFormat::NZ, typename B_TYPE::T, B_TYPE::isTrans>;
+            aActualGM = alignedworkspaceGM;
+            bActualGM = alignedworkspaceGM + alignedOriM * alignedKaSize * sizeof(A_T);
+            CallMatMulFunc<aType, bType, cType, BIAS_TYPE>(aActualGM, bActualGM, biasGM, mmOffsetGM, singleSize,
+                                                           matmulTilingData.matmulRunInfo.isHf32,
+                                                           &que, tiling, tiling.isBias, isL2cacheSplit);
         }
         return;
     }
