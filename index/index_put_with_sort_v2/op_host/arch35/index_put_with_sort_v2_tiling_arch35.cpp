@@ -413,7 +413,7 @@ ge::graphStatus Tiling4IndexPutWithSortV2(gert::TilingContext* context)
     return Ops::NN::Optiling::TilingRegistry::GetInstance().DoTilingImpl(context);
 }
 
-static ge::graphStatus TilingPrepare4IndexPutWithSortV2(gert::TilingParseContext* context) 
+static ge::graphStatus TilingPrepare4IndexPutWithSortV2([[maybe_unused]] gert::TilingParseContext* context) 
 {
     return ge::GRAPH_SUCCESS;
 }
