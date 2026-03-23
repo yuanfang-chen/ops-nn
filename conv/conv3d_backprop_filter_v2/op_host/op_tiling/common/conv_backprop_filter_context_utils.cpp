@@ -242,7 +242,7 @@ bool SetGroupsAttrs(const gert::TilingContext *context, Conv3dBpFilterV2RunInfo 
     return true;
 }
 
-static bool ValidateInputShapeRange(const char *op_name, const std::vector<int64_t> &shape)
+bool ValidateInputShapeRange(const char *op_name, const std::vector<int64_t> &shape)
 {
     OP_CHECK_IF(!CheckRange<int64_t>(shape[NCDHW_N_INDEX],
                 static_cast<int64_t>(SHAPE_LOWER), static_cast<int64_t>(SHAPE_UPPER)),
