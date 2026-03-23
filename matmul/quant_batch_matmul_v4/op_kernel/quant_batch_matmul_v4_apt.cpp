@@ -67,22 +67,23 @@
 #include "quant_batch_matmul_v4_tiling_data.h"
 #include "../quant_batch_matmul_v3/arch35/qbmm_int4_to_int8_preprocess.h"
 #include "quant_batch_matmul_v4_constant.h"
-#include "quant_batch_matmul_v4_pergroup.h"
+#include "quant_batch_matmul_v4_pertoken_pergroup.h"
 #else
 #include "arch35/cmct_convertor.h"
 #include "arch35/quant_batch_matmul_v4_constant.h"
 #include "arch35/quant_batch_matmul_v4_perchannel.h"
 #include "../quant_batch_matmul_v3/arch35/qbmm_mix_pertile_cmct.h"
-using namespace QuantBatchMatmulV4;
 #endif
 #else
 #include "../quant_batch_matmul_v3/quant_batch_matmul_v3_base.h"
 #include "../quant_batch_matmul_v3/arch35/qbmm_cube_on_the_fly.h"
 #include "../quant_batch_matmul_v3/arch35/qbmm_cube_on_the_fly_al1_full_load.h"
-#endif
 using namespace AscendC;
-#if !(defined(__NPU_ARCH__) && (__NPU_ARCH__ == 5102))
+#endif
 
+#if !(defined(__NPU_ARCH__) && (__NPU_ARCH__ == 5102))
+#if !CMCT_PRETILE_INT4_INT4_ASYMMETRICAL
+using namespace QuantBatchMatmulV4;
 namespace QuantBatchMatmulV4 {
 namespace Arch35 {
 template <class TemplateClass>
@@ -105,6 +106,7 @@ __aicore__ inline void InvokeWeightQuantBmmOpImpl(GM_ADDR x1, GM_ADDR x2, GM_ADD
 }
 }  // namespace Arch35
 }  // namespace QuantBatchMatmulV4
+#endif
 #endif
 
 #define QBMM_QUANT_GB_IMPL_CLASS(xLayout, wLayout, yLayout)                                                     \
