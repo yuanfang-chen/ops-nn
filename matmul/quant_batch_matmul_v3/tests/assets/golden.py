@@ -219,7 +219,7 @@ def quant_batch_matmul_v3_golden(x1, x2, scale, offset, bias, pertoken_scale, dt
             deq_scale_tensor = deq_scale_tensor.reshape([batch_all] + list(deq_scale_tensor.shape[-2:]))
 
 
-    # 1971新增biasDtype float32 float16,当1971时，不执行这段代码
+    # Ascend_910B新增biasDtype float32 float16,当Ascend_910B时，不执行这段代码
     if not isAscend910B and not is_950_compatible and not is_bias_vec:
         # fp8 hif8 的bias 处理
         if bias is not None and bias_dtype == "float32" and not (is_mxFP):
@@ -286,7 +286,7 @@ def quant_batch_matmul_v3_golden(x1, x2, scale, offset, bias, pertoken_scale, dt
                 out = out * deq_scale_tensor
             else:
                 out = out * deq_scale_tensor
-            # 1971新增biasDtype float32 float16, 这段代码扩展 or bias_dtype == "float32"
+            # Ascend_910B新增biasDtype float32 float16, 这段代码扩展 or bias_dtype == "float32"
             if (isAscend910B or is_950_compatible) and bias is not None and (bias_dtype == "bfloat16" or bias_dtype == "float32"):
                 bias_fp32 = torch.from_numpy(bias.astype(np.float32))
                 out = (out + bias_fp32).numpy().astype(output_dtype)
@@ -305,7 +305,7 @@ def quant_batch_matmul_v3_golden(x1, x2, scale, offset, bias, pertoken_scale, dt
                 out = out * two_scale_tensor
             else:
                 out = (out * deq_scale_tensor)
-            # 1971新增biasDtype float32 float16
+            # Ascend_910B新增biasDtype float32 float16
             if (isAscend910B and bias is not None and (bias_dtype == "float16" or bias_dtype == "float32")) or is_bias_vec:
                 bias_fp32 = torch.from_numpy(bias.astype(np.float32))
                 out = (out + bias_fp32).numpy().astype(out_dtype)
@@ -348,7 +348,6 @@ def unpack_groupsize(group_size):
     return group_size_M, group_size_N, group_size_K
 
 def trans_np_fp4_e2m1_tensor_to_bfloat16(in_tensor):
-    import numpy as np
     shape_tensor = in_tensor.shape
     multi_shape = np.prod(shape_tensor)
     out_tensor = np.zeros(multi_shape)
@@ -383,7 +382,6 @@ def cvt_fp4_e2m1_to_bfloat16(x):
     return Fp4e2m1ToBf16[first_fp4str], Fp4e2m1ToBf16[second_fp4str]
 
 def trans_np_fp4_e1m2_tensor_to_bfloat16(in_tensor):
-    import numpy as np
     shape_tensor = in_tensor.shape
     multi_shape = np.prod(shape_tensor)
     out_tensor = np.zeros(multi_shape)
@@ -464,10 +462,10 @@ def numpy_bfloat16():
             # noinspection PyUnresolvedReferences
             import tensorflow
             bfloat16 = tensorflow.bfloat16.as_numpy_dtype
-        except ModuleNotFoundError:
+        except ModuleNotFoundError as e:
             raise RuntimeError("ml-dtypes or tensorflow is needed to support bfloat16 dtype!!! "
                                "Please install with `pip3 install ml-dtypes` "
-                               "or `pip3 install tensorflow`")
+                               "or `pip3 install tensorflow`") from e
     # some older TF version (v1.15.0) bfp16 needs to convert to fp32 to calculate in numpy
     global BFP16_NEEDS_FP32_FOR_NPY
     if BFP16_NEEDS_FP32_FOR_NPY is None:

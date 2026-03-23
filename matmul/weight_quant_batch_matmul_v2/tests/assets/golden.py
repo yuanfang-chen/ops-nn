@@ -75,13 +75,13 @@ def weight_quant_batch_matmul_v2_golden(x1, x2, antiquant_scale, antiquant_offse
     # weight如果是NZ格式 golden采用ND的origin shape
     weight_format = input_formats[1]
     if (weight_format == "FRACTAL_NZ"):
-        # 910_95的A16场景
+        # 950的A16场景
         if (x1.dtype.name == "bfloat16" or x1.dtype.name == "float16") and (soc_ver in ("Ascend910_95", "Ascend950")):
             x2 = trans_nz2nd(x2)
         else:
             x2 = trans_nz2nd(x2)
             k_size = x2.shape[k_dim]
-        # Ascend910D wqbmmv2 weight-nz 格式 C0=16, 目前仅 A16W4 用到
+        # Ascend950 wqbmmv2 weight-nz 格式 C0=16, 目前仅 A16W4 用到
         if soc_ver in ["Ascend910D", "Ascend910_95", "Ascend950"]:
             k_size = x2.shape[k_dim]
         if (trans_b is False):

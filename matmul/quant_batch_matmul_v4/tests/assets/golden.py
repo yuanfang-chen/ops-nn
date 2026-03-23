@@ -51,21 +51,14 @@ def quant_batch_matmul_v4_golden(x1, x2, bias, x1_scale, x2_scale, y_scale,
     is_mx = False
     if (x2_scale is not None) and (input_dtypes[4] == "float8_e8m0"): #mxfp4
         is_mx = True
-        if short_soc_version == "Ascend910_55":
+        if x2.dtype == "uint8":
             x2_out_shape = list(x2.shape)
             x2_out_shape[-1] = x2_out_shape[-1] * 2
-            x2 = x2.astype(np.float32)
-            if weight_format == "FRACTAL_NZ":
-                x2 = trans_nz2nd(x2)
+            x2 = cvt_fp4_2_fp8(x2, input_dtypes[1], x2_out_shape) * 64
         else:
-            if x2.dtype == "uint8":
-                x2_out_shape = list(x2.shape)
-                x2_out_shape[-1] = x2_out_shape[-1] * 2
-                x2 = cvt_fp4_2_fp8(x2, input_dtypes[1], x2_out_shape) * 64
-            else:
-                x2 = x2.astype(np.float32)
-            if weight_format == "FRACTAL_NZ":
-                x2 = trans_nz2nd(x2)
+            x2 = x2.astype(np.float32)
+        if weight_format == "FRACTAL_NZ":
+            x2 = trans_nz2nd(x2)
         print("is_mx == ", is_mx)
 
     else:  # 处理x2 fp4转换为fp32， TTK不支持float4_e2m1/float4_e1m2灌数据，因此需要在..input_funcs/quant_batchmatmul.py中做特殊处理
@@ -132,7 +125,6 @@ def trans_nz2nd(input_data):
     return nd_data
 
 def cvt_fp4_2_fp8(x, data_type, out_shape):
-    import numpy as np
     bin_8bit = [format(num, '08b') for num in x.flatten()]
     bin_4bit = [(binary_str[:4], binary_str[4:])
                     for binary_str in bin_8bit]
