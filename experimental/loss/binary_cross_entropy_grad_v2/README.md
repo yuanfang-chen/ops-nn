@@ -1,10 +1,10 @@
-# BinaryCrossEntropyGrad
+# Binar yCrossEntropyGrad
 
 ##  产品支持情况
 
 | 产品 | 是否支持 |
 | ---- | :----:|
-|Atlas A2 训练系列产品/Atlas 800I A2 推理产品/A200I A2 Box 异构组件|√|
+|Atlas A2 训练系列产品/Atl as 800I A2 推理产品/A200I A2 Box 异构组件|√|
 
 ## 功能说明
 
@@ -27,7 +27,7 @@ $$
   </colgroup> 
   <thead> 
     <tr> 
-      <th>参数名</th> 
+      <th>参数名<th> 
       <th>输入/输出/属性</th> 
       <th>描述</th> 
       <th>数据类型</th> 
@@ -53,7 +53,7 @@ $$
       <td>输入</td> 
       <td>真实标签值，公式中的labels_i。</td> 
       <td>FLOAT、FLOAT16、INT32、INT16</td> 
-      <td>ND</td> 
+      <td>ND<td> 
     </tr> 
     <tr> 
       <td>weight</td> 
@@ -79,7 +79,7 @@ $$
     </tbody> 
     </table>
 
-## 约束说明
+#### 约束说明
 
 无
 
