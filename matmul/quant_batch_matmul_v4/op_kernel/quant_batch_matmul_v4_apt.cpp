@@ -67,7 +67,7 @@
 #include "quant_batch_matmul_v4_tiling_data.h"
 #include "../quant_batch_matmul_v3/arch35/qbmm_int4_to_int8_preprocess.h"
 #include "quant_batch_matmul_v4_constant.h"
-#include "quant_batch_matmul_v4_pertoken_pergroup.h"
+#include "arch35/quant_batch_matmul_v4_pertoken_pergroup.h"
 #else
 #include "arch35/cmct_convertor.h"
 #include "arch35/quant_batch_matmul_v4_constant.h"

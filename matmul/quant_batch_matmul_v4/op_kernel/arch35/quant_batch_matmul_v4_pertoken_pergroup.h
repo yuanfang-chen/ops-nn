@@ -16,7 +16,7 @@
 #ifndef QUANT_BATCH_MATMUL_V4_PERTOKEN_PERGROUP_H
 #define QUANT_BATCH_MATMUL_V4_PERTOKEN_PERGROUP_H
 
-#include "quant_batch_matmul_v4_common.h"
+#include "../quant_batch_matmul_v4_common.h"
 
 namespace AscendC {
 
@@ -133,8 +133,8 @@ public:
         }
 
         if ASCEND_IS_AIV {
-            // mmOutFp32 �?x2scale需要避免bank冲突
-            // mmOutFp32 �?dequantAccu需要避免bank冲突
+            // mmOutFp32 和 x2scale需要避免bank冲突
+            // mmOutFp32 和 dequantAccu需要避免bank冲突
             pipe_->InitBuffer(ubBuf_, TOTAL_UB_SIZE); // 192KB
             uint64_t offset = 0;
             dequantAccu = ubBuf_.Get<float>()[0];
@@ -142,7 +142,7 @@ public:
             offset += maxAivM_ * ubCalcN_;
             mmOut = ubBuf_.Get<int32_t>()[offset]; // [ubCalcM_, ubCalcN_]
             offset += ubCalcM_ * ubCalcN_;
-            // 解bank冲突�?mmOutFp32 �?dequantAccu 需要隔开256B
+            // 解bank冲突：mmOutFp32 和 dequantAccu 需要隔开256B
             // offset += 64;
             mmOutFp32 = ubBuf_.Get<float>()[offset];
             offset += ubCalcM_ * ubCalcN_;
@@ -208,7 +208,7 @@ private:
 
     // Vec buffer
     // 不切N ubCalcN_ = BaseN
-    // mmOut, mmOutFp32, dequantOut可共享内�?
+    // mmOut, mmOutFp32, dequantOut可共享内存
     TBuf<> ubBuf_;
     LocalTensor<int32_t> mmOut;     // [ubCalcM_, ubCalcN_]
     LocalTensor<float> mmOutFp32;   // [ubCalcM_, ubCalcN_]
@@ -304,7 +304,7 @@ private:
         Cast<float, half>(X1Fp32, X1Half, RoundMode::CAST_NONE, groupSizeK_ * curAivM);
         PipeBarrier<PIPE_V>();
         // // use X1BCastMulX2Offset as sharedTmpBuffer
-        // // 文档未说明此处tmpbuffer会用多大，但已X1BCastMulX2Offset为起点的ub空间不会踩踏前面有用的空�?
+        // // 文档未说明此处tmpbuffer会用多大，但已X1BCastMulX2Offset为起点的ub空间不会踩踏前面有用的空间
         // // 后面再用到X1BCastMulX2Offset时通过pipe_V隔离
         uint32_t shape[] = {curAivM, groupSizeK_};
         ReduceSum<float, Pattern::Reduce::AR, false>(
@@ -496,11 +496,11 @@ private:
                     CopyInMMOut(mUbLoopIdx, mUbLoopIdx == mloop - 1 ? tailM : ubCalcM_, CurAicN);
                     if (mUbLoopIdx == mloop - 1) {
                         /**
-                         * 这里�?mte2  v
-                         * 如果是mte2，CopyInMMOut 已经发射了拷贝指令，但是可能没有拷贝�?
-                         * set �?flag�?
-                         * 一般来�?cube 比较快，然后cube 往这个地址写，感觉有风�?
-                         * 如果是v 的话，CopyInMMOut 中加�?set wait，这个指�?被当做V 指令，可以防止这个错�?
+                         * 这里是 mte2  v
+                         * 如果是mte2，CopyInMMOut 已经发射了拷贝指令，但是可能没有拷贝完
+                         * set 了 flag，
+                         * 一般来说 cube 比较快，然后cube 往这个地址写，感觉有风险
+                         * 如果是v 的话，CopyInMMOut 中加了 set wait，这个指令被当做V 指令，可以防止这个错误
                          */
                         CrossCoreSetFlag<4, PIPE_V>(V2C_PING_FLAG | wsPingFlag_);
                     }
