@@ -30,15 +30,6 @@ def quant_batch_matmul_v3_inputs(x1, x2, scale, offset, bias, pertoken_scale, dt
     if input_deq_scale.dtype == "uint64" and pertoken_scale is None:
         deq_scale_shape = scale.shape
         input_deq_scale = scale_generate(deq_scale_shape, offset, out_dtype, testcase_name)
-    # generate fp8_e8m0 scales
-    elif input_deq_scale.dtype == "float8_e8m0" and pertoken_scale.dtype == "float8_e8m0":
-        x1_mx_gm = np.random.uniform(127, 130, size=pertoken_scale.shape).astype(np.uint8)
-        x1_mx = 2**(x1_mx_gm.astype(np.float64) - 127)
-        pertoken_scale = x1_mx.astype("float8_e8m0")
-
-        x2_mx_gm = np.random.randint(127, 130, size=input_deq_scale.shape).astype(np.uint8)
-        x2_mx = 2**(x2_mx_gm.astype(np.float64) - 127)
-        input_deq_scale = x2_mx.astype("float8_e8m0")
 
     return x1, x2, input_deq_scale, offset, bias, pertoken_scale
 

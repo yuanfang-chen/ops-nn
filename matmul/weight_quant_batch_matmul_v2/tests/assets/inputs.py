@@ -29,11 +29,6 @@ def weight_quant_batch_matmul_v2_inputs(x1, x2, antiquant_scale, antiquant_offse
     if antiquant_offset is not None:
         antiquant_offset = change_antiquant_dtype(antiquant_offset, x1.dtype, input_ranges[3])       # antiquant_offset 存在时修正数值范围
 
-    if antiquant_scale.dtype.name == "float8_e8m0":
-        x1_mx_gm = np.random.uniform(127, 130, size=antiquant_scale.shape).astype(np.uint8)
-        x1_mx = 2**(x1_mx_gm.astype(np.float64) - 127)
-        antiquant_scale = x1_mx.astype("float8_e8m0")
-
     if antiquant_scale.dtype.name == "uint64":
         antiquant_scale = weight_quant_bmmv2_uint64_antiquant_scale_generate(antiquant_scale, input_ranges, testcase_name)
 
