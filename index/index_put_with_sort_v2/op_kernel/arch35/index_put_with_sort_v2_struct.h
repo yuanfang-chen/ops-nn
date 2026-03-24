@@ -17,6 +17,7 @@
 #define INDEX_PUT_WITH_SORT_V2_STRUCT_H
 #include "ascendc/host_api/tiling/template_argument.h"
 
+static constexpr size_t MAX_DIM_NUM = 8;
 class IndexPutWithSortV2SimdTilingData {
 public:
     int64_t nonIndexedDimNum = 0;
@@ -45,7 +46,6 @@ int64_t indexedThreadNum = 0;
 int64_t nonIndexedThreadNum = 0;
 };
 
-static constexpr size_t MAX_DIM_NUM = 8;
 ASCENDC_TPL_ARGS_DECL(IndexPutWithSortV2,
     ASCENDC_TPL_BOOL_DECL(ACCUMULATE, 0, 1),
     ASCENDC_TPL_BOOL_DECL(ALL_INDEXED, 0, 1),
