@@ -201,7 +201,7 @@ aclnnStatus aclnnRmsNormDynamicMxQuant(
       <td>mxscaleOut（aclTensor*）</td>
       <td>输出</td>
       <td>表示每个分组对应的量化尺度，对应公式中的mxscale和Sb。</td>
-      <td><ul><li>不支持空Tensor。</li><li>shape在尾轴上为x对应值除以blocksize=32向上取整，并对其进行偶数pad，pad填充值为0，具体计算过程见约束说明。其余维度与入参`x`的shape前几维保持一致，前几维指`x`的维度减去`gamma`的维度，表示不需要norm的维度。</li></ul></td>
+      <td><ul><li>不支持空Tensor。</li><li>shape维度等于入参`x`维度 + 1，shape的-1轴固定为2，-2轴为x对应值除以blocksize=32向上取整后再除以2向上取整，不足的数据进行补pad，pad填充值为0，具体计算过程见约束说明。其余维度与入参`x`的shape前几维保持一致，前几维指`x`的维度减去`gamma`的维度，表示不需要norm的维度。</li></ul></td>
       <td>FLOAT8_E8M0</td>
       <td>ND</td>
       <td>2-8</td>
@@ -211,7 +211,7 @@ aclnnStatus aclnnRmsNormDynamicMxQuant(
       <td>rstdOut（aclTensor*）</td>
       <td>输出</td>
       <td>表示归一化后的标准差的倒数。对应公式中`Rms(x)`的倒数。</td>
-      <td><ul><li>不支持空Tensor。</li><li>shape与入参`x`的shape前几维保持一致，前几维指`x`的维度减去`gamma`的维度，表示不需要norm的维度。</li></ul></td>
+      <td><ul><li>不支持空Tensor。</li><li>shape维度与入参`x`的shape维度相同，并且前几维保持一致，前几维指`x`的维度减去`gamma`的维度，表示不需要norm的维度。</li></ul></td>
       <td>FLOAT32</td>
       <td>ND</td>
       <td>1-7</td>
