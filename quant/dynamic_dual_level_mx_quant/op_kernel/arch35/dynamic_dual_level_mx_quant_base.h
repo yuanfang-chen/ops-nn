@@ -166,7 +166,7 @@ __aicore__ inline void DynamicDualLevelMxQuantBase<xDtype, roundMode, needSmooth
     level1ScaleGm_.SetGlobalBuffer((__gm__ uint8_t*)(level1Scale));
 
     xBufferSize_ = ubFactor_ * blockSizeCol_ * blockSizeRow_ * sizeof(xDtype);
-    smoothScaleBufferSize_ = rowBlockNum_ * blockSizeRow_ * sizeof(xDtype);
+    smoothScaleBufferSize_ = ubFactor_ * blockSizeCol_ * blockSizeRow_ * sizeof(xDtype);
     // y 为fp4_e2m1, 两个元素看成一个uint8搬出
     yBufferSize_ = ubFactor_ * blockSizeCol_ * blockSizeRow_ / DIGIT_TWO;
 
