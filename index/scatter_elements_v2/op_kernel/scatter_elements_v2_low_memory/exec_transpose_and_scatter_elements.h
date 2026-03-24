@@ -478,9 +478,9 @@ public:
     }
 
     struct BatchTransposeParams {
-        uint32_t batchSize;
-        uint32_t dim0;
-        uint32_t dim1;
+        uint64_t batchSize;
+        uint64_t dim0;
+        uint64_t dim1;
     };
 
     template <typename TransposeType, typename SrcType, typename DstType>
@@ -488,7 +488,7 @@ public:
                                              GlobalTensor<SrcType>& srcGm, 
                                              GlobalTensor<DstType>& dstGm,
                                              uint32_t& coreId,
-                                             const TransposeParams& params) {
+                                             const BatchTransposeParams& params) {
         transpose.Init(srcGm, dstGm, this->allUbLocal);
         transpose.SetCoreId(&coreId);
         transpose.SetShape(params.batchSize, params.dim0, params.dim1);
