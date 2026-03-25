@@ -24,6 +24,7 @@ using namespace ge;
 
 namespace ops {
 constexpr int64_t UNKNOWN_DIM_VALUE_ = -1;
+constexpr int64_t UNKNOWN_RANK_DIM = -2;
 constexpr size_t INDEX_INPUT_X = 0;
 constexpr size_t INDEX_INPUT_GROUP_INDEX = 1;
 constexpr size_t INDEX_OUTPUT_Y = 0;
@@ -54,9 +55,21 @@ graphStatus ComputeInferShape(gert::InferShapeContext* context, const gert::Shap
     OP_CHECK_NULL_WITH_CONTEXT(context, axis);
 
     // Normalize activate_dim
+    int64_t xRank = xShape->GetDimNum();
+    OP_CHECK_IF(xRank <= 1,
+        OP_LOGE(context->GetNodeName(),
+        "the rank of x must be greater than 1, but is %ld", xRank),
+        return ge::GRAPH_FAILED);
     int64_t activateDimNorm = (*activateDim >= 0) ? static_cast<int64_t>(*activateDim)
-                                                  : static_cast<int64_t>(*activateDim + xShape->GetDimNum());
-
+                                                  : static_cast<int64_t>(*activateDim + xRank);
+    // Normalize axis (for y shape)
+    int64_t axisNorm = (*axis >= 0) ? static_cast<int64_t>(*axis)
+                                   : static_cast<int64_t>(*axis + xRank);
+    OP_CHECK_IF(activateDimNorm >= xRank || axisNorm >= xRank,
+        OP_LOGE(context->GetNodeName(),
+        "activateDim and axis must < xRank, but xRank is %ld, activateDim is %ld, axis is %ld", xRank,
+        activateDimNorm, axisNorm),
+        return ge::GRAPH_FAILED);
     // Validate activate_dim dimension is divisible by 2
     if (xShape->GetDim(activateDimNorm) != UNKNOWN_DIM_VALUE_ &&
         xShape->GetDim(activateDimNorm) % SPLIT_NUM != 0) {
@@ -86,20 +99,13 @@ graphStatus ComputeInferShape(gert::InferShapeContext* context, const gert::Shap
             groupIndexNum = groupIndexShape->GetDim(0);
         }
     }
-
-    // Normalize axis (for y shape)
-    int64_t axisNorm = (*axis >= 0) ? static_cast<int64_t>(*axis)
-                                   : static_cast<int64_t>(*axis + yShape->GetDimNum());
-
     // 校验：当前仅支持 axis 为尾轴
-    OP_CHECK_IF(axisNorm != yShape->GetDimNum() - 1,
+    OP_CHECK_IF(axisNorm != xRank - 1,
         OP_LOGE(context->GetNodeName(), "Only axis=-1 (tail axis) is supported currently, but got axis=%ld (normalized=%ld).",
                 *axis, axisNorm),
         return ge::GRAPH_FAILED);
 
     // 计算 mxscale 的倒数第二维
-    // 当 group 为 None 时：ceil(y.shape[axis] / 32)
-    // 当 group 不为 None 时：floor(y.shape[axis] / 32) + group_index_num
     int64_t yAxisSize = 0;
     if (yShape->GetDim(axisNorm) == UNKNOWN_DIM_VALUE_) {
         yAxisSize = UNKNOWN_DIM_VALUE_;
@@ -107,7 +113,11 @@ graphStatus ComputeInferShape(gert::InferShapeContext* context, const gert::Shap
         int64_t yDim = yShape->GetDim(axisNorm);
         if (hasGroup && axisNorm == yShape->GetDimNum() - 2) {
             // floor(yDim / BLOCK_SIZE) + groupIndexNum
-            yAxisSize = yDim / (ALIGN_NUM * BLOCK_SIZE) + groupIndexNum;
+            if (groupIndexNum == UNKNOWN_DIM_VALUE_ || groupIndexNum == UNKNOWN_RANK_DIM) {
+                yAxisSize = UNKNOWN_DIM_VALUE_;
+            } else {
+                yAxisSize = yDim / (ALIGN_NUM * BLOCK_SIZE) + groupIndexNum;
+            }
         } else {
             // ceil(yDim / BLOCK_SIZE)
             yAxisSize = Ops::Base::CeilDiv(yDim, ALIGN_NUM * BLOCK_SIZE);
