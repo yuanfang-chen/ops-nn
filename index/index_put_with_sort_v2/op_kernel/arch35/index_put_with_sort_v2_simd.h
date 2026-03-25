@@ -82,7 +82,7 @@ private:
     TQue<QuePosition::VECIN, DOUBLE_BUFFER> posidxQue_;
     TQue<QuePosition::VECIN, DOUBLE_BUFFER> valueQue_;
     TQue<QuePosition::VECOUT, DOUBLE_BUFFER> valueSumQue_;
-    TQueBind<TPosition::VECIN, TPosition::VECOUT, 1> valueCastQue_;
+    TQue<QuePosition::VECOUT, 1> valueCastQue_;
 
     constexpr static uint32_t V_REG_SIZE = platform::GetVRegSize();
 
@@ -568,7 +568,10 @@ __aicore__ inline void IndexPutWithSortV2SIMDKernel<SELF_TYPE, IDX_TYPE, ACCUMUL
             sumLocal = valueSumQue_.AllocTensor<CAST_TYPE>();  // 非cast 场景 casttype 和selftype一致
         }
         Duplicate(sumLocal, (CAST_TYPE)0, colFactor);
-        for (IDX_TYPE idx = startIdx; idx >=0 && idx <= endIdx && indexSumWsGm_(idx * indexBlockNum_) != -1; idx++) {
+        for (IDX_TYPE idx = startIdx; idx >=0 && idx <= endIdx; idx++) {
+            if (indexSumWsGm_(idx * indexBlockNum_) == -1) {
+                continue;
+            }
             CopyInValueFromWs(idx * valueTmpCols_ + colOffset, curUbFactor);   // valueque
             GetSumValueStep2(curUbFactor, sumLocal);
         }
@@ -583,7 +586,7 @@ __aicore__ inline void IndexPutWithSortV2SIMDKernel<SELF_TYPE, IDX_TYPE, ACCUMUL
         }
         LocalTensor<SELF_TYPE> valueLocal = valueSumQue_.DeQue<SELF_TYPE>();
         DataCopyExtParams outParams = {static_cast<uint16_t>(1), static_cast<uint32_t>(curUbFactor * sizeof(SELF_TYPE)), 0, 0, 0 };
-        if constexpr (IsSameType<SELF_TYPE, int64_t>::value || IsSameType<SELF_TYPE, uint8_t>::value || IsSameType<SELF_TYPE, bool>::value) {
+        if constexpr (IS_CAST || IsSameType<SELF_TYPE, int64_t>::value || IsSameType<SELF_TYPE, uint8_t>::value || IsSameType<SELF_TYPE, bool>::value) {
             DataCopyPad(outputGm_[outLineOffset], valueLocal, outParams);
         } else {
             SetAtomicAdd<SELF_TYPE>();
