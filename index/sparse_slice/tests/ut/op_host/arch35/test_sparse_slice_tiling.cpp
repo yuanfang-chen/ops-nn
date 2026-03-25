@@ -1,37 +1,34 @@
 /**
- * Copyright (c) Huawei Technologies Co., Ltd. 2025. All rights reserved.
- *
- * Licensed under the Apache License, Version 2.0 (the "License");
- * you may not use this file except in compliance with the License.
- * You may obtain a copy of the License at
- *
- * http://www.apache.org/licenses/LICENSE-2.0
- *
- * Unless required by applicable law or agreed to in writing, software
- * distributed under the License is distributed on an "AS IS" BASIS,
- * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
- * See the License for the specific language governing permissions and
- * limitations under the License.
+ * Copyright (c) 2026 Huawei Technologies Co., Ltd.
+ * This program is free software, you can redistribute it and/or modify it under the terms and conditions of
+ * CANN Open Software License Agreement Version 2.0 (the "License").
+ * Please refer to the License for details. You may not use this file except in compliance with the License.
+ * THIS SOFTWARE IS PROVIDED ON AN "AS IS" BASIS, WITHOUT WARRANTIES OF ANY KIND, EITHER EXPRESS OR IMPLIED,
+ * INCLUDING BUT NOT LIMITED TO NON-INFRINGEMENT, MERCHANTABILITY, OR FITNESS FOR A PARTICULAR PURPOSE.
+ * See LICENSE in the root of the software repository for the full text of the License.
  */
 
 /*!
- * \file test_is_close_tiling.cpp
+ * \file test_sparse_slice_tiling.cpp
  * \brief
  */
 
 #include <iostream>
 #include <vector>
 #include <gtest/gtest.h>
-#include "register/op_tiling_registry.h"
-#include "experiment_ops.h"
-#include "test_common.h"
-#include "common/utils/ut_op_util.h"
-#include "common_unittest.h"
-#include "runtime/sparse_slice/sparse_slice_tiling.h"
+#include "log/log.h"
+#include "kernel_run_context_facker.h"
+#include "exe_graph/runtime/storage_format.h"
+#include "exe_graph/runtime/storage_shape.h"
 #include "test_cube_util.h"
+#include "register/op_impl_registry.h"
+#include "ut_op_util.h"
+#include "ut_op_common.h"
+#include "platform/platform_infos_def.h"
+#include "../../../../op_host/arch35/sparse_slice_tiling_arch35.h"
 
 using namespace ge;
-using namespace ut_util;
+using namespace std;
 
 class SparseSliceTilingTest : public testing::Test {
 protected:
@@ -45,31 +42,6 @@ protected:
         std::cout << "SparseSliceTilingTest TearDown" << std::endl;
     }
 };
-
-static void InitPlatForm(fe::PlatFormInfos& platFormInfo, const std::string& socVersion)
-{
-    fe::OptionalInfos optionInfo;
-    if (fe::PlatformInfoManager::GeInstance().InitializePlatformInfo() != ge::GRAPH_SUCCESS) {
-        return;
-    }
-
-    if (fe::PlatformInfoManager::GeInstance().GetPlatformInfos(socVersion, platFormInfo, optionInfo) !=
-        ge::GRAPH_SUCCESS) {
-        return;
-    }
-}
-
-static string TilingData2Str(const gert::TilingData* tiling_data)
-{
-    auto data = tiling_data->GetData();
-    string result;
-    for (size_t i = 0; i < tiling_data->GetDataSize(); i += sizeof(int64_t)) {
-        result += std::to_string((reinterpret_cast<const int64_t*>(tiling_data->GetData())[i / sizeof(int64_t)]));
-        result += " ";
-    }
-
-    return result;
-}
 
 template <typename T>
 void SetConstInput(
@@ -105,12 +77,12 @@ TEST_F(SparseSliceTilingTest, SparseSliceTiling_10000)
                             "Intrinsic_data_move_out2l1_nd2nz": false,
                             "UB_SIZE": 253952, "L2_SIZE": 33554432, "L1_SIZE": 524288,
                             "L0A_SIZE": 65536, "L0B_SIZE": 65536, "L0C_SIZE": 131072,
-                            "CORE_NUM": 64, "socVersion": "Ascend910_95"}
+                            "CORE_NUM": 64, "socVersion": "Ascend950"}
                             })";
     map<string, string> soc_infos;
     map<string, string> aicore_spec;
     map<string, string> intrinsics;
-    map<string, string> socversions = {{"Short_SoC_version", "Ascend910_95"}};
+    map<string, string> socversions = {{"Short_SoC_version", "Ascend950"}};
     GetPlatFormInfos(compile_info_string.c_str(), soc_infos, aicore_spec, intrinsics, socversions);
 
     fe::PlatFormInfos platformInfo;
@@ -176,8 +148,8 @@ TEST_F(SparseSliceTilingTest, SparseSliceTiling_10000)
                       .NodeInputTd(3, ge::DT_INT64, ge::FORMAT_ND, ge::FORMAT_ND)
                       .NodeInputTd(4, ge::DT_INT64, ge::FORMAT_ND, ge::FORMAT_ND)
                       .NodeOutputTd(0, ge::DT_INT64, ge::FORMAT_ND, ge::FORMAT_ND)
-                      .NodeOutputTd(0, ge::DT_INT32, ge::FORMAT_ND, ge::FORMAT_ND)
-                      .NodeOutputTd(0, ge::DT_INT64, ge::FORMAT_ND, ge::FORMAT_ND)
+                      .NodeOutputTd(1, ge::DT_INT32, ge::FORMAT_ND, ge::FORMAT_ND)
+                      .NodeOutputTd(2, ge::DT_INT64, ge::FORMAT_ND, ge::FORMAT_ND)
                       .ConstInput(ConstTensors)
                       .TilingData(param.get())
                       .Workspace(workspaceSize)
@@ -200,12 +172,12 @@ TEST_F(SparseSliceTilingTest, SparseSliceTiling_40000)
                             "Intrinsic_data_move_out2l1_nd2nz": false,
                             "UB_SIZE": 253952, "L2_SIZE": 33554432, "L1_SIZE": 524288,
                             "L0A_SIZE": 65536, "L0B_SIZE": 65536, "L0C_SIZE": 131072,
-                            "CORE_NUM": 64, "socVersion": "Ascend910_95"}
+                            "CORE_NUM": 64, "socVersion": "Ascend950"}
                             })";
     map<string, string> soc_infos;
     map<string, string> aicore_spec;
     map<string, string> intrinsics;
-    map<string, string> socversions = {{"Short_SoC_version", "Ascend910_95"}};
+    map<string, string> socversions = {{"Short_SoC_version", "Ascend950"}};
     GetPlatFormInfos(compile_info_string.c_str(), soc_infos, aicore_spec, intrinsics, socversions);
 
     fe::PlatFormInfos platformInfo;
@@ -271,8 +243,8 @@ TEST_F(SparseSliceTilingTest, SparseSliceTiling_40000)
                       .NodeInputTd(3, ge::DT_INT64, ge::FORMAT_ND, ge::FORMAT_ND)
                       .NodeInputTd(4, ge::DT_INT64, ge::FORMAT_ND, ge::FORMAT_ND)
                       .NodeOutputTd(0, ge::DT_INT64, ge::FORMAT_ND, ge::FORMAT_ND)
-                      .NodeOutputTd(0, ge::DT_INT32, ge::FORMAT_ND, ge::FORMAT_ND)
-                      .NodeOutputTd(0, ge::DT_INT64, ge::FORMAT_ND, ge::FORMAT_ND)
+                      .NodeOutputTd(1, ge::DT_INT32, ge::FORMAT_ND, ge::FORMAT_ND)
+                      .NodeOutputTd(2, ge::DT_INT64, ge::FORMAT_ND, ge::FORMAT_ND)
                       .ConstInput(ConstTensors)
                       .TilingData(param.get())
                       .Workspace(workspaceSize)
@@ -295,12 +267,12 @@ TEST_F(SparseSliceTilingTest, SparseSliceTiling_20000)
                             "Intrinsic_data_move_out2l1_nd2nz": false,
                             "UB_SIZE": 253952, "L2_SIZE": 33554432, "L1_SIZE": 524288,
                             "L0A_SIZE": 65536, "L0B_SIZE": 65536, "L0C_SIZE": 131072,
-                            "CORE_NUM": 64, "socVersion": "Ascend910_95"}
+                            "CORE_NUM": 64, "socVersion": "Ascend950"}
                             })";
     map<string, string> soc_infos;
     map<string, string> aicore_spec;
     map<string, string> intrinsics;
-    map<string, string> socversions = {{"Short_SoC_version", "Ascend910_95"}};
+    map<string, string> socversions = {{"Short_SoC_version", "Ascend950"}};
     GetPlatFormInfos(compile_info_string.c_str(), soc_infos, aicore_spec, intrinsics, socversions);
 
     fe::PlatFormInfos platformInfo;
@@ -366,8 +338,8 @@ TEST_F(SparseSliceTilingTest, SparseSliceTiling_20000)
                       .NodeInputTd(3, ge::DT_INT64, ge::FORMAT_ND, ge::FORMAT_ND)
                       .NodeInputTd(4, ge::DT_INT64, ge::FORMAT_ND, ge::FORMAT_ND)
                       .NodeOutputTd(0, ge::DT_INT64, ge::FORMAT_ND, ge::FORMAT_ND)
-                      .NodeOutputTd(0, ge::DT_INT32, ge::FORMAT_ND, ge::FORMAT_ND)
-                      .NodeOutputTd(0, ge::DT_INT64, ge::FORMAT_ND, ge::FORMAT_ND)
+                      .NodeOutputTd(1, ge::DT_INT32, ge::FORMAT_ND, ge::FORMAT_ND)
+                      .NodeOutputTd(2, ge::DT_INT64, ge::FORMAT_ND, ge::FORMAT_ND)
                       .ConstInput(ConstTensors)
                       .TilingData(param.get())
                       .Workspace(workspaceSize)
@@ -390,12 +362,12 @@ TEST_F(SparseSliceTilingTest, SparseSliceTiling_20000_failed)
                             "Intrinsic_data_move_out2l1_nd2nz": false,
                             "UB_SIZE": 253952, "L2_SIZE": 33554432, "L1_SIZE": 524288,
                             "L0A_SIZE": 65536, "L0B_SIZE": 65536, "L0C_SIZE": 131072,
-                            "CORE_NUM": 64, "socVersion": "Ascend910_95"}
+                            "CORE_NUM": 64, "socVersion": "Ascend950"}
                             })";
     map<string, string> soc_infos;
     map<string, string> aicore_spec;
     map<string, string> intrinsics;
-    map<string, string> socversions = {{"Short_SoC_version", "Ascend910_95"}};
+    map<string, string> socversions = {{"Short_SoC_version", "Ascend950"}};
     GetPlatFormInfos(compile_info_string.c_str(), soc_infos, aicore_spec, intrinsics, socversions);
 
     fe::PlatFormInfos platformInfo;
@@ -461,8 +433,8 @@ TEST_F(SparseSliceTilingTest, SparseSliceTiling_20000_failed)
                       .NodeInputTd(3, ge::DT_INT64, ge::FORMAT_ND, ge::FORMAT_ND)
                       .NodeInputTd(4, ge::DT_INT64, ge::FORMAT_ND, ge::FORMAT_ND)
                       .NodeOutputTd(0, ge::DT_INT64, ge::FORMAT_ND, ge::FORMAT_ND)
-                      .NodeOutputTd(0, ge::DT_INT32, ge::FORMAT_ND, ge::FORMAT_ND)
-                      .NodeOutputTd(0, ge::DT_INT64, ge::FORMAT_ND, ge::FORMAT_ND)
+                      .NodeOutputTd(1, ge::DT_INT32, ge::FORMAT_ND, ge::FORMAT_ND)
+                      .NodeOutputTd(2, ge::DT_INT64, ge::FORMAT_ND, ge::FORMAT_ND)
                       .ConstInput(ConstTensors)
                       .TilingData(param.get())
                       .Workspace(workspaceSize)
@@ -482,12 +454,12 @@ TEST_F(SparseSliceTilingTest, SparseSliceTiling_20000_EMPTY)
                             "Intrinsic_data_move_out2l1_nd2nz": false,
                             "UB_SIZE": 253952, "L2_SIZE": 33554432, "L1_SIZE": 524288,
                             "L0A_SIZE": 65536, "L0B_SIZE": 65536, "L0C_SIZE": 131072,
-                            "CORE_NUM": 64, "socVersion": "Ascend910_95"}
+                            "CORE_NUM": 64, "socVersion": "Ascend950"}
                             })";
     map<string, string> soc_infos;
     map<string, string> aicore_spec;
     map<string, string> intrinsics;
-    map<string, string> socversions = {{"Short_SoC_version", "Ascend910_95"}};
+    map<string, string> socversions = {{"Short_SoC_version", "Ascend950"}};
     GetPlatFormInfos(compile_info_string.c_str(), soc_infos, aicore_spec, intrinsics, socversions);
 
     fe::PlatFormInfos platformInfo;
@@ -553,8 +525,8 @@ TEST_F(SparseSliceTilingTest, SparseSliceTiling_20000_EMPTY)
                       .NodeInputTd(3, ge::DT_INT64, ge::FORMAT_ND, ge::FORMAT_ND)
                       .NodeInputTd(4, ge::DT_INT64, ge::FORMAT_ND, ge::FORMAT_ND)
                       .NodeOutputTd(0, ge::DT_INT64, ge::FORMAT_ND, ge::FORMAT_ND)
-                      .NodeOutputTd(0, ge::DT_INT32, ge::FORMAT_ND, ge::FORMAT_ND)
-                      .NodeOutputTd(0, ge::DT_INT64, ge::FORMAT_ND, ge::FORMAT_ND)
+                      .NodeOutputTd(1, ge::DT_INT32, ge::FORMAT_ND, ge::FORMAT_ND)
+                      .NodeOutputTd(2, ge::DT_INT64, ge::FORMAT_ND, ge::FORMAT_ND)
                       .ConstInput(ConstTensors)
                       .TilingData(param.get())
                       .Workspace(workspaceSize)
