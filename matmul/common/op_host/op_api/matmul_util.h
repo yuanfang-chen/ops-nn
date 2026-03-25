@@ -387,7 +387,8 @@ private:
     op::DataType PromoteOutputAndBiasDtype(op::DataType outputDtype, op::DataType biasOriDtype) const;
 };
 
-std::shared_ptr<NpuArchMatMulRuleBase> BuildRule();
+bool CheckInput(
+    const aclTensor* matA, const aclTensor* matB, const aclTensor* bias, const aclTensor* out, int8_t cubeMathType);
 
 // =====================================================================================================
 

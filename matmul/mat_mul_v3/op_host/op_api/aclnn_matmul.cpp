@@ -238,11 +238,7 @@ inline static aclnnStatus CheckInputParams(
     CHECK_RET(CheckNotNull(self, mat2, out), ACLNN_ERR_PARAM_NULLPTR);
 
     // 2. 检查输入的数据类型是否在API支持的数据类型范围之内，需要根据api定义校验
-    auto archRule = BuildRule();
-    CHECK_RET(archRule != nullptr, ACLNN_ERR_PARAM_INVALID);
-    CHECK_RET(
-        archRule -> CheckInput(self, mat2, nullptr, out, cubeMathType),
-        ACLNN_ERR_PARAM_INVALID);
+    CHECK_RET(CheckInput(self, mat2, nullptr, out, cubeMathType), ACLNN_ERR_PARAM_INVALID);
 
     CHECK_RET(CheckWeightNzDtype(self, mat2), ACLNN_ERR_PARAM_INVALID);
 
@@ -359,11 +355,7 @@ aclnnStatus CheckWeightNzParam(const aclTensor* self, const aclTensor* mat2, con
     CHECK_RET(CheckWeightNzShapeValid(self, mat2), ACLNN_ERR_PARAM_INVALID);
     // 4. 检查cubeMathType
     CHECK_RET(CheckMathType(self, mat2, cubeMathType), ACLNN_ERR_PARAM_INVALID);
-    auto archRule = BuildRule();
-    CHECK_RET(archRule != nullptr, ACLNN_ERR_PARAM_INVALID);
-    CHECK_RET(
-        archRule -> CheckInput(self, mat2, nullptr, out, cubeMathType),
-        ACLNN_ERR_PARAM_INVALID);
+    CHECK_RET(CheckInput(self, mat2, nullptr, out, cubeMathType), ACLNN_ERR_PARAM_INVALID);
     OP_LOGD("MatmulWeightNz check params success.");
     return ACLNN_SUCCESS;
 }
@@ -374,11 +366,7 @@ aclnnStatus CheckWeightNzInputParams(const aclTensor* self, const aclTensor* mat
     CHECK_RET(CheckNotNull(self, mat2, out), ACLNN_ERR_PARAM_NULLPTR);
 
     // 2. 检查输入的数据类型是否在API支持的数据类型范围之内，需要根据api定义校验
-    auto archRule = BuildRule();
-    CHECK_RET(archRule != nullptr, ACLNN_ERR_PARAM_INVALID);
-    CHECK_RET(
-        archRule -> CheckInput(self, mat2, nullptr, out, cubeMathType),
-        ACLNN_ERR_PARAM_INVALID);
+    CHECK_RET(CheckInput(self, mat2, nullptr, out, cubeMathType), ACLNN_ERR_PARAM_INVALID);
 
     CHECK_RET(CheckWeightNzDtype(self, mat2), ACLNN_ERR_PARAM_INVALID);
 

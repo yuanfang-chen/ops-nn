@@ -108,11 +108,23 @@ static aclnnStatus SetBatchMatMulOpSupportInfoV2(
     const aclTensor* self, const aclTensor* mat2, const aclTensor* bias, const aclTensor* out, MmOpInfo& matmulOpInfo, int8_t cubeMathType)
 {
     // 判断传入L0接口，用于计算的Dtype
-    std::shared_ptr<NpuArchMatMulRuleBase> archRule = BuildRule();
-    CHECK_RET(archRule != nullptr, ACLNN_ERR_PARAM_INVALID);
-
-    aclnnStatus status = archRule -> PromoteDtype(self, mat2, bias, out, cubeMathType, matmulOpInfo);
-    CHECK_RET(status == ACLNN_SUCCESS, status);
+    auto npuArch = op::GetCurrentPlatformInfo().GetCurNpuArch();
+    if (npuArch == NpuArch::DAV_2201) {
+        static auto Rule = std::make_shared<Dav2201MatMulRule>(npuArch);
+        CHECK_RET(Rule != nullptr, ACLNN_ERR_PARAM_INVALID);
+        aclnnStatus status = Rule->PromoteDtype(self, mat2, bias, out, cubeMathType, matmulOpInfo);
+        CHECK_RET(status == ACLNN_SUCCESS, status);
+    } else if (npuArch == NpuArch::DAV_3510) {
+        static auto Rule = std::make_shared<Dav2201MatMulRule>(npuArch);
+        CHECK_RET(Rule != nullptr, ACLNN_ERR_PARAM_INVALID);
+        aclnnStatus status = Rule->PromoteDtype(self, mat2, bias, out, cubeMathType, matmulOpInfo);
+        CHECK_RET(status == ACLNN_SUCCESS, status);
+    } else {
+        static auto Rule = std::make_shared<DefaultMatMulRule>(npuArch);
+        CHECK_RET(Rule != nullptr, ACLNN_ERR_PARAM_INVALID);
+        aclnnStatus status = Rule->PromoteDtype(self, mat2, bias, out, cubeMathType, matmulOpInfo);
+        CHECK_RET(status == ACLNN_SUCCESS, status);
+    }
 
     // 支持BF16的架构ACLNN中BMM全部走ND格式，其他架构进入函数路由
     if (CheckNpuArchIsSupportBf16()) {

@@ -1014,14 +1014,22 @@ MmOpInfo GetMatmulOpInfo(const aclTensor* self, const aclTensor* mat2, int8_t cu
     return mmOpInfo;
 }
 
-std::shared_ptr<NpuArchMatMulRuleBase> BuildRule()
+bool CheckInput(
+    const aclTensor* matA, const aclTensor* matB, const aclTensor* bias, const aclTensor* out, int8_t cubeMathType)
 {
     auto npuArch = op::GetCurrentPlatformInfo().GetCurNpuArch();
-    if ((npuArch == NpuArch::DAV_2201) || (npuArch == NpuArch::DAV_3510)) {
-        return std::make_shared<Dav2201MatMulRule>(npuArch);
-    } else {
-        return std::make_shared<DefaultMatMulRule>(npuArch);
+    if (npuArch == NpuArch::DAV_2201) {
+        static auto Rule = std::make_shared<Dav2201MatMulRule>(npuArch);
+        CHECK_RET(Rule != nullptr, ACLNN_ERR_PARAM_INVALID);
+        return Rule->CheckInput(matA, matB, bias, out, cubeMathType);
+    } else if (npuArch == NpuArch::DAV_3510) {
+        static auto Rule = std::make_shared<Dav2201MatMulRule>(npuArch);
+        CHECK_RET(Rule != nullptr, ACLNN_ERR_PARAM_INVALID);
+        return Rule->CheckInput(matA, matB, bias, out, cubeMathType);
     }
+    static auto Rule = std::make_shared<DefaultMatMulRule>(npuArch);
+    CHECK_RET(Rule != nullptr, ACLNN_ERR_PARAM_INVALID);
+    return Rule->CheckInput(matA, matB, bias, out, cubeMathType);
 }
 
 aclnnStatus CreateMatmulOpInfo(
@@ -1057,9 +1065,23 @@ aclnnStatus CreateMatmulOpInfo(
         mmOpInfo.shapeInfo.dtypeBSize);
 
     // 解析当前规格matmulop支持的dtype能力
-    std::shared_ptr<NpuArchMatMulRuleBase> archRule = BuildRule();
-    aclnnStatus status = archRule -> PromoteDtype(self, mat2, bias, out, cubeMathType, mmOpInfo);
-    CHECK_RET(status == ACLNN_SUCCESS, status);
+    auto npuArch = op::GetCurrentPlatformInfo().GetCurNpuArch();
+    if (npuArch == NpuArch::DAV_2201) {
+        static auto Rule = std::make_shared<Dav2201MatMulRule>(npuArch);
+        CHECK_RET(Rule != nullptr, ACLNN_ERR_PARAM_INVALID);
+        aclnnStatus status = Rule->PromoteDtype(self, mat2, bias, out, cubeMathType, mmOpInfo);
+        CHECK_RET(status == ACLNN_SUCCESS, status);
+    } else if (npuArch == NpuArch::DAV_3510) {
+        static auto Rule = std::make_shared<Dav2201MatMulRule>(npuArch);
+        CHECK_RET(Rule != nullptr, ACLNN_ERR_PARAM_INVALID);
+        aclnnStatus status = Rule->PromoteDtype(self, mat2, bias, out, cubeMathType, mmOpInfo);
+        CHECK_RET(status == ACLNN_SUCCESS, status);
+    } else {
+        static auto Rule = std::make_shared<DefaultMatMulRule>(npuArch);
+        CHECK_RET(Rule != nullptr, ACLNN_ERR_PARAM_INVALID);
+        aclnnStatus status = Rule->PromoteDtype(self, mat2, bias, out, cubeMathType, mmOpInfo);
+        CHECK_RET(status == ACLNN_SUCCESS, status);
+    }
 
     // 不同芯片能力不同
     // 1980 1951 shape是否对齐
