@@ -10,6 +10,7 @@
 
 #include <iostream>
 #include <vector>
+#include <cstring>
 #include <cmath>
 #include "acl/acl.h"
 #include "aclnnop/aclnn_rms_norm_dynamic_mx_quant.h"
