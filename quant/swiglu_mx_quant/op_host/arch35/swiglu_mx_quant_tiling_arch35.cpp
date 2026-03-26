@@ -19,6 +19,7 @@
 #include <cmath>
 #include <sstream>
 #include "platform/platform_info.h"
+#include "atvoss/broadcast/broadcast_tiling.h"
 #include "util/math_util.h"
 
 using namespace std;
