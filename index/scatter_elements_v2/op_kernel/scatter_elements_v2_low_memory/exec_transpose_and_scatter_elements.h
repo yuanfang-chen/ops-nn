@@ -90,6 +90,18 @@ public:
         this->InitAggOffset(this->indicesDim0, this->xDim0, this->updatesDim0);
 
         if (this->batchSize == 1) {
+            if constexpr (IsScalar) {
+                if (this->indicesDim1 == 1) {
+                    this->ProcessMiddleDimBatchSizeOneSpecial();
+                    return;
+                }
+            } else {
+                if (this->indicesDim0 == 1 && this->updatesDim0 == 1) {
+                    this->ProcessMiddleDimBatchSizeOneSpecial();
+                    return;
+                }
+            }
+
             this->ProcessMiddleDimBatchSizeOne();
         } else {
             this->ProcessMiddleDimBatchSizeMore();
@@ -167,9 +179,19 @@ public:
 
         uint32_t offsetIndex = 0;
         this->InitTileOffset<V>(transposeVarTileForward, this->xDim0, extraSize, offsetIndex++, OffsetType::PAD_UNPAD);
+        offsetIndex++;
+        if constexpr (!IsScalar) {
+           offsetIndex++;
+        }
         this->InitTileOffset<V>(transposeDataTileBackward, this->xDim0, extraSize, offsetIndex++, OffsetType::PAD_PAD);
+
         this->InitTileOffset<V>(transposeVarTileForward, this->xDim0, extraSize, offsetIndex++, OffsetType::TRANSPOSE_FORWARD);
+        offsetIndex++;
+        if constexpr (!IsScalar) {
+            offsetIndex++;
+        }
         this->InitTileOffset<V>(transposeDataTileBackward, this->xDim0, extraSize, offsetIndex++, OffsetType::TRANSPOSE_BACKWARD);
+
         SyncAll();
         for (uint32_t i = 0; i <= targetParts; i++) {
             if (i == targetParts && extraSize == 0) {
@@ -179,7 +201,6 @@ public:
             GlobalTensor<T> xDstGm;
             auto offsetGmStart = AGG_INDICES_NUM * 2 * sizeof(int32_t); // 每个core需要2个offset
             xDstGm.SetGlobalBuffer(reinterpret_cast<__gm__ T*>(this->workspace + offsetGmStart));
-
             uint32_t coreId = 0;
             // 转置var
             this->ProcessTileTranspose(transposeVarTileForward, this->xGm, xDstGm, coreId, TileTransposeParams{this->xDim0, this->xDim1, i * partSize, tileSize, true});
@@ -195,11 +216,6 @@ public:
     }
 
     __aicore__ inline void ProcessMiddleDimBatchSizeOne() {
-        if (this->indicesDim0 == 1 && this->updatesDim0 == 1) {
-            this->ProcessMiddleDimBatchSizeOneSpecial();
-            return;
-        }
-        
         uint32_t targetParts, partSize, extraSize;
         this->CalcPartSplitParams(this->indicesDim1, targetParts, partSize, extraSize);
 
@@ -239,7 +255,6 @@ public:
             GlobalTensor<int32_t> indicesDstGm;
             this->SetDstGlobalBuffersForTile(extraSize, xDstGm, indicesDstGm, updatesDstGm);
 
-            // todo: ！！！！！dim0上为1无需转置！！！！！
             uint32_t coreId = 0;
             // 转置var
             this->ProcessTileTranspose(transposeVarTileForward, this->xGm, xDstGm, coreId, TileTransposeParams{this->xDim0, this->xDim1, i * partSize, tileSize, true});
