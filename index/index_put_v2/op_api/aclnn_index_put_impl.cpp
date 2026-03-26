@@ -890,8 +890,14 @@ static const aclTensor* IndexPutV2Process(const aclTensor* selfCast, const aclTe
     const aclTensor* tmp = selfCast;
     if (isNonContiguous) {
         allIndicesTensorList = executor->AllocTensorList(allDefinedIndices.data(), allDefinedIndices.size());
-        valueBroadcast = executor->CreateView(valuesCast, valuesCast->GetViewShape(), valuesCast->GetStorageShape(), valuesCast->GetViewStrides(),
-                    valuesCast->GetViewOffset());
+        if (valuesCast->GetViewShape().IsScalar()) {
+          bool iscontiguousIdx = CheckIfContiguous(indices, definedIndices, allIndices, executor);
+          valueBroadcast = valuesToBroadcastArch3510(selfCast, definedIndices, valuesCast, masks,
+                                                        iscontiguousIdx, executor);     
+        } else {
+          valueBroadcast = executor->CreateView(valuesCast, valuesCast->GetViewShape(), valuesCast->GetStorageShape(), valuesCast->GetViewStrides(),
+            valuesCast->GetViewOffset());
+        }
         selfCast = executor->CreateView(tmp, tmp->GetViewShape(), tmp->GetStorageShape(), tmp->GetViewStrides(),
                     tmp->GetViewOffset());
     } else {
@@ -906,7 +912,7 @@ static const aclTensor* IndexPutV2Process(const aclTensor* selfCast, const aclTe
                                                       iscontiguousIdx, executor);
         CHECK_RET(valueBroadcast != nullptr, nullptr);
     }
-    
+
     // IndexPutV2
     const aclTensor* indexPutOpOut;
     aclTensor* out = const_cast<aclTensor*>(selfCast);
@@ -916,7 +922,7 @@ static const aclTensor* IndexPutV2Process(const aclTensor* selfCast, const aclTe
     return indexPutOpOut;
 }
 
-static const aclTensor* DeterministicProcess(const aclTensor* selfCast, const aclTensor* valuesCast,
+static const aclTensor* SortedIndexPutProcess(const aclTensor* selfCast, const aclTensor* valuesCast,
                                              const aclTensorList* indices,
                                              const bool accumulate, const FVector<int64_t, 8> masks, int64_t masksNum,
                                              aclOpExecutor* executor)
@@ -975,17 +981,18 @@ static const aclTensor* IndexPutProcessArch3510(aclTensor* selfRef, const aclTen
                                               const aclTensorList* indices,
                                               const FVector<const aclTensor*, 8>& allDefinedIndices,
                                               const bool accumulate, FVector<int64_t, 8> masks, int64_t masksNum, const bool isSupportAiCpu,
-                                              const bool isNonContiguous, aclOpExecutor* executor)
+                                              const bool isNonContiguous, const bool useSortedV2Opt, aclOpExecutor* executor)
 {
     int64_t deterministicValue = 0;
     rtError_t retRts = rtCtxGetSysParamOpt(SYS_OPT_DETERMINISTIC, &deterministicValue);
     if (retRts != RT_ERROR_NONE) {
         deterministicValue = 0;
     }
+    const aclTensor* indexPutOpOut = nullptr;
     if (isSupportAiCpu) {
         OP_LOGD("Enter Aicpu Process");
-        return AicpuProcess(selfRef, selfCast, valuesCast, allDefinedIndices, accumulate, masks, masksNum,
-                            executor);
+        indexPutOpOut =
+            AicpuProcess(selfRef, selfCast, valuesCast, allDefinedIndices, accumulate, masks, masksNum, executor);
     } else {
         while (masks.size() < selfRef->GetViewShape().GetDimNum()) {
             masks.emplace_back(0);
@@ -993,16 +1000,24 @@ static const aclTensor* IndexPutProcessArch3510(aclTensor* selfRef, const aclTen
         for (int i = 0; i < static_cast<int>(masks.size()); i++) {
             OP_LOGD("Process arch3510 masks %d is %ld.", i, masks[i]);
         }
-        if (deterministicValue == 0) {
+        if (deterministicValue == 0 && useSortedV2Opt) {
+            OP_LOGD("Enter IndexPutWithSortV2 Process");
+            indexPutOpOut = SortedIndexPutProcess(
+                selfCast, valuesCast, indices, accumulate, masks, selfRef->GetViewShape().GetDimNum(), executor);
+        } else if (deterministicValue == 0 && !useSortedV2Opt) {
             OP_LOGD("Enter IndexPutV2 Process");
-            return IndexPutV2Process(selfCast, valuesCast, indices, accumulate, masks, selfRef->GetViewShape().GetDimNum(), 
-                                      isNonContiguous, allDefinedIndices, executor);
-        } else {
+            indexPutOpOut = IndexPutV2Process(
+                selfCast, valuesCast, indices, accumulate, masks, selfRef->GetViewShape().GetDimNum(), isNonContiguous,
+                allDefinedIndices, executor);
+        } else if (deterministicValue == 1 && !useSortedV2Opt) {
             OP_LOGD("Enter Deterministic Process");
-            return DeterministicProcess(selfCast, valuesCast, indices, accumulate, masks,
-                                        selfRef->GetViewShape().GetDimNum(), executor);
+            indexPutOpOut = SortedIndexPutProcess(
+                selfCast, valuesCast, indices, accumulate, masks, selfRef->GetViewShape().GetDimNum(), executor);
         }
     }
+
+    CHECK_RET(indexPutOpOut != nullptr, nullptr);
+    return indexPutOpOut;
 }
 
 static bool IsNonContiguousScene(const aclTensor* self, const aclTensorList* indices, const aclTensor *value, 
@@ -1114,7 +1129,11 @@ aclnnStatus aclnnIndexPutImplGetWorkspaceSize(aclTensor *selfRef,
   bool isHighPrecision = accumulate && (selfRef->GetDataType() == op::DataType::DT_FLOAT16 || 
                                         selfRef->GetDataType() == op::DataType::DT_BF16 ||selfRef->GetDataType() == op::DataType::DT_INT8 
                                         || selfRef->GetDataType() == op::DataType::DT_UINT8);
-  bool isNonContiguous = isIndexPutV2 && nonContiguous && !isAiCpu && !isHighPrecision;         // 非连续+AiCore+IndexPutV2分支
+  bool isNonContiguous = isIndexPutV2 && nonContiguous && !isAiCpu && !isHighPrecision;    // 非连续+AiCore+IndexPutV2分支
+  OP_LOGI("isIndexPutV2 is %s", isIndexPutV2 ? "true" : "false");
+  OP_LOGI("nonContiguous is %s", nonContiguous ? "true" : "false");
+  OP_LOGI("isAiCpu is %s", isAiCpu ? "true" : "false");
+  OP_LOGI("isHighPrecision is %s", isHighPrecision ? "true" : "false");
   OP_LOGI("isNonContiguous is %s", isNonContiguous ? "true" : "false");
   int64_t indicesSize = static_cast<int64_t>(indices->Size());
   int64_t selfSize = selfCast->GetViewShape().GetDimNum();
@@ -1164,12 +1183,11 @@ aclnnStatus aclnnIndexPutImplGetWorkspaceSize(aclTensor *selfRef,
       if (retRts != RT_ERROR_NONE) {
           deterministicValue = 0;
       }
-      bool disDeterministicHighPrecision =
-          accumulate && deterministicValue == 0 &&
+      const bool useSortedV2Opt = l0op::IsUseSortedV2OptScene(isAiCpu, selfRef, indices, values, deterministicValue, accumulate);
+      const bool disDeterministicHighPrecision = accumulate && deterministicValue == 0 && !useSortedV2Opt &&
           (selfRef->GetDataType() == op::DataType::DT_FLOAT16 || selfRef->GetDataType() == op::DataType::DT_BF16 ||
            selfRef->GetDataType() == op::DataType::DT_INT8 || selfRef->GetDataType() == op::DataType::DT_UINT8);
-      bool DeterministicHighPrecision =
-          accumulate && deterministicValue == 1 &&
+      const bool DeterministicHighPrecision = accumulate && deterministicValue == 1 && !useSortedV2Opt &&
           (selfRef->GetDataType() == op::DataType::DT_FLOAT16 || selfRef->GetDataType() == op::DataType::DT_BF16);
       if (disDeterministicHighPrecision || DeterministicHighPrecision) {
           OP_LOGD("Begin cast fp16, bf16 to fp32");
@@ -1185,15 +1203,16 @@ aclnnStatus aclnnIndexPutImplGetWorkspaceSize(aclTensor *selfRef,
           CHECK_RET(selfCast != nullptr, ACLNN_ERR_INNER_NULLPTR);
           CHECK_RET(valuesCast != nullptr, ACLNN_ERR_INNER_NULLPTR);
       }
-    indexPutOpOut = IndexPutProcessArch3510(selfRef, selfCast, valuesCast, indices, allDefinedIndices, accumulate, masks, 
-                                          masksNum, isAiCpu, isNonContiguous, uniqueExecutor.get());
+    auto indexPutOpOut = IndexPutProcessArch3510(selfRef, selfCast, valuesCast, indices, allDefinedIndices, accumulate, masks, 
+                                          masksNum, isAiCpu, isNonContiguous, useSortedV2Opt, uniqueExecutor.get());
     CHECK_RET(indexPutOpOut != nullptr, ACLNN_ERR_INNER_NULLPTR);
-    // 固定写法，将计算结果转换成输出out的数据类型
-    auto castOut = l0op::Cast(indexPutOpOut, selfRef->GetDataType(), uniqueExecutor.get());
-    CHECK_RET(castOut != nullptr, ACLNN_ERR_INNER_NULLPTR);
-
+    const aclTensor* arch3510Result = indexPutOpOut;
+    if (!useSortedV2Opt) {
+        arch3510Result = l0op::Cast(indexPutOpOut, selfRef->GetDataType(), uniqueExecutor.get());
+        CHECK_RET(arch3510Result != nullptr, ACLNN_ERR_INNER_NULLPTR);
+    }
     // 固定写法，将计算结果拷贝到输出out上，out可能是非连续的tensor
-    auto viewCopyResult = l0op::ViewCopy(castOut, selfRef, uniqueExecutor.get());
+    auto viewCopyResult = l0op::ViewCopy(arch3510Result, selfRef, uniqueExecutor.get());
     CHECK_RET(viewCopyResult != nullptr, ACLNN_ERR_INNER_NULLPTR);
 
     // 固定写法，获取计算过程中需要使用的workspace大小
