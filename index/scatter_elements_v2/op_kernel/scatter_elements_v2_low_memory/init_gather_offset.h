@@ -41,7 +41,7 @@ public:
     __aicore__ inline void ProcessAggIndices(uint64_t xDim1) {
         // 对indices进行聚合，多行索引变成一行
         uint32_t coreId = 0;
-        for (uint32_t i = 0; i < 32; i++) {
+        for (uint32_t i = 0; i < BLOCK_SIZE; i++) {
             coreId = this->GetNextCore(coreId);
             if (GetBlockIdx() == coreId) {
                 auto offsetUbLocal = this->allUbLocal.template ReinterpretCast<int32_t>();
@@ -63,7 +63,7 @@ public:
             updatesRowLengthUb = ((this->dimValue + aligned - 1) / aligned) * aligned;
         }
         uint32_t coreId = 0;
-         for (uint32_t i = 0; i < 32; i++) {
+         for (uint32_t i = 0; i < BLOCK_SIZE; i++) {
             coreId = this->GetNextCore(coreId);
             if (GetBlockIdx() == coreId) {
                 auto offsetUbLocal = this->allUbLocal.template ReinterpretCast<int32_t>();
@@ -180,58 +180,6 @@ public:
                 PIPE_MTE3_S();
             }
         }
-    }
-
-    __aicore__ inline void CopyOffsetBatch(uint32_t& coreId, uint32_t copyCount, uint32_t dstOffset) {
-        coreId = this->GetNextCore(coreId);
-        if (GetBlockIdx() == coreId) {
-            auto offsetUbLocal = this->allUbLocal.template ReinterpretCast<int32_t>();
-            DataCopyExtParams copyParams{1, static_cast<uint32_t>(copyCount * sizeof(int32_t)), 0, 0, 0};
-            DataCopyPadExtParams<int32_t> padParams{true, 0, 0, 0};
-            DataCopyPad(offsetUbLocal, this->offsetGmTensor, copyParams, padParams);
-            PIPE_MTE2_S();
-            DataCopyPad(this->offsetGmTensor[dstOffset], offsetUbLocal, copyParams);
-            PIPE_MTE3_S();
-        }
-    }
-
-    __aicore__ inline void ProcessAllBatchTranspose(uint32_t rows, uint32_t cols) {
-        uint32_t coreId = 0;
-        auto offsetUbLocal = this->allUbLocal.template ReinterpretCast<int32_t>();
-        CreateVecIndex(offsetUbLocal, (int32_t)(0), rows);
-        PipeBarrier<PIPE_V>();
-        Muls(offsetUbLocal, offsetUbLocal, (int32_t)(cols), rows);
-        PipeBarrier<PIPE_V>();
-        for (uint32_t i = 0; i < cols; i++) {
-            coreId = this->GetNextCore(coreId);
-            if (GetBlockIdx() == coreId) {
-                Adds(offsetUbLocal, offsetUbLocal, (int32_t)(i), rows);
-                PipeBarrier<PIPE_V>();
-                Muls(offsetUbLocal, offsetUbLocal, (int32_t)(sizeof(T)), rows);
-                PIPE_V_S();
-                DataCopyExtParams dstCopyParams{static_cast<uint16_t>(1), static_cast<uint32_t>(rows * sizeof(int32_t)), 0, 0, 0};
-                DataCopyPad(this->offsetGmTensor[i * rows], offsetUbLocal, dstCopyParams);
-                PIPE_MTE3_S();
-            }
-        }
-        SyncAll();
-        auto batchMax = (BASE_TILE_SIZE * BASE_TILE_SIZE) / (rows * cols);
-        auto copyTimes = batchMax < 32 ? batchMax : 32;
-        for (uint32_t i = 1; i < copyTimes; i++) {
-            this->CopyOffsetBatch(coreId, cols * rows, i * rows * cols);
-        }
-        SyncAll();
-        if (batchMax > 32) {
-            auto batchCopyTimes = batchMax / 32;
-            auto copyLeft = batchMax % 32;
-            for (uint32_t i = 1; i < batchCopyTimes; i++) {
-                this->CopyOffsetBatch(coreId, 32 * cols * rows, i * 32 * rows * cols);
-            }
-            if (copyLeft > 0) {
-                this->CopyOffsetBatch(coreId, copyLeft * cols * rows, batchCopyTimes * 32 * rows * cols);
-            }
-        }
-        SyncAll();
     }
 
 private:
