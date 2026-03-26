@@ -244,7 +244,7 @@ ge::graphStatus SwigluMxQuantRegbaseTiling::ValidateInput()
     OP_CHECK_NULL_WITH_CONTEXT(context_, xShape);
     int64_t dimNum = static_cast<int64_t>(xShape->GetStorageShape().GetDimNum());
     OP_LOGI(context_->GetNodeName(), "Input x shape = %s", Shape2String(xShape->GetStorageShape()).c_str());
-    int64_t xSize = xShape.GetShapeSize();
+    int64_t xSize = xShape->GetStorageShape().GetShapeSize();
     OP_CHECK_IF((dimNum < CONST_TWO || xSize == 0),
         OP_LOGE(context_->GetNodeName(), "rank of x must >= 2, but is %ld, and not support empty tensor", dimNum),
         return ge::GRAPH_FAILED);
@@ -322,8 +322,8 @@ ge::graphStatus SwigluMxQuantRegbaseTiling::ValidateOutput()
     OP_CHECK_NULL_WITH_CONTEXT(context_, yShape);
     auto scaleShape = context_->GetOutputShape(1);
     OP_CHECK_NULL_WITH_CONTEXT(context_, scaleShape);
-    auto yShapeNew = Ops::Base::EnsureNotScalar(yShape);
-    auto scaleShapeNew = Ops::Base::EnsureNotScalar(scaleShape);
+    auto yShapeNew = Ops::Base::EnsureNotScalar(yShape->GetStorageShape());
+    auto scaleShapeNew = Ops::Base::EnsureNotScalar(scaleShape->GetStorageShape();
     int64_t yShapeSize = yShapeNew.GetShapeSize();
     int64_t scaleShapeSize = scaleShapeNew.GetShapeSize();
     int64_t yDimNum = static_cast<int64_t>(yShape->GetStorageShape().GetDimNum());
