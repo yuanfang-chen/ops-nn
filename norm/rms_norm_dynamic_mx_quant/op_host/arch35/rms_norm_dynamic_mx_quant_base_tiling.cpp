@@ -300,7 +300,7 @@ ge::graphStatus RmsNormDynamicMxQuantTilingBase::CheckShape()
         int64_t rstdDimNum = rstdShape.GetDimNum();
         OP_CHECK_IF(
             rstdDimNum != xShapeDimNum,
-            OP_LOGE(context_->GetNodeName(), "Output rstd rank[%ld] should be %ld.", xShapeDimNum),
+            OP_LOGE(context_->GetNodeName(), "Output rstd rank[%ld] should be %ld.", rstdDimNum, xShapeDimNum),
             return ge::GRAPH_FAILED);
 
         for (int64_t i = 0; i < xShapeDimNum - 1; i++) {
@@ -327,8 +327,8 @@ ge::graphStatus RmsNormDynamicMxQuantTilingBase::CheckShape()
     OP_CHECK_IF(
         mxscaleDimNum != xShapeDimNum + 1,
         OP_LOGE(
-            context_->GetNodeName(), "Output mxscale rank[%ld] should be equal to x rank[%ld] + 1.",
-            mxscaleDimNum, xShapeDimNum),
+            context_->GetNodeName(), "Output mxscale rank[%ld] should be equal to x rank[%ld] + 1.", mxscaleDimNum,
+            xShapeDimNum),
         return ge::GRAPH_FAILED);
 
     auto newScaleShape = xShape;

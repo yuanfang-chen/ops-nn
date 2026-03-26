@@ -57,7 +57,8 @@ bool CheckHardwareSupport()
         return true;
     }
 
-    LOG_PRINT("Warning: This operator only supports Ascend950, current SOC '%s' is not supported. Skip test.\n", socName);
+    LOG_PRINT(
+        "Warning: This operator only supports Ascend950, current SOC '%s' is not supported. Skip test.\n", socName);
     return false;
 }
 int Init(int32_t deviceId, aclrtStream* stream)
@@ -107,8 +108,8 @@ int main()
     aclrtStream stream;
     auto ret = Init(deviceId, &stream);
     CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("Init acl failed. ERROR: %d\n", ret); return ret);
-	
-	if (!CheckHardwareSupport()) {
+
+    if (!CheckHardwareSupport()) {
         LOG_PRINT("\n=== Test SKIPPED (hardware not supported) ===\n");
         Finalize(deviceId, stream);
         return 0;
@@ -121,12 +122,12 @@ int main()
     std::vector<int64_t> xShape = {batchSize, hiddenSize};
     std::vector<int64_t> gammaShape = {hiddenSize};
     std::vector<int64_t> yShape = {batchSize, hiddenSize};
-    
+
     // MX scale shape: [batchSize, ceil(hiddenSize/32), 2]
     int64_t mxBlockNum = (hiddenSize + 31) / 32;
     int64_t mxscaleDim = (mxBlockNum + 1) / 2;
     std::vector<int64_t> mxscaleShape = {batchSize, mxscaleDim, 2};
-    std::vector<int64_t> rstdShape = {batchSize};
+    std::vector<int64_t> rstdShape = {batchSize, 1};
 
     // 3. Allocate device memory pointers
     void* xDeviceAddr = nullptr;
@@ -152,7 +153,7 @@ int main()
 
     // 5. Operator attributes
     double epsilon = 1e-6;
-    int64_t scaleAlg = 0;  // OCP algorithm
+    int64_t scaleAlg = 0; // OCP algorithm
     char* roundMode = const_cast<char*>("rint");
     int64_t dstType = GE_DT_FLOAT8_E4M3FN;
     bool outputRstd = true;
@@ -163,40 +164,33 @@ int main()
 
     // 6. Create input tensors (FP16)
     ret = CreateAclTensor(xHostData, xShape, &xDeviceAddr, aclDataType::ACL_FLOAT16, &x);
-    CHECK_RET(ret == ACL_SUCCESS, 
-              Finalize(deviceId, stream); return ret);
+    CHECK_RET(ret == ACL_SUCCESS, Finalize(deviceId, stream); return ret);
 
     ret = CreateAclTensor(gammaHostData, gammaShape, &gammaDeviceAddr, aclDataType::ACL_FLOAT16, &gamma);
-    CHECK_RET(ret == ACL_SUCCESS, 
-              aclDestroyTensor(x); aclrtFree(xDeviceAddr); 
-              Finalize(deviceId, stream); return ret);
+    CHECK_RET(ret == ACL_SUCCESS, aclDestroyTensor(x); aclrtFree(xDeviceAddr); Finalize(deviceId, stream); return ret);
 
     // 7. Create output tensors
     ret = CreateAclTensor(yHostData, yShape, &yDeviceAddr, aclDataType::ACL_FLOAT8_E4M3FN, &y);
-    CHECK_RET(ret == ACL_SUCCESS, 
-              aclDestroyTensor(x); aclDestroyTensor(gamma);
-              aclrtFree(xDeviceAddr); aclrtFree(gammaDeviceAddr);
-              Finalize(deviceId, stream); return ret);
+    CHECK_RET(ret == ACL_SUCCESS, aclDestroyTensor(x); aclDestroyTensor(gamma); aclrtFree(xDeviceAddr);
+              aclrtFree(gammaDeviceAddr); Finalize(deviceId, stream); return ret);
 
     ret = CreateAclTensor(mxscaleHostData, mxscaleShape, &mxscaleDeviceAddr, aclDataType::ACL_FLOAT8_E8M0, &mxscale);
-    CHECK_RET(ret == ACL_SUCCESS, 
-              aclDestroyTensor(x); aclDestroyTensor(gamma); aclDestroyTensor(y);
-              aclrtFree(xDeviceAddr); aclrtFree(gammaDeviceAddr); aclrtFree(yDeviceAddr);
-              Finalize(deviceId, stream); return ret);
+    CHECK_RET(ret == ACL_SUCCESS, aclDestroyTensor(x); aclDestroyTensor(gamma); aclDestroyTensor(y);
+              aclrtFree(xDeviceAddr); aclrtFree(gammaDeviceAddr); aclrtFree(yDeviceAddr); Finalize(deviceId, stream);
+              return ret);
 
     ret = CreateAclTensor(rstdHostData, rstdShape, &rstdDeviceAddr, aclDataType::ACL_FLOAT, &rstd);
-    CHECK_RET(ret == ACL_SUCCESS, 
-              aclDestroyTensor(x); aclDestroyTensor(gamma); aclDestroyTensor(y); aclDestroyTensor(mxscale);
-              aclrtFree(xDeviceAddr); aclrtFree(gammaDeviceAddr); aclrtFree(yDeviceAddr); aclrtFree(mxscaleDeviceAddr);
-              Finalize(deviceId, stream); return ret);
+    CHECK_RET(ret == ACL_SUCCESS, aclDestroyTensor(x); aclDestroyTensor(gamma); aclDestroyTensor(y);
+              aclDestroyTensor(mxscale); aclrtFree(xDeviceAddr); aclrtFree(gammaDeviceAddr); aclrtFree(yDeviceAddr);
+              aclrtFree(mxscaleDeviceAddr); Finalize(deviceId, stream); return ret);
 
     // 8. Get workspace size (first stage)
     uint64_t workspaceSize = 0;
     aclOpExecutor* executor = nullptr;
 
     ret = aclnnRmsNormDynamicMxQuantGetWorkspaceSize(
-        x, gamma, nullptr, epsilon, scaleAlg, roundMode, dstType, outputRstd, 
-        y, mxscale, rstd, &workspaceSize, &executor);
+        x, gamma, nullptr, epsilon, scaleAlg, roundMode, dstType, outputRstd, y, mxscale, rstd, &workspaceSize,
+        &executor);
 
     if (ret != ACL_SUCCESS) {
         LOG_PRINT("aclnnRmsNormDynamicMxQuantGetWorkspaceSize failed. ERROR: %d\n", ret);
@@ -218,7 +212,8 @@ int main()
     ret = aclnnRmsNormDynamicMxQuant(workspaceAddr, workspaceSize, executor, stream);
     if (ret != ACL_SUCCESS) {
         LOG_PRINT("aclnnRmsNormDynamicMxQuant failed. ERROR: %d\n", ret);
-        if (workspaceAddr) aclrtFree(workspaceAddr);
+        if (workspaceAddr)
+            aclrtFree(workspaceAddr);
         goto CLEANUP;
     }
 
@@ -226,7 +221,8 @@ int main()
     ret = aclrtSynchronizeStream(stream);
     if (ret != ACL_SUCCESS) {
         LOG_PRINT("aclrtSynchronizeStream failed. ERROR: %d\n", ret);
-        if (workspaceAddr) aclrtFree(workspaceAddr);
+        if (workspaceAddr)
+            aclrtFree(workspaceAddr);
         goto CLEANUP;
     }
 
@@ -237,8 +233,7 @@ int main()
         ret = aclrtMemcpy(
             yResult.data(), yResult.size() * sizeof(uint8_t), yDeviceAddr, size * sizeof(uint8_t),
             ACL_MEMCPY_DEVICE_TO_HOST);
-        CHECK_RET(ret == ACL_SUCCESS, 
-                  LOG_PRINT("Copy y failed. ERROR: %d\n", ret);
+        CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("Copy y failed. ERROR: %d\n", ret);
                   if (workspaceAddr) aclrtFree(workspaceAddr); goto CLEANUP);
 
         LOG_PRINT("Output y (first 10 values):\n");
@@ -249,10 +244,9 @@ int main()
         size = GetShapeSize(mxscaleShape);
         std::vector<uint8_t> mxscaleResult(size, 0);
         ret = aclrtMemcpy(
-            mxscaleResult.data(), mxscaleResult.size() * sizeof(uint8_t), mxscaleDeviceAddr, 
-            size * sizeof(uint8_t), ACL_MEMCPY_DEVICE_TO_HOST);
-        CHECK_RET(ret == ACL_SUCCESS, 
-                  LOG_PRINT("Copy mxscale failed. ERROR: %d\n", ret);
+            mxscaleResult.data(), mxscaleResult.size() * sizeof(uint8_t), mxscaleDeviceAddr, size * sizeof(uint8_t),
+            ACL_MEMCPY_DEVICE_TO_HOST);
+        CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("Copy mxscale failed. ERROR: %d\n", ret);
                   if (workspaceAddr) aclrtFree(workspaceAddr); goto CLEANUP);
 
         LOG_PRINT("MX scale values (first 10):\n");
@@ -263,10 +257,9 @@ int main()
         size = GetShapeSize(rstdShape);
         std::vector<float> rstdResult(size, 0.0f);
         ret = aclrtMemcpy(
-            rstdResult.data(), rstdResult.size() * sizeof(float), rstdDeviceAddr, 
-            size * sizeof(float), ACL_MEMCPY_DEVICE_TO_HOST);
-        CHECK_RET(ret == ACL_SUCCESS, 
-                  LOG_PRINT("Copy rstd failed. ERROR: %d\n", ret);
+            rstdResult.data(), rstdResult.size() * sizeof(float), rstdDeviceAddr, size * sizeof(float),
+            ACL_MEMCPY_DEVICE_TO_HOST);
+        CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("Copy rstd failed. ERROR: %d\n", ret);
                   if (workspaceAddr) aclrtFree(workspaceAddr); goto CLEANUP);
 
         LOG_PRINT("Rstd values:\n");
@@ -277,7 +270,8 @@ int main()
 
     LOG_PRINT("\n=== Test PASSED ===\n");
 
-    if (workspaceAddr) aclrtFree(workspaceAddr);
+    if (workspaceAddr)
+        aclrtFree(workspaceAddr);
 
 CLEANUP:
     // 13. Release resources
@@ -286,7 +280,7 @@ CLEANUP:
     (void)aclDestroyTensor(y);
     (void)aclDestroyTensor(mxscale);
     (void)aclDestroyTensor(rstd);
-    
+
     aclrtFree(xDeviceAddr);
     aclrtFree(gammaDeviceAddr);
     aclrtFree(yDeviceAddr);
