@@ -132,6 +132,14 @@ static bool CheckShape(const aclTensor* self,const aclTensor* target, int64_t re
   return true;
 }
 
+static inline bool CheckBeta(float beta)
+{
+    OP_CHECK(beta >= 0,
+             OP_LOGE(ACLNN_ERR_PARAM_INVALID, "beta should be greater than or equal to 0"),
+             return false);
+    return true;
+}
+
 static aclnnStatus CheckParams(const aclTensor *self, const aclTensor *target, 
                                int64_t reduction, float beta, aclTensor *result) {
   // 1. 检查参数是否为空指针
