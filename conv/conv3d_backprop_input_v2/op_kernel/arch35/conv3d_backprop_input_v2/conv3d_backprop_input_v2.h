@@ -48,6 +48,7 @@ __aicore__ inline constexpr Convolution3DBackprop::CubeFormat GetFormat(int form
 template <typename filterType, int filterFormat, typename dedyType, int dedyFormat, typename yType, int yFormat,
         typename biasType, int biasFormat,
         uint8_t b2Condition, uint8_t kernelSplitMode, uint8_t groupMode,
+        bool splitKMode = false,
         uint8_t b1Condition = TPL_GM_TO_L1,
         bool enableC04Flag = false>
 class Conv3dDx {
@@ -172,7 +173,7 @@ protected:
     using dedyDxType = Convolution3DBackprop::ConvType<TPosition::GM, dedyCubeFormat, dedyType>;
     using yDxType = Convolution3DBackprop::ConvType<TPosition::GM, yCubeFormat, yType>;
     using biasDxType = Convolution3DBackprop::ConvType<TPosition::GM, biasCubeFormat, biasType>;
-    static constexpr Conv3dConfig conv3dConfig = {b2Condition, kernelSplitMode, groupMode, b1Condition, enableC04Flag};
+    static constexpr Conv3dConfig conv3dConfig = {b2Condition, kernelSplitMode, groupMode, splitKMode, b1Condition, enableC04Flag};
     Convolution3DBackprop::Conv3DBackpropInput<filterDxType, inputSizeDxType, dedyDxType, yDxType, biasDxType, conv3dConfig> dedx_;
 
     GlobalTensor<filterType> filterGm_;
