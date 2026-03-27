@@ -139,17 +139,6 @@ __aicore__ inline void ApplyAdamWV2B16<T, U>::Init(
 template <typename T, typename U>
 __aicore__ inline void ApplyAdamWV2B16<T, U>::ParseTilingData(const ApplyAdamWV2TilingData* tilingData)
 {
-    numPerLoop_ = tilingData->numPerLoop;
-    loopNumPerCore_ = tilingData->loopNumPerCore;
-    numLastLoop_ = tilingData->numLastLoop;
-    usedCoreNum_ = tilingData->usedCoreNum;
-    handleExtraLoopCoreNum_ = tilingData->handleExtraLoopCoreNum;
-    beta1_ = tilingData->beta1;
-    beta2_ = tilingData->beta2;
-    lr_ = tilingData->lr;
-    weightDecay_ = tilingData->weightDecay;
-    eps_ = tilingData->eps;
-
     if (tilingData->amsgrad != 0) {
         amsgrad_ = true;
     }
@@ -161,6 +150,17 @@ __aicore__ inline void ApplyAdamWV2B16<T, U>::ParseTilingData(const ApplyAdamWV2
     if (tilingData->isBfloat16 != 0) {
         isBfloat16_ = true;
     }
+
+    lr_ = tilingData->lr;
+    weightDecay_ = tilingData->weightDecay;
+    eps_ = tilingData->eps;
+    usedCoreNum_ = tilingData->usedCoreNum;
+    handleExtraLoopCoreNum_ = tilingData->handleExtraLoopCoreNum;
+    beta1_ = tilingData->beta1;
+    beta2_ = tilingData->beta2;
+    numPerLoop_ = tilingData->numPerLoop;
+    loopNumPerCore_ = tilingData->loopNumPerCore;
+    numLastLoop_ = tilingData->numLastLoop;
 }
 
 template <typename T, typename U>
