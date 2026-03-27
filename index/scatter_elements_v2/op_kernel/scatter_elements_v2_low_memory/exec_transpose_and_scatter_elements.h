@@ -194,9 +194,9 @@ public:
             auto offsetGmStart = AGG_INDICES_NUM * 2 * sizeof(int32_t); // 每个core需要2个offset
             xDstGm.SetGlobalBuffer(reinterpret_cast<__gm__ T*>(this->workspace + offsetGmStart));
 
-            uint32_t coreId = 0;
+            uint32_t workCoreId = 0;
             // 转置var
-            this->ProcessTileTranspose(transposeVarTileForward, this->xGm, xDstGm, coreId, TileTransposeParams{this->xDim0, this->xDim1, i * partSize, tileSize, true});
+            this->ProcessTileTranspose(transposeVarTileForward, this->xGm, xDstGm, workCoreId, TileTransposeParams{this->xDim0, this->xDim1, i * partSize, tileSize, true});
             // 转置indices
             indicesDstGm = this->indicesGm[i * partSize];
             // 转置updates
@@ -210,8 +210,8 @@ public:
             this->ProcessScatter(scatterElements, xDstGm, indicesDstGm, updatesDstGm, ScatterParams{tileSize, this->xDim0, tileSize, this->indicesDim0, tileSize, this->updatesDim0});
             SyncAll();
             // 转置回来
-            coreId = 0;
-            this->ProcessTileTranspose(transposeDataTileBackward, xDstGm, this->xGm, coreId, TileTransposeParams{tileSize, this->xDim0, i * partSize, this->xDim1, false});
+            workCoreId = 0;
+            this->ProcessTileTranspose(transposeDataTileBackward, xDstGm, this->xGm, workCoreId, TileTransposeParams{tileSize, this->xDim0, i * partSize, this->xDim1, false});
             SyncAll();
         }
     }
