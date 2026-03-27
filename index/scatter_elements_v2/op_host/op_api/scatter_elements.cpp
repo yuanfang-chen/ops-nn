@@ -628,6 +628,7 @@ static bool BaseCheck(const aclTensor* data, const aclTensor* indices, const acl
 
 bool SupportNoTranspose(const aclTensor* data, const aclTensor* indices, const aclTensor* updates,
                         int64_t axis, const std::string& reduction) {
+    OP_LOGD("All USE NEW.");
     return true;
     
     if (!BaseCheck(data, indices, updates, reduction)) {
