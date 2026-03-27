@@ -145,7 +145,7 @@ __gm__ INDEX_TYPE* indices, __gm__ int8_t* mask, COM_T indicesNum, uint64_t n)
     for (COM_T idx = threadIdx; idx < indicesNum; idx += threadNum) {
         INDEX_TYPE nIdx = static_cast<INDEX_TYPE>(indices[idx]);
         nIdx = nIdx >= 0 ? nIdx : nIdx + n;
-        if (nIdx < 0 && nIdx >= n) {
+        if (nIdx < 0 || nIdx >= n) {
             continue;
         }
         mask[nIdx] = static_cast<int8_t>(1);

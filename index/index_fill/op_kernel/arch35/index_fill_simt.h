@@ -176,7 +176,7 @@ template <typename T, typename INDEX_TYPE, typename COM_T>
         COM_T innerId = i - (sliceId * slice_size);
         INDEX_TYPE nIdx = static_cast<INDEX_TYPE>(indices[sliceId]);
         nIdx = nIdx >= 0 ? nIdx : nIdx + n;
-        if (nIdx < 0 && nIdx >= n) {
+        if (nIdx < 0 || nIdx >= n) {
             continue;
         }
         COM_T pIdx = Simt::UintDiv(innerId, magic_q, shift_q);
