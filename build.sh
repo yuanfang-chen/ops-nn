@@ -630,6 +630,7 @@ checkopts() {
   ENABLE_JIT=FALSE
   ENABLE_TEST=FALSE
   ENABLE_EXPERIMENTAL=FALSE
+  ENABLE_TORCH_EXTENSION=FALSE
   NO_FORCE=FALSE
   AICPU_ONLY=FALSE
   NO_AICPU=FALSE
@@ -822,7 +823,7 @@ checkopts() {
         run_example) ENABLE_RUN_EXAMPLE=TRUE
           set_example_opt "$@"
           ;;
-        experimental) ENABLE_EXPERIMENTAL=TRUE ;;
+        experimental) ENABLE_EXPERIMENTAL=TRUE; ENABLE_TORCH_EXTENSION=TRUE ;;
         make_clean_all) make_clean_all
                         exit 0 ;;
         make_clean) make_clean
@@ -1545,7 +1546,24 @@ main() {
   if [[ "$CI_MODE" == "TRUE" ]]; then
     set_ci_mode
   elif [[ -n $COMPILED_OPS ]]; then
-    parse_op_dependencies
+    if ! parse_op_dependencies; then
+      if [[ "$ENABLE_EXPERIMENTAL" == "TRUE" ]]; then
+        all_experimental=true
+        for op in ${COMPILED_OPS//,/ }; do
+          if [ -n "$(find "${BASE_PATH}/experimental" -maxdepth 3 -type d -name "*${op}*" 2>/dev/null | head -1)" ]; then
+            :
+          else
+            all_experimental=false
+            break
+          fi
+        done
+        if [[ "$all_experimental" == "false" ]]; then
+          exit 1
+        fi
+      else
+        exit 1
+      fi
+    fi
   fi
 
   cd "${BUILD_PATH}" && cmake ${CMAKE_ARGS} -DENABLE_GEN_ACLNN=ON -DPREPROCESS_ONLY=OFF ..
@@ -1556,20 +1574,43 @@ main() {
     exit $?
   fi
 
-  if [ "$ENABLE_CREATE_LIB" == "TRUE" ]; then
-    build_lib
-  fi
-  if [[ "$ENABLE_BINARY" == "TRUE" || "$ENABLE_CUSTOM" == "TRUE" ]] && [[ "$ENABLE_JIT" == "FALSE" ]]; then
-    build_binary
-  fi
-  if [[ "$ENABLE_STATIC" == "TRUE" ]]; then
-    build_static_lib
-  fi
-  if [[ "$ENABLE_PACKAGE" == "TRUE" || "$ENABLE_JIT" == "TRUE" ]]; then
-    build_pkg
-    if [[ "$ENABLE_STATIC" == "TRUE" ]]; then
-      package_static
+  SKIP_ORIGINAL_BUILD=false
+  if [[ "$ENABLE_EXPERIMENTAL" == "TRUE" && -n "$COMPILED_OPS" ]]; then
+    all_experimental=true
+    for op in ${COMPILED_OPS//,/ }; do
+      if [ -n "$(find "${BASE_PATH}/experimental" -maxdepth 3 -type d -name "*${op}*" 2>/dev/null | head -1)" ]; then
+        :
+      else
+        all_experimental=false
+        break
+      fi
+    done
+    if [[ "$all_experimental" == "true" ]]; then
+      SKIP_ORIGINAL_BUILD=true
     fi
+  fi
+
+  if [[ "$SKIP_ORIGINAL_BUILD" == "false" ]]; then
+    if [ "$ENABLE_CREATE_LIB" == "TRUE" ]; then
+      build_lib
+    fi
+    if [[ "$ENABLE_BINARY" == "TRUE" || "$ENABLE_CUSTOM" == "TRUE" ]] && [[ "$ENABLE_JIT" == "FALSE" ]]; then
+      build_binary
+    fi
+    if [[ "$ENABLE_STATIC" == "TRUE" ]]; then
+      build_static_lib
+    fi
+    if [[ "$ENABLE_PACKAGE" == "TRUE" || "$ENABLE_JIT" == "TRUE" ]]; then
+      build_pkg
+      if [[ "$ENABLE_STATIC" == "TRUE" ]]; then
+        package_static
+      fi
+    fi
+  fi
+
+  if [[ "$ENABLE_TORCH_EXTENSION" == "TRUE" ]]; then
+    echo "=== Build torch extension ==="
+    bash "${BASE_PATH}/scripts/torch_extension/build_experimental.sh" --ops="${COMPILED_OPS}"
   fi
 }
 
