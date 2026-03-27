@@ -467,7 +467,7 @@ static bool CheckMiddleAxisPerformance(const DimsInfo& dims, const aclTensor* da
     if (data->GetDataType() == op::DataType::DT_INT8 || data->GetDataType() == op::DataType::DT_UINT8 ||
         data->GetDataType() == op::DataType::DT_FLOAT16 || data->GetDataType() == op::DataType::DT_BF16) {
         uint64_t batchIndicesNums = dims.indicesM * dims.indicesN;
-        if (indicesNums < SPCIAL_TASKS_MIN) {
+        if (batchIndicesNums < SPCIAL_TASKS_MIN) {
             OP_LOGD("ScatterElementsV2 No Transpose when int8 or uint8 or bf16 or fp16 only support has many indices.");
             return false;
         }
