@@ -146,7 +146,7 @@ __aicore__ inline void ReluV3<T>::Compute(int32_t progress)
         AscendC::LocalTensor<float> tmp0 = tmpBuf0.Get<float>();
         AscendC::Cast(tmp0, xLocal, AscendC::RoundMode::CAST_NONE, this->processDataNum);
         PipeBarrier<PIPE_V>();
-        AscendC::CompareScalar(maskLocal, tmp0, static_cast<float>(0), AscendC::CMPMODE::GT, this->processDataNum);
+        AscendC::CompareScalar(maskLocal, tmp0, static_cast<float>(0), AscendC::CMPMODE::GT, this->tileDataNum);
         PipeBarrier<PIPE_V>();
         AscendC::Maxs(tmp0, tmp0, static_cast<float>(0), this->processDataNum);
         PipeBarrier<PIPE_V>();
@@ -157,7 +157,7 @@ __aicore__ inline void ReluV3<T>::Compute(int32_t progress)
         AscendC::LocalTensor<half> tmp1 = tmpBuf1.Get<half>();
         AscendC::Cast(tmp1, xLocal, AscendC::RoundMode::CAST_NONE, this->processDataNum);
         PipeBarrier<PIPE_V>();
-        AscendC::CompareScalar(maskLocal, tmp1, static_cast<half>(0), AscendC::CMPMODE::GT, this->processDataNum);
+        AscendC::CompareScalar(maskLocal, tmp1, static_cast<half>(0), AscendC::CMPMODE::GT, this->tileDataNum);
         PipeBarrier<PIPE_V>();
         AscendC::Cast(tmp0, tmp1, AscendC::RoundMode::CAST_NONE, this->processDataNum);
         PipeBarrier<PIPE_V>();
@@ -171,11 +171,11 @@ __aicore__ inline void ReluV3<T>::Compute(int32_t progress)
         AscendC::LocalTensor<float> tmp0 = tmpBuf0.Get<float>();
         AscendC::Cast(tmp0, xLocal, AscendC::RoundMode::CAST_NONE, this->processDataNum);
         PipeBarrier<PIPE_V>();
-        AscendC::CompareScalar(maskLocal, tmp0, static_cast<float>(0), AscendC::CMPMODE::GT, this->processDataNum);
+        AscendC::CompareScalar(maskLocal, tmp0, static_cast<float>(0), AscendC::CMPMODE::GT, this->tileDataNum);
         AscendC::Maxs(yLocal, xLocal, static_cast<int32_t>(0), this->processDataNum);
     } else {
         AscendC::Maxs(yLocal, xLocal, static_cast<T>(0), this->processDataNum);
-        AscendC::CompareScalar(maskLocal, xLocal, static_cast<T>(0), AscendC::CMPMODE::GT, this->processDataNum);
+        AscendC::CompareScalar(maskLocal, xLocal, static_cast<T>(0), AscendC::CMPMODE::GT, this->tileDataNum);
     }
 
     outputQueueY.EnQue<T>(yLocal);
