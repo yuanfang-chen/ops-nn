@@ -49,8 +49,8 @@ private:
     GlobalTensor<TIDX> indicesGM_;
     GlobalTensor<TX> valueGM_;
 
-    TQueBind<TPosition::GM, TPosition::VECIN, DOUBLE_BUFFER> indicesQue_;    // 一次存储rowsFactor组索引
-    TQue<QuePosition::VECIN, DOUBLE_BUFFER> valueQue_;   // 一次存储rowsFactor * cowsFactor个元素
+    TQue<QuePosition::VECIN, DOUBLE_BUFFER> indicesQue_;    // 一次存储rowsFactor组索引
+    TQueBind<TPosition::VECIN, TPosition::VECOUT, DOUBLE_BUFFER> valueQue_;   // 一次存储rowsFactor * cowsFactor个元素
     TBuf<QuePosition::VECCALC> linearIndexBuf_;          // 将indicesQue通过HandleIndices转换为一维索引
     TBuf<QuePosition::VECCALC> inputShapeBuf_;
     TBuf<QuePosition::VECCALC> indexedStridesBuf_;
@@ -229,6 +229,7 @@ __aicore__ inline void IndexPutV2Simd<TX, TIDX, IsAtomicAdd>::Process()
                 + colId * colsFactor_;
 
             CopyInValue(curRows, curCols, valueGmOffset);
+            PipeBarrier<PIPE_MTE2>();
             LocalTensor<TX> valueLocal = valueQue_.DeQue<TX>();
 
             for (int64_t i = 0; i < curRows; i++) {
@@ -239,10 +240,6 @@ __aicore__ inline void IndexPutV2Simd<TX, TIDX, IsAtomicAdd>::Process()
                 // inputGM 目标偏移 = 线性索引（索引合一结果） + 列偏移
                 int64_t inputGmTarget = linearIdx + colGmOffset_ + colId * colsFactor_;
                 int64_t ubRowOffset = i * Ops::Base::CeilAlign(curCols * sizeof(TX), ubBlockSize) / sizeof(TX);
-                PipeBarrier<PIPE_MTE3>();
-                event_t eventIDVToMTE3 = static_cast<event_t>(GetTPipePtr()->FetchEventID(HardEvent::V_MTE3));
-                SetFlag<HardEvent::V_MTE3>(eventIDVToMTE3);
-                WaitFlag<HardEvent::V_MTE3>(eventIDVToMTE3);
                 if constexpr(IsAtomicAdd) {
                     SetAtomicAdd<TX>();
                     CopyOut(valueLocal, ubRowOffset, inputGmTarget, curCols);
