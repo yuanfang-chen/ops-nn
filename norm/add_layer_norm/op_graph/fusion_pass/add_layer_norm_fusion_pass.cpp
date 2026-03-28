@@ -308,6 +308,9 @@ GraphUniqPtr AddLayerNormFusionPass::Replacement(const std::unique_ptr<MatchResu
     std::vector<Format> input_formats;
     GetInputsInfo(subgraph_inputs, input_shapes, input_dtpyes, input_formats);
 
+    AscendString graph_name;
+    match_result->GetPatternGraph().GetName(graph_name);
+
     auto replace_graph_builder = es::EsGraphBuilder("replacement");
     auto r_x1 = replace_graph_builder.CreateInput(
         0, "x1", input_dtpyes[0], input_formats[0], input_shapes[0].GetDims());
