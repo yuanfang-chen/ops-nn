@@ -20,10 +20,10 @@
 #include "kernel_tiling/kernel_tiling.h"
 #include "kernel_operator.h"
 #include "op_kernel/platform_util.h"
-#include "index_put_with_sort_v2_struct.h"
 
 namespace AscendC
 {
+static constexpr size_t MAX_DIM_NUM = 8;
 constexpr size_t TILING_NUM = 36;
 constexpr size_t NON_INDEXED_DIM_SIZE_OFFSET = 2;
 constexpr size_t NON_IDXED_STRIDE_OFFSET = 3;
@@ -84,14 +84,13 @@ __simt_vf__ __aicore__ LAUNCH_BOUND(LAUNCH_BOUND_LIMIT) inline void SimtIndexPut
         }
         using AccumT = AccumType<TX>;
         AccumT res = 0;
-		if constexpr (ALL_INDEXED) {
-			do {
-				uint64_t idxedValueIdx = posIdx[curIdxedIdx] * idxedValueStride;
-				res += static_cast<AccumT>(values[idxedValueIdx]);
-			} while (ACCUMULATE && ++curIdxedIdx < indexedDimSize &&
-					 sortIndices[curIdxedIdx] == idxedSelfIdx);
-			WriteBack<TX, AccumT, ACCUMULATE>(output, idxedSelfIdx, res);
-		} else {
+        if constexpr (ALL_INDEXED) {
+            do {
+                uint64_t idxedValueIdx = posIdx[curIdxedIdx] * idxedValueStride;
+                res += static_cast<AccumT>(values[idxedValueIdx]);
+            } while (ACCUMULATE && ++curIdxedIdx < indexedDimSize && sortIndices[curIdxedIdx] == idxedSelfIdx);
+            WriteBack<TX, AccumT, ACCUMULATE>(output, idxedSelfIdx, res);
+        } else {
             do {
                 uint64_t idxedValueIdx = posIdx[curIdxedIdx] * idxedValueStride;
                 uint64_t innerStart, innerStep;
@@ -118,7 +117,7 @@ __simt_vf__ __aicore__ LAUNCH_BOUND(LAUNCH_BOUND_LIMIT) inline void SimtIndexPut
                     res = static_cast<AccumT>(values[idxedValueIdx + nonIdxedValueIdx]);
                     WriteBack<TX, AccumT, ACCUMULATE>(output, idxedSelfIdx + nonIdxedSelfIdx, res);
                 }
-		    } while (ACCUMULATE && ++curIdxedIdx < indexedDimSize && sortIndices[curIdxedIdx] == idxedSelfIdx);
+            } while (ACCUMULATE && ++curIdxedIdx < indexedDimSize && sortIndices[curIdxedIdx] == idxedSelfIdx);
         }
     }
 }
@@ -131,8 +130,7 @@ public:
     {}
 
     __aicore__ inline void Init(GM_ADDR self, GM_ADDR sortIndices, GM_ADDR posIdx, GM_ADDR values,
-        GM_ADDR output)
-    {
+        GM_ADDR output) {
         outputGm_.SetGlobalBuffer((__gm__ TX *)output);
         indicesGm_.SetGlobalBuffer((__gm__ TIDX *)sortIndices);
         posIdxGm_.SetGlobalBuffer((__gm__ int32_t *)posIdx);
@@ -142,8 +140,7 @@ public:
         Ppipe_->InitBuffer(Buf_, sizeof(calcParams<uint64_t>));
     }
 
-    __aicore__ inline void Process()
-    {
+    __aicore__ inline void Process() {
         __gm__ TX *output = (__gm__ TX *)outputGm_.GetPhyAddr();
         __gm__ TX *values = (__gm__ TX *)valuesGm_.GetPhyAddr();
         __gm__ TIDX *sortIndices = (__gm__ TIDX *)indicesGm_.GetPhyAddr();
