@@ -199,7 +199,7 @@ ge::graphStatus GetFormat(gert::TilingContext* context, const gert::RuntimeAttrs
     return ge::GRAPH_SUCCESS;
 }
 
-ge::graphStatus CalculateShapeInfo(AvgPoolV2GradInputInfo& inputData, AvgPoolGradCommon& commInfo, const int32_t* shapeValue)
+ge::graphStatus CalculateShapeInfo(gert::TilingContext* context, AvgPoolV2GradInputInfo& inputData, AvgPoolGradCommon& commInfo, const int32_t* shapeValue)
 {
     auto inputShape0 = context->GetInputShape(0);
     auto shapeDim = inputShape0->GetStorageShape().GetDim(0);
