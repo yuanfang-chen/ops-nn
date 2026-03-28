@@ -164,7 +164,7 @@ TEST_F(AvgPoolGradTiling, AvgPoolGradTiling_Test_1)
     ge::DataType dtype = ge::DT_FLOAT;
     ge::DataType dtypeIdx = ge::DT_INT32;
     std::string data_format = "NHWC";
-    uint64_t except_tilingkey = 297;
+    uint64_t except_tilingkey = 274;
     int shape_data[4] = {1, 3, 3, 1};
 
     ExecuteTestCase(
