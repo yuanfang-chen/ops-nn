@@ -1,6 +1,6 @@
 #include "kernel_operator.h"
 #include "kernel_tiling/kernel_tiling.h"
-#include "arch35/max_pool_grad_small_kernel_impl_scatter.h"
+#include "arch35/max_pool_grad_small_kernel_scatter.h"
 #include "arch35/max_pool_grad_small_kernel_impl_gather.h"
 #include "arch35/max_pool_grad_simt.h"
 
