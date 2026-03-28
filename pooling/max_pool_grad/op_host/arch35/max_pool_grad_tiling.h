@@ -1,12 +1,12 @@
- /**
-  * Copyright (c) 2026 Huawei Technologies Co., Ltd.
-  * This program is free software, you can redistribute it and/or modify it under the terms and conditions of
-  * CANN Open Software License Agreement Version 2.0 (the "License").
-  * Please refer to the License for details. You may not use this file except in compliance with the License.
-  * THIS SOFTWARE IS PROVIDED ON AN "AS IS" BASIS, WITHOUT WARRANTIES OF ANY KIND, EITHER EXPRESS OR IMPLIED,
-  * INCLUDING BUT NOT LIMITED TO NON-INFRINGEMENT, MERCHANTABILITY, OR FITNESS FOR A PARTICULAR PURPOSE.
-  * See LICENSE in the root of the software repository for the full text of the License.
-  */
+/**
+ * Copyright (c) 2026 Huawei Technologies Co., Ltd.
+ * This program is free software, you can redistribute it and/or modify it under the terms and conditions of
+ * CANN Open Software License Agreement Version 2.0 (the "License").
+ * Please refer to the License for details. You may not use this file except in compliance with the License.
+ * THIS SOFTWARE IS PROVIDED ON AN "AS IS" BASIS, WITHOUT WARRANTIES OF ANY KIND, EITHER EXPRESS OR IMPLIED,
+ * INCLUDING BUT NOT LIMITED TO NON-INFRINGEMENT, MERCHANTABILITY, OR FITNESS FOR A PARTICULAR PURPOSE.
+ * See LICENSE in the root of the software repository for the full text of the License.
+ */
 
 /*!
  * \file max_pool_grad_tiling.h
@@ -19,6 +19,7 @@
 #include "../../../pool_grad_common/op_kernel/arch35/pool_grad_struct_common.h"
 #include "../../../pool_grad_common/op_host/arch35/max_pool_grad_with_argmax_tiling_common.h"
 #include "../../../pool_grad_common/op_kernel/arch35/max_pool_grad_with_argmax_struct_common.h"
+#include "../../../pool_grad_common/op_host/arch35/max_pool_grad_nchw_tiling_common.h"
 #include "../../../pool_grad_common/op_host/arch35/util.h"
 #include "platform/platform_info.h"
 #include "atvoss/broadcast/broadcast_tiling.h"
@@ -29,6 +30,8 @@ namespace optiling {
 using Ops::NN::Optiling::TilingBaseClass;
 using namespace MaxPoolGradWithArgmaxNHWCNameSpace;
 
+static constexpr int64_t KERNEL_OFFSET = 1;
+
 class MaxPoolGradTilingBase : public MaxPoolGradWithArgmaxTilingCommon {
 public:
     explicit MaxPoolGradTilingBase(gert::TilingContext* context) : MaxPoolGradWithArgmaxTilingCommon(context)
@@ -37,7 +40,7 @@ public:
     {}
 
     const std::string nodeName = "MaxPoolGrad";
-    MaxPoolGradWithArgmaxNHWCNameSpace::MaxPoolGradWithArgmaxSimtTilingCommonData* tilingData_ = 
+    MaxPoolGradWithArgmaxNHWCNameSpace::MaxPoolGradWithArgmaxSimtTilingCommonData* tilingData_ =
         context_->GetTilingData<MaxPoolGradWithArgmaxNHWCNameSpace::MaxPoolGradWithArgmaxSimtTilingCommonData>();
     PoolGradInputInfoCommon inputData;
     int64_t coreNum_{0};
@@ -55,6 +58,37 @@ public:
 protected:
     ge::graphStatus GetShapeAttrsInfo() override;
 };
-}  // namespace optiling
+
+// Small kernel uses different buffer calculation (includes inputBufferSize)
+class MaxPoolGradNCHWSmallKernelTilingCommon : public MaxPoolGradNCHWTilingCommon {
+public:
+    MaxPoolGradNCHWSmallKernelTilingCommon(PoolGradInputInfoCommon* input) : MaxPoolGradNCHWTilingCommon(input)
+    {}
+
+protected:
+    void DoBufferCalculate() override;
+};
+
+class MaxPoolGradNCHWSmallKernelTiling : public MaxPoolGradTilingBase {
+public:
+    explicit MaxPoolGradNCHWSmallKernelTiling(gert::TilingContext* context) : MaxPoolGradTilingBase(context)
+    {}
+
+    ~MaxPoolGradNCHWSmallKernelTiling() override
+    {}
+
+private:
+    MaxPoolGradNCHWSmallKernelTilingCommon commonTiling{&inputData};
+    MaxPoolGradWithArgmaxHardwareInfo hwInfo;
+    uint64_t GetTilingKey() const override;
+    bool IsCapable() override;
+    ge::graphStatus DoOpTiling() override;
+    ge::graphStatus PostTiling() override;
+    ge::graphStatus GetShapeAttrsInfo() override;
+    ge::graphStatus GetWorkspaceSize() override;
+    ge::graphStatus DoLibApiTiling() override;
+    ge::graphStatus GetPlatformInfo() override;
+};
+} // namespace optiling
 
 #endif
