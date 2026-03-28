@@ -133,7 +133,7 @@ static void ExecuteTestCase(
                       .NodeAttrs(
                           {{"ksize", Ops::NN::AnyValue::CreateFrom<std::vector<int64_t>>(ksize)},
                            {"strides", Ops::NN::AnyValue::CreateFrom<std::vector<int64_t>>(strides)},
-                           {"padding", Ops::NN::AnyValue::CreateFrom<std::string>(padding_mode)},
+                           {"padding", Ops::NN::AnyValue::CreateFrom<std::string>(padding)},
                            {"data_format", Ops::NN::AnyValue::CreateFrom<std::string>(data_format)}})
                       .TilingData(param.get())
                       .ConstInput(const_tensors)
