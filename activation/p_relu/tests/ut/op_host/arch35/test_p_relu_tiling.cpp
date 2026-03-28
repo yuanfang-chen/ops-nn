@@ -58,7 +58,7 @@ static string to_string(void* buf, size_t size)
 
 static void ExecuteTestCase(
     ge::DataType xDtype, ge::DataType weightDtype, ge::DataType yDtype, gert::StorageShape& xShape,
-    gert::StorageShape& weightShape, gert::StorageShape& yShape, ge::graphStatus expectStatus = get::GRAPH_SUCCESS)
+    gert::StorageShape& weightShape, gert::StorageShape& yShape, ge::graphStatus expectStatus = ge::GRAPH_SUCCESS)
 {
     std::string compile_info_string = R"({
         "hardware_info": {
