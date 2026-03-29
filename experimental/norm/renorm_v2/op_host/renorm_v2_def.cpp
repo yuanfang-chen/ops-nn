@@ -43,13 +43,13 @@ public:
             .AutoContiguous();
         this->Attr("p")
             .AttrType(OPTIONAL)
-            .Float(); 
+            .Float(1.0f); 
         this->Attr("dim")
             .AttrType(OPTIONAL)
-            .Int(); 
+            .Int(0); 
         this->Attr("max_norm")
             .AttrType(OPTIONAL)
-            .Float(); 
+            .Float(5.0f); 
 
         OpAICoreConfig aicoreConfig;
         aicoreConfig.DynamicCompileStaticFlag(true)
