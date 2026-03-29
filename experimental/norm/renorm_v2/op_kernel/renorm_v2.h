@@ -165,7 +165,7 @@ __aicore__ inline void RenormV2<T>::Reduce(int32_t progress, int32_t axis)
     if constexpr (IsSameType<T, half>::value) {
         Cast(tileFloat, tileLocal, RoundMode::CAST_NONE, this->processDataNum);
     } else {
-        tileFloat = tileLocal.template ReinterpretCast<float>();
+        tileFloat = tileLocal;
     }
     
     // 计算abs(x)^p
@@ -274,7 +274,9 @@ __aicore__ inline void RenormV2<T>::RenormScale(int32_t progress, int32_t axis)
         if constexpr (IsSameType<T, half>::value) {
             LocalTensor<float> tileFloat = poweredBuf.Get<float>();
             Cast(tileFloat, tileLocal, RoundMode::CAST_NONE, this->processDataNum);
+            AscendC::PipeBarrier<PIPE_V>();
             Mul(tileFloat, tileFloat, scaleTensor, this->processDataNum);
+            AscendC::PipeBarrier<PIPE_V>();
             Cast(tileOut, tileFloat, RoundMode::CAST_NONE, this->processDataNum);
         } else {
             Mul(tileOut, tileLocal, scaleTensor, this->processDataNum);
@@ -301,7 +303,9 @@ __aicore__ inline void RenormV2<T>::RenormScale(int32_t progress, int32_t axis)
         if constexpr (IsSameType<T, half>::value) {
             LocalTensor<float> tileFloat = poweredBuf.Get<float>();
             Cast(tileFloat, tileLocal, RoundMode::CAST_NONE, this->processDataNum);
+            AscendC::PipeBarrier<PIPE_V>();
             Mul(tileFloat, tileFloat, scaleTensor, this->processDataNum);
+            AscendC::PipeBarrier<PIPE_V>();
             Cast(tileOut, tileFloat, RoundMode::CAST_NONE, this->processDataNum);
         } else {
             Mul(tileOut, tileLocal, scaleTensor, this->processDataNum);
