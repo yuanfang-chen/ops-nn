@@ -33,7 +33,7 @@ constexpr uint32_t SIMPLE_THREAD_NUM_LAUNCH_BOUND = 2048;
 
 
 template <typename SEGMENTIDS_T>
-__aicore__ inline SEGMENTIDS_T Clip(SEGMENTIDS_T id, SEGMENTIDS_T segmentNum)
+__simt_callee__ __aicore__ inline SEGMENTIDS_T Clip(SEGMENTIDS_T id, SEGMENTIDS_T segmentNum)
 {
     return min(
         static_cast<SEGMENTIDS_T>(max(SEGMENTIDS_T(-1), id)),
