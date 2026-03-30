@@ -215,7 +215,10 @@ aclnnStatus ExecIndexFillGetWorkspaceSize(
     }
 
     const aclTensor* indexFillOut = nullptr;
-    if (isInplace) {
+    NpuArch npuArch = GetCurrentPlatformInfo().GetCurNpuArch();
+    bool isArch3510 = npuArch == NpuArch::DAV_3510;
+    if (isInplace && isArch3510) {
+        // InplaceIndexFill仅支持ascend950，非950芯片回退到IndexFill
         indexFillOut = l0op::InplaceIndexFill(selfContiguous, indexContiguous, valueTensor, dim, uniqueExecutor.get());
         CHECK_RET(indexFillOut != nullptr, ACLNN_ERR_INNER_NULLPTR);
     } else {
