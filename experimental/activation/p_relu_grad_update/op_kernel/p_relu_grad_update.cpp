@@ -1,5 +1,5 @@
 /**
- * Copyright (c) 2025 Huawei Technologies Co., Ltd.
+ * Copyright (c) 2026 Huawei Technologies Co., Ltd.
  * This program is free software, you can redistribute it and/or modify it under the terms and conditions of
  * CANN Open Software License Agreement Version 2.0 (the "License").
  * Please refer to the License for details. You may not use this file except in compliance with the License.
@@ -15,13 +15,7 @@
 
 #include "p_relu_grad_update.h"
 
-// enum class PReluGradUpdateTilingKey : uint32_t
-// {
-//     TILING_KEY_EXAMPLE_SIZE32 = 0,
-//     TILING_KEY_EXAMPLE_SIZE16 = 1,
-// };
-
-// template <uint32_t schMode>
+template <uint32_t schMode>
 __global__ __aicore__ void prelu_grad_update(GM_ADDR grads, GM_ADDR features, GM_ADDR weights, 
                                                 GM_ADDR dx, GM_ADDR update,
                                                 GM_ADDR workspace, GM_ADDR tiling)
