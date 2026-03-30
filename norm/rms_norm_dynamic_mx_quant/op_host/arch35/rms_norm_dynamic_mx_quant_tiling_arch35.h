@@ -71,11 +71,14 @@ constexpr int64_t ROUND_MODE_DEFAULT = static_cast<int64_t>(RoundModeList::MODE_
 constexpr int64_t DST_TYPE_DEFAULT = 40; // DT_FLOAT4_E2M1
 
 // ============== Priority ==============
-constexpr int32_t TEMPLATE_FULL_LOAD_GENERAL_PRIORITY = 100;
+constexpr int32_t TEMPLATE_FULL_LOAD_PRIORITY = 100;
+constexpr int32_t TEMPLATE_SPLIT_R_PRIORITY = 200;
 
 // ============== TilingKey ==============
 constexpr int64_t TILINGKEY_FULL_LOAD_GENERAL = 1000;
 constexpr int64_t TILING_KEY_FULL_LOAD_OPTIMIZE = 10000;
+constexpr int64_t TILING_KEY_SPLIT_R_GENERAL = 2000;
+constexpr int64_t TILING_KEY_SPLIT_R_OPTIMIZE = 20000;
 
 // ============== Dtype Support ==============
 const std::set<ge::DataType> X_SUPPORT_DTYPE_SET = {ge::DT_FLOAT16, ge::DT_BF16};
@@ -111,9 +114,34 @@ TILING_DATA_FIELD_DEF(float, epsilon);
 TILING_DATA_FIELD_DEF(float, avgFactor);
 END_TILING_DATA_DEF;
 
+BEGIN_TILING_DATA_DEF(RmsNormDynamicMxQuantSplitRTilingData)
+TILING_DATA_FIELD_DEF(int64_t, usedCoreNum);
+TILING_DATA_FIELD_DEF(int64_t, mTailCores);
+TILING_DATA_FIELD_DEF(int64_t, numM);
+TILING_DATA_FIELD_DEF(int64_t, numN);
+TILING_DATA_FIELD_DEF(int64_t, nAligned256);
+TILING_DATA_FIELD_DEF(int64_t, mPerCore);
+TILING_DATA_FIELD_DEF(int64_t, mFactor);
+TILING_DATA_FIELD_DEF(int64_t, nFactor);
+TILING_DATA_FIELD_DEF(int64_t, nLoop);
+TILING_DATA_FIELD_DEF(int64_t, mxBlockSize);
+TILING_DATA_FIELD_DEF(int64_t, nMxblockAligned);
+TILING_DATA_FIELD_DEF(int64_t, nTailMxblockAligned);
+TILING_DATA_FIELD_DEF(int64_t, nMxblockNumAlignedTwo);
+TILING_DATA_FIELD_DEF(int64_t, nMxblockNum);
+TILING_DATA_FIELD_DEF(int64_t, needPadN);
+TILING_DATA_FIELD_DEF(int64_t, needPadScale);
+TILING_DATA_FIELD_DEF(int64_t, scaleAlg);
+TILING_DATA_FIELD_DEF(int64_t, roundMode);
+TILING_DATA_FIELD_DEF(int64_t, hasInputBeta);
+TILING_DATA_FIELD_DEF(int64_t, hasOutputRstd);
+TILING_DATA_FIELD_DEF(float, epsilon);
+TILING_DATA_FIELD_DEF(float, avgFactor);
+END_TILING_DATA_DEF;
+
 // ============== Register TilingData ==============
 REGISTER_TILING_DATA_CLASS(RmsNormDynamicMxQuant, RmsNormDynamicMxQuantFullLoadTilingData);
-
+REGISTER_TILING_DATA_CLASS(RmsNormDynamicMxQuant_2000, RmsNormDynamicMxQuantSplitRTilingData);
 // ============== CompileInfo ==============
 struct RmsNormDynamicMxQuantCompileInfo {
     int64_t coreNum = 0;
@@ -232,6 +260,30 @@ protected:
 
 private:
     RmsNormDynamicMxQuantFullLoadTilingData tilingData_;
+};
+
+// ============== Split R Template ==============
+class RmsNormDynamicMxQuantSplitRTiling : virtual public RmsNormDynamicMxQuantTilingBase {
+public:
+    explicit RmsNormDynamicMxQuantSplitRTiling(gert::TilingContext* context)
+        : TilingBaseClass(context), RmsNormDynamicMxQuantTilingBase(context)
+    {}
+    ~RmsNormDynamicMxQuantSplitRTiling() override = default;
+
+    void Reset(gert::TilingContext* context) override
+    {
+        RmsNormDynamicMxQuantTilingBase::Reset(context);
+    }
+
+protected:
+    bool IsCapable() override;
+    ge::graphStatus DoOpTiling() override;
+    uint64_t GetTilingKey() const override;
+    ge::graphStatus PostTiling() override;
+
+private:
+    int64_t ComputeTotalBufSize(int64_t mFactor, int64_t nFactor);
+    RmsNormDynamicMxQuantSplitRTilingData tilingData_;
 };
 
 // ============== Entry Functions ==============
