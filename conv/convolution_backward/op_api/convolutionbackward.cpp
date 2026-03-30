@@ -2296,7 +2296,8 @@ const aclTensor *Conv3DBackpropInput(ConvolutionBackwardInputTensor &inputTensor
          params.padding, params.dilation, params.groups);
   op::Format outputFormat = inputTensor.input->GetStorageFormat();
   int64_t useHf32 = hf32Flag == true ? 0x40 : 0;
-  auto output = executor->AllocTensor(inputTensor.input->GetDataType(), outputFormat, inputTensor.input->GetOriginalFormat());
+  // 使用float分配内存
+  auto output = executor->AllocTensor(op::DataType::DT_FLOAT, outputFormat, inputTensor.input->GetOriginalFormat());
   OP_CHECK(
     Conv3DBackpropInputWithFlag(inputTensor.input, inputTensor.weight, inputTensor.gradOutput,
                               params.stride, params.padding, params.dilation, params.groups,
