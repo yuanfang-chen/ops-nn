@@ -1,0 +1,33 @@
+/**
+ * Copyright (c) 2026 Huawei Technologies Co., Ltd.
+ * This program is free software, you can redistribute it and/or modify it under the terms and conditions of
+ * CANN Open Software License Agreement Version 2.0 (the "License").
+ * Please refer to the License for details. You may not use this file except in compliance with the License.
+ * THIS SOFTWARE IS PROVIDED ON AN "AS IS" BASIS, WITHOUT WARRANTIES OF ANY KIND, EITHER EXPRESS OR IMPLIED,
+ * INCLUDING BUT NOT LIMITED TO NON-INFRINGEMENT, MERCHANTABILITY, OR FITNESS FOR A PARTICULAR PURPOSE.
+ * See LICENSE in the root of the software repository for the full text of the License.
+ */
+
+/*!
+ * \file p_relu_grad_update_tiling_data.h
+ * \brief tiling data struct
+ */
+
+#ifndef __P_RELU_GRAD_UPDATE_TILLING_DATA_H__
+#define __P_RELU_GRAD_UPDATE_TILLING_DATA_H__
+
+struct PReluGradUpdateTilingData {
+    int64_t totalLength;
+    int64_t formerLength;
+    int64_t tailLength;
+    int64_t formerNum;
+    int64_t coreNum;
+    // 扩展其他tilling参数
+
+    uint32_t tileLength;
+    uint32_t formerTileNum;
+    uint32_t tailTileNum;
+    uint32_t formerLastTileLength;
+    uint32_t tailLastTileLength;
+};
+#endif
