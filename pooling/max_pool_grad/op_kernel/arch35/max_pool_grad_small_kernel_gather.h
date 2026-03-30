@@ -31,39 +31,8 @@ __aicore__ inline void PoolGradSmallKernel<TYPE_ORIG_X, TYPE_ARGMAX, T3, IS_CHEC
     MicroAPI::RegTensor<int32_t>& srcReg, uint32_t wStrideOffset, TYPE_ARGMAX left, TYPE_ARGMAX wInput,
     TYPE_ARGMAX hIndexBase, TYPE_ARGMAX hInput, MicroAPI::RegTensor<TYPE_ARGMAX>& dstReg, int32_t ncInputOffset)
 {
-    MicroAPI::RegTensor<TYPE_ARGMAX> hIndexReg;
-    MicroAPI::RegTensor<int32_t> constReg;
-    MicroAPI::RegTensor<int32_t> divResultReg;
-    MicroAPI::RegTensor<TYPE_ARGMAX> divResultRegUnpack;
-    MicroAPI::RegTensor<TYPE_ARGMAX> wIndexReg;
-    MicroAPI::RegTensor<int32_t> wIndexRegUnpack;
-    MicroAPI::RegTensor<TYPE_ARGMAX> zeroReg;
-    MicroAPI::MaskReg negInfMask;
-    MicroAPI::MaskReg allMaskB32 = MicroAPI::CreateMask<int32_t, MicroAPI::MaskPattern::ALL>();
-    MicroAPI::MaskReg allMaskT2 = MicroAPI::CreateMask<TYPE_ARGMAX, MicroAPI::MaskPattern::ALL>();
-    MicroAPI::Duplicate(constReg, static_cast<int32_t>(wStrideOffset));
-    MicroAPI::Adds(srcReg, srcReg, -ncInputOffset, allMaskB32);
-    MicroAPI::Div(divResultReg, srcReg, constReg, allMaskB32);
-    MicroAPI::Mul(divResultReg, divResultReg, constReg, allMaskB32);
-    MicroAPI::Sub(wIndexRegUnpack, srcReg, divResultReg, allMaskB32);
-    if constexpr (std::is_same<TYPE_ARGMAX, int64_t>::value) {
-        MicroAPI::UnPack(divResultRegUnpack, divResultReg);
-        MicroAPI::UnPack(wIndexReg, wIndexRegUnpack);
-        MicroAPI::Adds(hIndexReg, divResultRegUnpack, hIndexBase, allMaskT2);
-        MicroAPI::Adds(wIndexReg, wIndexReg, left, allMaskT2);
-    } else {
-        MicroAPI::Adds(hIndexReg, divResultReg, hIndexBase, allMaskB32);
-        MicroAPI::Adds(wIndexReg, wIndexRegUnpack, left, allMaskB32);
-    }
-    if (IS_PAD) {
-        MicroAPI::Compare<TYPE_ARGMAX, CMPMODE::LT>(negInfMask, hIndexReg, zeroReg, allMaskT2);
-        MicroAPI::Select(hIndexReg, zeroReg, hIndexReg, negInfMask);
-        MicroAPI::Compare<TYPE_ARGMAX, CMPMODE::LT>(negInfMask, wIndexReg, zeroReg, allMaskT2);
-        MicroAPI::Select(wIndexReg, zeroReg, wIndexReg, negInfMask);
-    }
-    MicroAPI::Muls(hIndexReg, hIndexReg, wInput, allMaskT2);
-    MicroAPI::Add(dstReg, hIndexReg, wIndexReg, allMaskT2);
-    return;
+    ConvertIndexWithoutPadAlignCommon<TYPE_ARGMAX, IS_PAD>(
+        srcReg, wStrideOffset, left, wInput, hIndexBase, dstReg, ncInputOffset);
 }
 
 template <typename TYPE_ORIG_X, typename TYPE_ARGMAX, typename T3, const uint32_t IS_CHECK_RANGE>
@@ -108,58 +77,8 @@ __aicore__ inline void PoolGradSmallKernel<TYPE_ORIG_X, TYPE_ARGMAX, T3, IS_CHEC
     TYPE_ARGMAX wInput, TYPE_ARGMAX hIndexBase, TYPE_ARGMAX hInput, MicroAPI::RegTensor<TYPE_ARGMAX>& dstReg,
     int32_t ncInputOffset, int32_t ncOutputCount, int32_t inputNcSize)
 {
-    MicroAPI::RegTensor<TYPE_ARGMAX> hIndexReg;
-    MicroAPI::RegTensor<TYPE_ARGMAX> wIndexReg;
-    MicroAPI::RegTensor<int32_t> constReg;
-    MicroAPI::RegTensor<int32_t> t3Reg;
-    MicroAPI::RegTensor<int32_t> divResultReg;
-    MicroAPI::RegTensor<TYPE_ARGMAX> divResultRegUnpack;
-    MicroAPI::RegTensor<int32_t> wIndexRegUnpack;
-    MicroAPI::RegTensor<TYPE_ARGMAX> zeroReg;
-    MicroAPI::MaskReg negInfMask;
-    MicroAPI::MaskReg allMaskB32 = MicroAPI::CreateMask<int32_t, MicroAPI::MaskPattern::ALL>();
-    MicroAPI::MaskReg allMaskT2 = MicroAPI::CreateMask<TYPE_ARGMAX, MicroAPI::MaskPattern::ALL>();
-    MicroAPI::Duplicate(constReg, static_cast<int32_t>(wStrideOffset));
-    MicroAPI::Duplicate(t3Reg, static_cast<int32_t>(wStrideOffset * hInputActualPad));
-    MicroAPI::Duplicate(zeroReg, static_cast<TYPE_ARGMAX>(0));
-
-    MicroAPI::RegTensor<int32_t> ncInputOffsetReg;
-    MicroAPI::RegTensor<int32_t> ncReg;
-    MicroAPI::RegTensor<int32_t> hwReg;
-    MicroAPI::RegTensor<int32_t> tempReg;
-    MicroAPI::Arange(ncReg, 0);
-    MicroAPI::Duplicate(tempReg, ncOutputCount);
-    MicroAPI::Div(ncReg, ncReg, tempReg, allMaskB32);
-    MicroAPI::Muls(ncInputOffsetReg, ncReg, inputNcSize, allMaskB32);
-    MicroAPI::Muls(tempReg, ncReg, inputNcSize, allMaskB32);
-    MicroAPI::Sub(hwReg, srcReg, tempReg, allMaskB32);
-
-    MicroAPI::Adds(hwReg, hwReg, -ncInputOffset, allMaskB32);
-    MicroAPI::Div(divResultReg, hwReg, constReg, allMaskB32);
-    MicroAPI::Mul(tempReg, divResultReg, constReg, allMaskB32);
-    MicroAPI::Sub(wIndexRegUnpack, hwReg, tempReg, allMaskB32);
-
-    if constexpr (std::is_same<TYPE_ARGMAX, int64_t>::value) {
-        MicroAPI::UnPack(divResultRegUnpack, divResultReg);
-        MicroAPI::UnPack(wIndexReg, wIndexRegUnpack);
-        MicroAPI::Adds(hIndexReg, divResultRegUnpack, hIndexBase, allMaskT2);
-        MicroAPI::Adds(wIndexReg, wIndexReg, left, allMaskT2);
-    } else {
-        MicroAPI::Adds(hIndexReg, divResultReg, hIndexBase, allMaskB32);
-        MicroAPI::Adds(wIndexReg, wIndexRegUnpack, left, allMaskB32);
-    }
-
-    if (IS_PAD) {
-        MicroAPI::Compare<TYPE_ARGMAX, CMPMODE::LT>(negInfMask, hIndexReg, zeroReg, allMaskT2);
-        MicroAPI::Select(hIndexReg, zeroReg, hIndexReg, negInfMask);
-        MicroAPI::Compare<TYPE_ARGMAX, CMPMODE::LT>(negInfMask, wIndexReg, zeroReg, allMaskT2);
-        MicroAPI::Select(wIndexReg, zeroReg, wIndexReg, negInfMask);
-    }
-
-    MicroAPI::Muls(hIndexReg, hIndexReg, wInput, allMaskT2);
-    MicroAPI::Add(dstReg, hIndexReg, wIndexReg, allMaskT2);
-    MicroAPI::Add(dstReg, dstReg, ncInputOffsetReg, allMaskT2);
-    return;
+    ConvertIndexWithoutPadAlignNcCommon<TYPE_ARGMAX, IS_PAD>(
+        srcReg, wStrideOffset, left, wInput, hIndexBase, dstReg, ncInputOffset, ncOutputCount, inputNcSize);
 }
 
 template <typename TYPE_ORIG_X, typename TYPE_ARGMAX, typename T3, const uint32_t IS_CHECK_RANGE>
