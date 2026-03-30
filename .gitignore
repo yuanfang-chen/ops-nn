@@ -68,3 +68,6 @@ tbetoolkits-*.log
 single/
 scripts/ci/tmp/
 pr_filelist.txt
+
+# notebook checkpoints
+.ipynb_checkpoints/

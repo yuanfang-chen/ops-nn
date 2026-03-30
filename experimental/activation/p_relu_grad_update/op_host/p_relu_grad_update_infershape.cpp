@@ -18,27 +18,58 @@
 using namespace ge;
 
 namespace ops {
-static constexpr int64_t IDX_0 = 0;
+static constexpr int64_t GRADS_IDX = 0;
+static constexpr int64_t FEATURES_IDX = 1;
+static constexpr int64_t WEIGHTS_IDX = 2;
+static constexpr int64_t DX_IDX = 0;
+static constexpr int64_t UPDATE_IDX = 1;
+
+static ge::graphStatus CheckInputShapes(const gert::Shape* gradShape, const gert::Shape* featureShape, const gert::Shape* weightShape) {
+    if (gradShape->GetDimNum() != featureShape->GetDimNum() || gradShape->GetDimNum() != weightShape->GetDimNum()) {
+        OP_LOGE("CheckInputShapes", "Input shapes dim num are not equal");
+        return GRAPH_FAILED;
+    }
+    for (size_t i = 0; i < gradShape->GetDimNum(); i++) {
+        if (gradShape->GetDim(i) != featureShape->GetDim(i) || gradShape->GetDim(i) != weightShape->GetDim(i)) {
+            OP_LOGE("CheckInputShapes", "Input shapes dim are not equal");
+            return GRAPH_FAILED;
+        }
+    }
+    return GRAPH_SUCCESS;
+}
 
 static ge::graphStatus InferShapePReluGradUpdate(gert::InferShapeContext* context)
 {
+
+    //检查输入输出数量和SHAPE是否符合预期
     OP_LOGD(context->GetNodeName(), "Begin to do InferShapePReluGradUpdate");
 
     // get input shapes
-    const gert::Shape* xShape = context->GetInputShape(IDX_0);
-    OP_CHECK_NULL_WITH_CONTEXT(context, xShape);
+    const gert::Shape* gradShape = context->GetInputShape(GRADS_IDX);
+    OP_CHECK_NULL_WITH_CONTEXT(context, gradShape);
+
+    const gert::Shape* featureShape = context->GetInputShape(FEATURES_IDX);
+    OP_CHECK_NULL_WITH_CONTEXT(context, featureShape);
+
+    const gert::Shape* weightShape = context->GetInputShape(WEIGHTS_IDX);
+    OP_CHECK_NULL_WITH_CONTEXT(context, weightShape);
+
+    ge::graphStatus status = CheckInputShapes(gradShape, featureShape, weightShape);
+
+    if(status != GRAPH_SUCCESS) {
+        OP_LOGE(context->GetNodeName(), "Input shapes check failed in InferShapePReluGradUpdate");
+        return status;
+    }
 
     // get output shapes
-    gert::Shape* yShape = context->GetOutputShape(IDX_0);
-    OP_CHECK_NULL_WITH_CONTEXT(context, yShape);
+    gert::Shape* dxShape = context->GetOutputShape(DX_IDX);
+    OP_CHECK_NULL_WITH_CONTEXT(context, dxShape);
+    
+    gert::Shape* updateShape = context->GetOutputShape(UPDATE_IDX);
+    OP_CHECK_NULL_WITH_CONTEXT(context, updateShape);
 
-    // 填充输出shape大小
-    auto xShapeSize = xShape->GetDimNum();
-    yShape->SetDimNum(xShapeSize);
-    for (size_t i = 0; i < xShapeSize; i++) {
-        int64_t dim = xShape->GetDim(i);
-        yShape->SetDim(i, dim);
-    }
+    *dxShape = *featureShape;
+    *updateShape = *weightShape;
 
     OP_LOGD(context->GetNodeName(), "End to do InferShapePReluGradUpdate");
     return GRAPH_SUCCESS;

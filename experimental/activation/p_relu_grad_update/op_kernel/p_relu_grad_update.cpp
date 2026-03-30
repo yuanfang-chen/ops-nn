@@ -15,29 +15,22 @@
 
 #include "p_relu_grad_update.h"
 
-enum class PReluGradUpdateTilingKey : uint32_t
-{
-    TILING_KEY_EXAMPLE_FLOAT = 0,
-    TILING_KEY_EXAMPLE_INT32 = 1,
-};
+// enum class PReluGradUpdateTilingKey : uint32_t
+// {
+//     TILING_KEY_EXAMPLE_SIZE32 = 0,
+//     TILING_KEY_EXAMPLE_SIZE16 = 1,
+// };
 
-template <uint32_t schMode>
-__global__ __aicore__ void p_relu_grad_update(GM_ADDR x, GM_ADDR y, GM_ADDR z, GM_ADDR workspace, GM_ADDR tiling)
+// template <uint32_t schMode>
+__global__ __aicore__ void prelu_grad_update(GM_ADDR grads, GM_ADDR features, GM_ADDR weights, 
+                                                GM_ADDR dx, GM_ADDR update,
+                                                GM_ADDR workspace, GM_ADDR tiling)
 {
     REGISTER_TILING_DEFAULT(PReluGradUpdateTilingData);
     GET_TILING_DATA_WITH_STRUCT(PReluGradUpdateTilingData, tilingData, tiling);
 
-    // 场景1
-    if constexpr (schMode == static_cast<uint32_t>(PReluGradUpdateTilingKey::TILING_KEY_EXAMPLE_FLOAT)) {
-        NsPReluGradUpdate::PReluGradUpdate<float> op; // 算子kernel实例获取
-        op.Init(x, y, z, &tilingData);      // 算子kernel实例初始化
-        op.Process();                       // 算子kernel实例执行
-    }
-
-    // 场景2
-    if constexpr (schMode == static_cast<uint32_t>(PReluGradUpdateTilingKey::TILING_KEY_EXAMPLE_INT32)) {
-        NsPReluGradUpdate::PReluGradUpdate<int32_t> op; // 算子kernel实例获取
-        op.Init(x, y, z, &tilingData);        // 算子kernel实例初始化
-        op.Process();                         // 算子kernel实例执行
-    }
+    AscendC::TPipe pipe;
+    NsPReluGradUpdate::PReluGradUpdate<DTYPE_GRADS> op; // 算子kernel实例获取
+    op.Init(grads, features, weights, dx, update, &tilingData, &pipe);      // 算子kernel实例初始化
+    op.Process();                       // 算子kernel实例执行
 }

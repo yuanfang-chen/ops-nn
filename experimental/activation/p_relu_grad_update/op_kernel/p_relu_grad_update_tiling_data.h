@@ -18,7 +18,16 @@
 
 struct PReluGradUpdateTilingData {
     int64_t totalLength;
-    int64_t tileNum;
+    int64_t formerLength;
+    int64_t tailLength;
+    int64_t formerNum;
+    int64_t coreNum;
     // 扩展其他tilling参数
+
+    uint32_t tileLength;
+    uint32_t formerTileNum;
+    uint32_t tailTileNum;
+    uint32_t formerLastTileLength;
+    uint32_t tailLastTileLength;
 };
 #endif
