@@ -2297,6 +2297,7 @@ const aclTensor *Conv3DBackpropInput(ConvolutionBackwardInputTensor &inputTensor
   op::Format outputFormat = inputTensor.input->GetStorageFormat();
   int64_t useHf32 = hf32Flag == true ? 0x40 : 0;
   // 使用float分配内存
+  OP_LOGD("########### Change to float #############");
   auto output = executor->AllocTensor(op::DataType::DT_FLOAT, outputFormat, inputTensor.input->GetOriginalFormat());
   OP_CHECK(
     Conv3DBackpropInputWithFlag(inputTensor.input, inputTensor.weight, inputTensor.gradOutput,
