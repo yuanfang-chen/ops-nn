@@ -9,7 +9,7 @@
  */
 
 /*!
- * \file adaptive_avg_pool3d_grad_tiling.h
+ * \file adaptive_avg_pool3d_grad_ncdhw_small_kernel_tiling.h
  * \brief
  * ATTENTION: MAKE SURE 'BEGIN_TILING_DATA_DEF' STAY IN THE SAME LINE (27) USING BLANK LINES.
  */
