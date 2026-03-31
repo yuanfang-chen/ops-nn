@@ -62,6 +62,1129 @@ constexpr int64_t C_IN_TRANSPOSE_LIMIT_MIN = 16;
 constexpr int64_t C_IN_TRANSPOSE_LIMIT_MAX = 32;
 constexpr float MAX_CIN_MULTIPLIER = 1.5f;
 
+const vector<vector<int64_t>> CONV2D_BACKPROP_INPUT_CAST_WHITE_LIST =
+{
+  {
+    DataType::DT_BF16,  // input data type
+    7, 4096, 1, 1,        // input shape
+    64, 1024, 1, 2,        // filter shape
+    7, 64, 1, 12,        // outBackprop shape
+    1, 5,                  // stride
+    0, 50,                  // padding
+    1, 45,                  // dilation
+    4                      // groups
+  },
+};
+
+const vector<vector<int64_t>> CONV2D_BACKPROP_INPUT_V2_WHITE_LIST =
+{
+  {
+    DataType::DT_FLOAT,  // input data type
+    4, 320, 80, 80,        // input shape
+    320, 320, 3, 3,        // filter shape
+    4, 320, 80, 80,        // outBackprop shape
+    1, 1,                  // stride
+    1, 1,                  // padding
+    1, 1,                  // dilation
+    1                      // groups
+  },
+  {
+    DataType::DT_FLOAT,  // input data type
+    3, 2, 3, 3,        // input shape
+    2, 2, 1, 1,        // filter shape
+    3, 2, 3, 3,        // outBackprop shape
+    1, 1,                  // stride
+    0, 0,                  // padding
+    1, 1,                  // dilation
+    1                      // groups
+  },
+  {
+    DataType::DT_FLOAT,  // input data type
+    1, 4, 1, 8,        // input shape
+    2, 4, 1, 4,        // filter shape
+    1, 2, 1, 5,        // outBackprop shape
+    1, 1,                  // stride
+    0, 0,                  // padding
+    1, 1,                  // dilation
+    1                      // groups
+  },
+  {
+    DataType::DT_FLOAT,  // input data type
+    1, 4, 1, 9,        // input shape
+    2, 4, 1, 4,        // filter shape
+    1, 2, 1, 8,        // outBackprop shape
+    1, 1,                  // stride
+    1, 1,                  // padding
+    1, 1,                  // dilation
+    1                      // groups
+  },
+  {
+    DataType::DT_FLOAT,  // input data type
+    4, 4, 4, 4,        // input shape
+    8, 4, 3, 3,        // filter shape
+    4, 8, 1, 1,        // outBackprop shape
+    3, 3,                  // stride
+    0, 0,                  // padding
+    1, 1,                  // dilation
+    1                      // groups
+  },
+  {
+    DataType::DT_FLOAT,  // input data type
+    1, 16, 8, 19,        // input shape
+    21, 16, 2, 2,        // filter shape
+    1, 21, 1, 23,        // outBackprop shape
+    13, 1,                  // stride
+    8, 8,                  // padding
+    15, 12,                  // dilation
+    1                      // groups
+  },
+  {
+    DataType::DT_FLOAT16,  // input data type
+    251, 1, 1, 17,        // input shape
+    1, 1, 1, 2,        // filter shape
+    257, 1, 1, 2,        // outBackprop shape
+    13, 13,                  // stride
+    4, 4,                  // padding
+    11, 11,                  // dilation
+    1                      // groups
+  },
+  {
+    DataType::DT_FLOAT,  // input data type
+    17, 9, 17, 9,        // input shape
+    17, 9, 5, 2,        // filter shape
+    17, 17, 1, 2,        // outBackprop shape
+    19, 17,                  // stride
+    17, 11,                  // padding
+    8, 8,                  // dilation
+    1                      // groups
+  },
+  {
+    DataType::DT_FLOAT16,  // input data type
+    9, 7, 7, 257,        // input shape
+    256, 7, 1, 12,        // filter shape
+    9, 256, 1, 8,        // outBackprop shape
+    13, 13,                  // stride
+    3, 5,                  // padding
+    15, 15,                  // dilation
+    1                      // groups
+  },
+  {
+    DataType::DT_FLOAT16,  // input data type
+    257, 1, 998, 1,        // input shape
+    9, 1, 7, 1,        // filter shape
+    257, 9, 58, 1,        // outBackprop shape
+    16, 16,                  // stride
+    6, 4,                  // padding
+    14, 14,                  // dilation
+    1                      // groups
+  },
+  {
+    DataType::DT_FLOAT16,  // input data type
+    15, 16, 255, 8,        // input shape
+    7, 16, 6, 3,        // filter shape
+    15, 7, 30, 1,        // outBackprop shape
+    7, 10,                  // stride
+    8, 8,                  // padding
+    13, 7,                  // dilation
+    1                      // groups
+  },
+  {
+    DataType::DT_FLOAT16,  // input data type
+    1, 1, 131073, 1,        // input shape
+    257, 1, 1, 1,        // filter shape
+    1, 257, 131083, 11,        // outBackprop shape
+    1, 1,                  // stride
+    5, 5,                  // padding
+    20, 14,                  // dilation
+    1                      // groups
+  },
+  {
+    DataType::DT_BF16,  // input data type
+    257, 8, 15, 8,        // input shape
+    8, 8, 1, 7,        // filter shape
+    257, 8, 2, 8,        // outBackprop shape
+    11, 2,                  // stride
+    2, 13,                  // padding
+    15, 3,                  // dilation
+    1                      // groups
+  },
+  {
+    DataType::DT_FLOAT16,  // input data type
+    1, 257, 17, 7,        // input shape
+    15, 257, 2, 7,        // filter shape
+    1, 15, 2, 1,        // outBackprop shape
+    19, 19,                  // stride
+    12, 12,                  // padding
+    14, 2,                  // dilation
+    1                      // groups
+  },
+  {
+    DataType::DT_BF16,  // input data type
+    19, 19, 19, 7,        // input shape
+    16, 19, 16, 17,        // filter shape
+    19, 16, 28, 21,        // outBackprop shape
+    1, 1,                  // stride
+    12, 15,                  // padding
+    1, 1,                  // dilation
+    1                      // groups
+  },
+  {
+    DataType::DT_BF16,  // input data type
+    255, 19, 19, 9,        // input shape
+    8, 19, 7, 2,        // filter shape
+    255, 8, 1, 5,        // outBackprop shape
+    9, 9,                  // stride
+    7, 20,                  // padding
+    5, 9,                  // dilation
+    1                      // groups
+  }
+};
+
+const vector<vector<int64_t>> CONV2D_BACKPROP_FILTER_V3_WHITE_LIST =
+{
+  {
+    DataType::DT_FLOAT16,  // input data type
+    1, 640, 104, 152,      // input shape
+    640, 640, 3, 3,        // filter shape
+    1, 640, 104, 152,      // outBackprop shape
+    1, 1,                  // stride
+    1, 1,                  // padding
+    1, 1,                  // dilation
+    1                      // groups
+  },
+  {
+    DataType::DT_FLOAT,  // input data type
+    4, 320, 80, 80,        // input shape
+    320, 320, 3, 3,        // filter shape
+    4, 320, 80, 80,        // outBackprop shape
+    1, 1,                  // stride
+    1, 1,                  // padding
+    1, 1,                  // dilation
+    1                      // groups
+  }
+};
+
+const vector<vector<int64_t>> CONV2D_BACKPROP_FILTER_DETERMINISTIC_WHITE_LIST =
+{
+  {
+    DataType::DT_BF16,     // input data type
+    2, 2304, 4098, 1,      // input shape
+    2304, 1, 3, 1,         // filter shape
+    2, 2304, 4096, 1,      // outBackprop shape
+    1, 1,                  // stride
+    0, 0,                  // padding
+    1, 1,                  // dilation
+    2304                   // groups
+  },
+  {
+    DataType::DT_BF16,     // input data type
+    2, 512, 1026, 1,      // input shape
+    512, 1, 3, 1,         // filter shape
+    2, 512, 1024, 1,      // outBackprop shape
+    1, 1,                  // stride
+    0, 0,                  // padding
+    1, 1,                  // dilation
+    512                   // groups
+  },
+  {
+    DataType::DT_BF16,     // input data type
+    2, 384, 1026, 1,      // input shape
+    384, 1, 3, 1,         // filter shape
+    2, 384, 1024, 1,      // outBackprop shape
+    1, 1,                  // stride
+    0, 0,                  // padding
+    1, 1,                  // dilation
+    384                   // groups
+  },
+  {
+    DataType::DT_FLOAT16,     // input data type
+    2, 2304, 4098, 1,      // input shape
+    2304, 1, 3, 1,         // filter shape
+    2, 2304, 4096, 1,      // outBackprop shape
+    1, 1,                  // stride
+    0, 0,                  // padding
+    1, 1,                  // dilation
+    2304                   // groups
+  },
+  {
+    DataType::DT_FLOAT16,     // input data type
+    2, 512, 1026, 1,      // input shape
+    512, 1, 3, 1,         // filter shape
+    2, 512, 1024, 1,      // outBackprop shape
+    1, 1,                  // stride
+    0, 0,                  // padding
+    1, 1,                  // dilation
+    512                   // groups
+  },
+  {
+    DataType::DT_FLOAT16,     // input data type
+    2, 384, 1026, 1,      // input shape
+    384, 1, 3, 1,         // filter shape
+    2, 384, 1024, 1,      // outBackprop shape
+    1, 1,                  // stride
+    0, 0,                  // padding
+    1, 1,                  // dilation
+    384                   // groups
+  }
+};
+
+const vector<vector<int64_t>> CONV3D_BACKPROP_INPUT_V2_WHITE_LIST =
+{
+  // ID_2
+  {
+    DataType::DT_BF16,  // input data type
+    1, 256, 62, 66, 66, // input shape
+    128, 256, 3, 3, 3,  // filter shape
+    1, 128, 60, 64, 64, // outBackprop shape
+    1, 1, 1,            // stide
+    0, 0, 0,            // padding
+    1, 1, 1,            // dilation
+    1                   // groups
+  },
+  // ID_4
+  {
+    DataType::DT_BF16,
+    1, 256, 60, 64, 64,
+    4, 256, 1, 1, 1,
+    1, 4, 60, 64, 64,
+    1, 1, 1,
+    0, 0, 0,
+    1, 1, 1,
+    1
+  },
+  // ID_6
+  {
+    DataType::DT_BF16,
+    1, 256, 122, 130, 130,
+    256, 256, 4, 4, 4,
+    1, 256, 60, 64, 64,
+    2, 2, 2,
+    0, 0, 0,
+    1, 1, 1,
+    1
+  },
+  {
+    DataType::DT_BF16,   // input data type
+    4, 3, 17, 229, 229,  // input shape
+    64, 3, 7, 7, 7,      // filter shape
+    4, 64, 6, 112, 112,  // outBackprop shape
+    2, 2, 2,             // stide
+    0, 0, 0,             // padding
+    1, 1, 1,             // dilation
+    1                    // groups
+  },
+  // 15
+  {
+    DataType::DT_BF16,
+    1, 4, 5, 32, 32,
+    4, 4, 1, 1, 1,
+    1, 4, 5, 32, 32,
+    1, 1, 1,
+    0, 0, 0,
+    1, 1, 1,
+    1
+  },
+  // 16
+  {
+    DataType::DT_BF16,  // input data type
+    1, 4, 7, 32, 32,    // input shape
+    512, 4, 3, 3, 3,    // filter shape
+    1, 512, 5, 32, 32,  // outBackprop shape
+    1, 1, 1,            // stide
+    0, 1, 1,            // padding
+    1, 1, 1,            // dilation
+    1                   // groups
+  },
+  // 17
+  {
+    DataType::DT_BF16,
+    1, 512, 5, 32, 32,
+    512, 512, 1, 1, 1,
+    1, 512, 5, 32, 32,
+    1, 1, 1,
+    0, 0, 0,
+    1, 1, 1,
+    1
+  },
+  // 18
+  {
+    DataType::DT_BF16,
+    1, 512, 5, 65, 65,
+    512, 512, 1, 3, 3,
+    1, 512, 5, 32, 32,
+    1, 2, 2,
+    0, 0, 0,
+    1, 1, 1,
+    1
+  },
+  //19
+  {
+    DataType::DT_BF16,
+    1, 512, 7, 32, 32,
+    512, 512, 3, 3, 3,
+    1, 512, 5, 32, 32,
+    1, 1, 1,
+    0, 1, 1,
+    1, 1, 1,
+    1
+  },
+  // 20
+  {
+    DataType::DT_BF16,
+    1, 256, 5, 64, 64,
+    512, 256, 1, 1, 1,
+    1, 512, 5, 64, 64,
+    1, 1, 1,
+    0, 0, 0,
+    1, 1, 1,
+    1
+  },
+  // 21
+  {
+    DataType::DT_BF16,
+    1, 256, 7, 64, 64,
+    512, 256, 3, 3, 3,
+    1, 512, 5, 64, 64,
+    1, 1, 1,
+    0, 1, 1,
+    1, 1, 1,
+    1
+  },
+  // 22
+  {
+    DataType::DT_BF16,
+    1, 512, 5, 64, 64,
+    512, 512, 1, 3, 3,
+    1, 512, 5, 64, 64,
+    1, 1, 1,
+    0, 1, 1,
+    1, 1, 1,
+    1
+  },
+  // 23
+  {
+    DataType::DT_BF16,
+    1, 512, 7, 64, 64,
+    512, 512, 3, 3, 3,
+    1, 512, 5, 64, 64,
+    1, 1, 1,
+    0, 1, 1,
+    1, 1, 1,
+    1
+  },
+  // 25
+  {
+    DataType::DT_BF16,
+    1, 512, 11, 64, 64,
+    512, 512, 3, 3, 3,
+    1, 512, 9, 64, 64,
+    1, 1, 1,
+    0, 1, 1,
+    1, 1, 1,
+    1
+  },
+  // 26
+  {
+    DataType::DT_BF16,
+    1, 512, 7, 32, 32,
+    8, 512, 3, 3, 3,
+    1, 8, 5, 32, 32,
+    1, 1, 1,
+    0, 1, 1,
+    1, 1, 1,
+    1
+  },
+  // 27
+  {
+    DataType::DT_BF16,  // input data type
+    1, 8, 5, 32, 32,    // input shape
+    8, 8, 1, 1, 1,      // filter shape
+    1, 8, 5, 32, 32,    // outBackprop shape
+    1, 1, 1,            // stide
+    0, 0, 0,            // padding
+    1, 1, 1,            // dilation
+    1                   // groups
+  },
+  {
+    DataType::DT_BF16,
+    2, 512, 19, 128, 128,
+    256, 512, 3, 3, 3,
+    2, 256, 17, 128, 128,
+    1, 1, 1,
+    0, 1, 1,
+    1, 1, 1,
+    1
+  },
+  {
+    DataType::DT_BF16,
+    2, 4, 5, 32, 32,
+    4, 4, 1, 1, 1,
+    2, 4, 5, 32, 32,
+    1, 1, 1,
+    0, 0, 0,
+    1, 1, 1,
+    1
+  },
+  {
+    DataType::DT_BF16,  // input data type
+    2, 4, 7, 32, 32,    // input shape
+    512, 4, 3, 3, 3,    // filter shape
+    2, 512, 5, 32, 32,  // outBackprop shape
+    1, 1, 1,            // stide
+    0, 1, 1,            // padding
+    1, 1, 1,            // dilation
+    1                   // groups
+  },
+  {
+    DataType::DT_BF16,
+    2, 512, 5, 32, 32,
+    512, 512, 1, 1, 1,
+    2, 512, 5, 32, 32,
+    1, 1, 1,
+    0, 0, 0,
+    1, 1, 1,
+    1
+  },
+  {
+    DataType::DT_BF16,
+    2, 512, 5, 65, 65,
+    512, 512, 1, 3, 3,
+    2, 512, 5, 32, 32,
+    1, 2, 2,
+    0, 0, 0,
+    1, 1, 1,
+    1
+  },
+  {
+    DataType::DT_BF16,
+    2, 512, 7, 32, 32,
+    512, 512, 3, 3, 3,
+    2, 512, 5, 32, 32,
+    1, 1, 1,
+    0, 1, 1,
+    1, 1, 1,
+    1
+  },
+  {
+    DataType::DT_BF16,
+    2, 256, 5, 64, 64,
+    512, 256, 1, 1, 1,
+    2, 512, 5, 64, 64,
+    1, 1, 1,
+    0, 0, 0,
+    1, 1, 1,
+    1
+  },
+  {
+    DataType::DT_BF16,
+    2, 256, 7, 64, 64,
+    512, 256, 3, 3, 3,
+    2, 512, 5, 64, 64,
+    1, 1, 1,
+    0, 1, 1,
+    1, 1, 1,
+    1
+  },
+  {
+    DataType::DT_BF16,
+    2, 512, 5, 64, 64,
+    512, 512, 1, 3, 3,
+    2, 512, 5, 64, 64,
+    1, 1, 1,
+    0, 1, 1,
+    1, 1, 1,
+    1
+  },
+  {
+    DataType::DT_BF16,
+    2, 512, 7, 64, 64,
+    512, 512, 3, 3, 3,
+    2, 512, 5, 64, 64,
+    1, 1, 1,
+    0, 1, 1,
+    1, 1, 1,
+    1
+  },
+  {
+    DataType::DT_BF16,
+    2, 512, 11, 64, 64,
+    512, 512, 3, 3, 3,
+    2, 512, 9, 64, 64,
+    1, 1, 1,
+    0, 1, 1,
+    1, 1, 1,
+    1
+  },
+  {
+    DataType::DT_BF16,
+    2, 512, 7, 32, 32,
+    8, 512, 3, 3, 3,
+    2, 8, 5, 32, 32,
+    1, 1, 1,
+    0, 1, 1,
+    1, 1, 1,
+    1
+  },
+  {
+    DataType::DT_BF16,  // input data type
+    2, 8, 5, 32, 32,    // input shape
+    8, 8, 1, 1, 1,      // filter shape
+    2, 8, 5, 32, 32,    // outBackprop shape
+    1, 1, 1,            // stide
+    0, 0, 0,            // padding
+    1, 1, 1,            // dilation
+    1                   // groups
+  },
+  {
+    DataType::DT_BF16,
+    16, 128, 20, 64, 64,
+    128, 128, 1, 1, 1,
+    16, 128, 20, 64, 64,
+    1, 1, 1,
+    0, 0, 0,
+    1, 1, 1,
+    1,
+  },
+  {
+    DataType::DT_BF16,
+    16, 128, 22, 66, 66,
+    128, 128, 3, 3, 3,
+    16, 128, 20, 64, 64,
+    1, 1, 1,
+    0, 0, 0,
+    1, 1, 1,
+    1,
+  },
+  {
+    DataType::DT_BF16,
+    16, 256, 20, 32, 32,
+    256, 256, 1, 1, 1,
+    16, 256, 20, 32, 32,
+    1, 1, 1,
+    0, 0, 0,
+    1, 1, 1,
+    1,
+  },
+  {
+    DataType::DT_BF16,
+    16, 682, 20, 32, 32,
+    256, 682, 1, 1, 1,
+    16, 256, 20, 32, 32,
+    1, 1, 1,
+    0, 0, 0,
+    1, 1, 1,
+    1,
+  },
+  {
+    DataType::DT_BF16,
+    16, 256, 20, 32, 32,
+    1364, 256, 1, 1, 1,
+    16, 1364, 20, 32, 32,
+    1, 1, 1,
+    0, 0, 0,
+    1, 1, 1,
+    1,
+  },
+  {
+    DataType::DT_BF16,
+    16, 512, 20, 16, 16,
+    512, 512, 1, 1, 1,
+    16, 512, 20, 16, 16,
+    1, 1, 1,
+    0, 0, 0,
+    1, 1, 1,
+    1,
+  },
+  {
+    DataType::DT_BF16,
+    16, 1365, 20, 16, 16,
+    512, 1365, 1, 1, 1,
+    16, 512, 20, 16, 16,
+    1, 1, 1,
+    0, 0, 0,
+    1, 1, 1,
+    1,
+  },
+  {
+    DataType::DT_BF16,
+    16, 512, 20, 16, 16,
+    2730, 512, 1, 1, 1,
+    16, 2730, 20, 16, 16,
+    1, 1, 1,
+    0, 0, 0,
+    1, 1, 1,
+    1,
+  },
+  {
+    DataType::DT_BF16,
+    16, 512, 10, 16, 16,
+    512, 512, 1, 1, 1,
+    16, 512, 10, 16, 16,
+    1, 1, 1,
+    0, 0, 0,
+    1, 1, 1,
+    1,
+  },
+  {
+    DataType::DT_BF16,
+    16, 512, 12, 18, 18,
+    512, 512, 3, 3, 3,
+    16, 512, 10, 16, 16,
+    1, 1, 1,
+    0, 0, 0,
+    1, 1, 1,
+    1,
+  },
+  {
+    DataType::DT_BF16,
+    16, 512, 5, 16, 16,
+    512, 512, 1, 1, 1,
+    16, 512, 5, 16, 16,
+    1, 1, 1,
+    0, 0, 0,
+    1, 1, 1,
+    1,
+  },
+  {
+    DataType::DT_BF16,
+    16, 512, 7, 18, 18,
+    512, 512, 3, 3, 3,
+    16, 512, 5, 16, 16,
+    1, 1, 1,
+    0, 0, 0,
+    1, 1, 1,
+    1,
+  },
+  {
+    DataType::DT_BF16,
+    16, 1365, 5, 16, 16,
+    512, 1365, 1, 1, 1,
+    16, 512, 5, 16, 16,
+    1, 1, 1,
+    0, 0, 0,
+    1, 1, 1,
+    1,
+  },
+  {
+    DataType::DT_BF16,
+    16, 512, 5, 16, 16,
+    2730, 512, 1, 1, 1,
+    16, 2730, 5, 16, 16,
+    1, 1, 1,
+    0, 0, 0,
+    1, 1, 1,
+    1,
+  },
+  {
+    DataType::DT_BF16,
+    16, 1365,20, 16, 16,
+    512, 1365, 1, 1, 1,
+    16, 512, 20, 16, 16,
+    1, 1, 1,
+    0, 0, 0,
+    1, 1, 1,
+    1,
+  },
+  {
+    DataType::DT_BF16,
+    16, 682, 20, 32, 32,
+    256, 682, 1, 1, 1,
+    16, 256, 20, 32, 32,
+    1, 1, 1,
+    0, 0, 0,
+    1, 1, 1,
+    1,
+  },
+  {
+    DataType::DT_BF16,
+    16, 256, 22, 34, 34,
+    256, 256, 3, 3, 3,
+    16, 256, 20, 32, 32,
+    1, 1, 1,
+    0, 0, 0,
+    1, 1, 1,
+    1,
+  },
+  {
+    DataType::DT_BF16,
+    16, 512, 22, 18, 18,
+    512, 512, 3, 3, 3,
+    16, 512, 20, 16, 16,
+    1, 1, 1,
+    0, 0, 0,
+    1, 1, 1,
+    1,
+  },
+  {
+    DataType::DT_BF16,
+    8, 64, 22, 130, 130,
+    3, 64, 3, 3, 3,
+    8, 3, 20, 128, 128,
+    1, 1, 1,
+    0, 0, 0,
+    1, 1, 1,
+    1,
+  },
+  {
+    DataType::DT_BF16,
+    8, 128, 20, 64, 64,
+    128, 128, 1, 1, 1,
+    8, 128, 20, 64, 64,
+    1, 1, 1,
+    0, 0, 0,
+    1, 1, 1,
+    1,
+  },
+  {
+    DataType::DT_BF16,
+    8, 128, 22, 66, 66,
+    128, 128, 3, 3, 3,
+    8, 128, 20, 64, 64,
+    1, 1, 1,
+    0, 0, 0,
+    1, 1, 1,
+    1,
+  },
+  {
+    DataType::DT_BF16,
+    8, 256, 20, 32, 32,
+    256, 256, 1, 1, 1,
+    8, 256, 20, 32, 32,
+    1, 1, 1,
+    0, 0, 0,
+    1, 1, 1,
+    1,
+  },
+  {
+    DataType::DT_BF16,
+    8, 682, 20, 32, 32,
+    256, 682, 1, 1, 1,
+    8, 256, 20, 32, 32,
+    1, 1, 1,
+    0, 0, 0,
+    1, 1, 1,
+    1,
+  },
+  {
+    DataType::DT_BF16,
+    8, 256, 20, 32, 32,
+    1364, 256, 1, 1, 1,
+    8, 1364, 20, 32, 32,
+    1, 1, 1,
+    0, 0, 0,
+    1, 1, 1,
+    1,
+  },
+  {
+    DataType::DT_BF16,
+    8, 512, 20, 16, 16,
+    512, 512, 1, 1, 1,
+    8, 512, 20, 16, 16,
+    1, 1, 1,
+    0, 0, 0,
+    1, 1, 1,
+    1,
+  },
+  {
+    DataType::DT_BF16,
+    8, 1365, 20, 16, 16,
+    512, 1365, 1, 1, 1,
+    8, 512, 20, 16, 16,
+    1, 1, 1,
+    0, 0, 0,
+    1, 1, 1,
+    1,
+  },
+  {
+    DataType::DT_BF16,
+    8, 512, 20, 16, 16,
+    2730, 512, 1, 1, 1,
+    8, 2730, 20, 16, 16,
+    1, 1, 1,
+    0, 0, 0,
+    1, 1, 1,
+    1,
+  },
+  {
+    DataType::DT_BF16,
+    8, 512, 10, 16, 16,
+    512, 512, 1, 1, 1,
+    8, 512, 10, 16, 16,
+    1, 1, 1,
+    0, 0, 0,
+    1, 1, 1,
+    1,
+  },
+  {
+    DataType::DT_BF16,
+    8, 512, 12, 18, 18,
+    512, 512, 3, 3, 3,
+    8, 512, 10, 16, 16,
+    1, 1, 1,
+    0, 0, 0,
+    1, 1, 1,
+    1,
+  },
+  {
+    DataType::DT_BF16,
+    8, 512, 5, 16, 16,
+    512, 512, 1, 1, 1,
+    8, 512, 5, 16, 16,
+    1, 1, 1,
+    0, 0, 0,
+    1, 1, 1,
+    1,
+  },
+  {
+    DataType::DT_BF16,
+    8, 512, 7, 18, 18,
+    512, 512, 3, 3, 3,
+    8, 512, 5, 16, 16,
+    1, 1, 1,
+    0, 0, 0,
+    1, 1, 1,
+    1,
+  },
+  {
+    DataType::DT_BF16,
+    8, 1365, 5, 16, 16,
+    512, 1365, 1, 1, 1,
+    8, 512, 5, 16, 16,
+    1, 1, 1,
+    0, 0, 0,
+    1, 1, 1,
+    1,
+  },
+  {
+    DataType::DT_BF16,
+    8, 512, 5, 16, 16,
+    2730, 512, 1, 1, 1,
+    8, 2730, 5, 16, 16,
+    1, 1, 1,
+    0, 0, 0,
+    1, 1, 1,
+    1,
+  },
+  {
+    DataType::DT_BF16,
+    1, 240, 6, 62, 62,
+    120, 240, 3, 3, 3,
+    1, 120, 4, 60, 60,
+    1, 1, 1,
+    0, 0, 0,
+    1, 1, 1,
+    1,
+  },
+  {
+    DataType::DT_BF16,
+    1, 240, 4, 60, 60,
+    4, 240, 1, 1, 1,
+    1, 4, 4, 60, 60,
+    1, 1, 1,
+    0, 0, 0,
+    1, 1, 1,
+    1,
+  },
+  {
+    DataType::DT_BF16,
+    1, 240, 6, 62, 62,
+    240, 240, 3, 3, 3,
+    1, 240, 4, 60, 60,
+    1, 1, 1,
+    0, 0, 0,
+    1, 1, 1,
+    1,
+  },
+  {
+    DataType::DT_BF16,
+    1, 128, 4, 60, 60,
+    256, 128, 1, 1, 1,
+    1, 256, 4, 60, 60,
+    1, 1, 1,
+    0, 0, 0,
+    1, 1, 1,
+    1,
+  },
+  {
+    DataType::DT_BF16,
+    1, 256, 6, 62, 62,
+    128, 256, 3, 3, 3,
+    1, 128, 4, 60, 60,
+    1, 1, 1,
+    0, 0, 0,
+    1, 1, 1,
+    1,
+  },
+  {
+    DataType::DT_BF16,
+    1, 4, 4, 60, 60,
+    256, 4, 1, 1, 1,
+    1, 256, 4, 60, 60,
+    1, 1, 1,
+    0, 0, 0,
+    1, 1, 1,
+    1,
+  },
+  {
+    DataType::DT_BF16,
+    1, 256, 4, 60, 60,
+    4, 256, 1, 1, 1,
+    1, 4, 4, 60, 60,
+    1, 1, 1,
+    0, 0, 0,
+    1, 1, 1,
+    1,
+  },
+  {
+    DataType::DT_BF16,
+    1, 256, 6, 62, 62,
+    256, 256, 3, 3, 3,
+    1, 256, 4, 60, 60,
+    1, 1, 1,
+    0, 0, 0,
+    1, 1, 1,
+    1,
+  },
+  {
+    DataType::DT_BF16,
+    1, 128, 60, 64, 64,
+    256, 128, 1, 1, 1,
+    1, 256, 60, 64, 64,
+    1, 1, 1,
+    0, 0, 0,
+    1, 1, 1,
+    1,
+  },
+  {
+    DataType::DT_BF16,
+    1, 256, 62, 66, 66,
+    128, 256, 3, 3, 3,
+    1, 128, 60, 64, 64,
+    1, 1, 1,
+    0, 0, 0,
+    1, 1, 1,
+    1,
+  },
+  {
+    DataType::DT_BF16,
+    1, 4, 60, 64, 64,
+    256, 4, 1, 1, 1,
+    1, 256, 60, 64, 64,
+    1, 1, 1,
+    0, 0, 0,
+    1, 1, 1,
+    1,
+  },
+  {
+    DataType::DT_BF16,
+    1, 256, 60, 64, 64,
+    4, 256, 1, 1, 1,
+    1, 4, 60, 64, 64,
+    1, 1, 1,
+    0, 0, 0,
+    1, 1, 1,
+    1,
+  },
+  {
+    DataType::DT_BF16,
+    1, 256, 62, 66, 66,
+    256, 256, 3, 3, 3,
+    1, 256, 60, 64, 64,
+    1, 1, 1,
+    0, 0, 0,
+    1, 1, 1,
+    1,
+  },
+  {
+    DataType::DT_BF16,
+    1, 256, 122, 130, 130,
+    256, 256, 4, 4, 4,
+    1, 256, 60, 64, 64,
+    2, 2, 2,
+    0, 0, 0,
+    1, 1, 1,
+    1,
+  },
+};
+
+const vector<vector<int64_t>> CONV3D_BACKPROP_FILTER_V2_WHITE_LIST =
+{
+  {
+    DataType::DT_BF16,
+    1, 128, 19, 256, 256,
+    3, 128, 3, 3, 3,
+    1, 3, 17, 256, 256,
+    1, 1, 1,
+    0, 1, 1,
+    1, 1, 1,
+    1
+  },
+  {
+    DataType::DT_BF16,
+    1, 512, 7, 32, 32,
+    8, 512, 3, 3, 3,
+    1, 8, 5, 32, 32,
+    1, 1, 1,
+    0, 1, 1,
+    1, 1, 1,
+    1
+  },
+  {
+    DataType::DT_BF16,
+    2, 128, 19, 256, 256,
+    3, 128, 3, 3, 3,
+    2, 3, 17, 256, 256,
+    1, 1, 1,
+    0, 1, 1,
+    1, 1, 1,
+    1
+  },
+  {
+    DataType::DT_BF16,
+    16, 64, 22, 130, 130,
+    3, 64, 3, 3, 3,
+    16, 3, 20, 128, 128,
+    1, 1, 1,
+    0, 0, 0,
+    1, 1, 1,
+    1
+  },
+  {
+    DataType::DT_BF16,
+    16, 64, 22, 130, 130,
+    64, 64, 3, 3, 3,
+    16, 64, 20, 128, 128,
+    1, 1, 1,
+    0, 0, 0,
+    1, 1, 1,
+    1
+  },
+  {
+    DataType::DT_BF16,
+    16, 3, 26, 134, 134,
+    64, 3, 7, 7, 7,
+    16, 64, 20, 128, 128,
+    1, 1, 1,
+    0, 0, 0,
+    1, 1, 1,
+    1
+  },
+};
+
+const vector<vector<int64_t>> CONV3D_BACKPROP_FILTER_V2_TRANSDATA_MERGE_WHITE_LIST =
+{
+  {
+    DataType::DT_BF16,
+    1, 8, 5, 32, 32,
+    8, 8, 1, 1, 1,
+    1, 8, 5, 32, 32,
+    1, 1, 1,
+    0, 0, 0,
+    1, 1, 1,
+    1
+  }
+};
+
 static void AddAclIntArrayToCaseInfo(const aclIntArray &seg, vector<int64_t> &caseInfo)
 {
   size_t len = seg.Size();
