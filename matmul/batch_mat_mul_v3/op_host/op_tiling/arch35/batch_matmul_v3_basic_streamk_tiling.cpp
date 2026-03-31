@@ -47,8 +47,9 @@ bool BatchMatMulV3BasicStreamKTiling::CheckStreamKSKTiling() const
     // 判断mn是否需要已经能切32份及以上
     uint64_t mCnt = MathUtil::CeilDivision(args_.mValue, alignValue);
     uint64_t nCnt = MathUtil::CeilDivision(args_.nValue, alignValue);
-    if (mCnt * nCnt > compileInfo_.aicNum / NUM_TWO) {
-        OP_LOGD(args_.opName, "BatchMatMulV3 tiling unenable state is DoStreamK mCnt[%lu], nCnt[%lu]", mCnt, nCnt);
+    if (batchInfo_->batchC * mCnt * nCnt > compileInfo_.aicNum / NUM_TWO) {
+        OP_LOGD(args_.opName, "BatchMatMulV3 tiling unenable state is DoStreamK batch[%lu] mCnt[%lu], nCnt[%lu]",
+                batchInfo_->batchC, mCnt, nCnt);
         return false;
     }
     OP_LOGI(args_.opName, "BatchMatMulV3 tiling enable state is DoBasicApiSplitK.");
@@ -57,8 +58,8 @@ bool BatchMatMulV3BasicStreamKTiling::CheckStreamKSKTiling() const
 
 bool BatchMatMulV3BasicStreamKTiling::IsCapable()
 {
-    if (args_.aFormat != ge::FORMAT_ND) {
-        OP_LOGD(args_.opName, "ND is the only supported format for tensor_a in basic api");
+    if (args_.aFormat == ge::FORMAT_FRACTAL_NZ || args_.bFormat == ge::FORMAT_FRACTAL_NZ) {
+        OP_LOGD(args_.opName, "[batch streamk_basicapi] The NZ format is not supported in this strategy.");
         return false;
     }
     if (MatMulV3TilingHelper::IsSelfNonContiguous(context_)) {
@@ -78,32 +79,18 @@ ge::graphStatus BatchMatMulV3BasicStreamKTiling::DoOpTiling()
 
     mCnt_ = MathUtil::CeilDivision(args_.mValue, runInfo_.baseM);
     nCnt_ = MathUtil::CeilDivision(args_.nValue, runInfo_.baseN);
-    totalMNCnt_ = mCnt_ * nCnt_;
-    if (totalMNCnt_ <= compileInfo_.aicNum / NUM_TWO) {
-        if (mCnt_ > compileInfo_.aicNum / NUM_THREE && mCnt_ < compileInfo_.aicNum / NUM_TWO) {
-            mCnt_ = compileInfo_.aicNum / NUM_TWO;
-        }
-        if (nCnt_ > compileInfo_.aicNum / NUM_THREE && nCnt_ < compileInfo_.aicNum / NUM_TWO) {
-            nCnt_ = compileInfo_.aicNum / NUM_TWO;
-        }
-        totalMNCnt_ = mCnt_ * nCnt_;
-        runInfo_.baseM = ops::CeilAlign(MathUtil::CeilDivision(args_.mValue, mCnt_), BASIC_BLOCK_SIZE_16);
-        runInfo_.baseN = ops::CeilAlign(MathUtil::CeilDivision(args_.nValue, nCnt_), BASIC_BLOCK_SIZE_16);
-        runInfo_.tailInfo.kCnt = ops::FloorDiv(compileInfo_.aicNum, totalMNCnt_);
-        runInfo_.singleCoreK = MathUtil::CeilDivision(args_.kValue, runInfo_.tailInfo.kCnt);
-    } else {
-        runInfo_.tailInfo.kCnt = compileInfo_.aicNum / (totalMNCnt_ % compileInfo_.aicNum);
-        uint64_t skSingleCoreK = MathUtil::CeilDivision(args_.kValue, runInfo_.tailInfo.kCnt);
-        runInfo_.tailInfo.kCnt = MathUtil::CeilDivision(args_.kValue, skSingleCoreK);
-        runInfo_.singleCoreK = skSingleCoreK;
+    uint64_t blocksPerBatch = compileInfo_.aicNum / batchInfo_->batchC;
+    if (mCnt_ > blocksPerBatch / NUM_THREE && mCnt_ < blocksPerBatch / NUM_TWO) {
+        mCnt_ = blocksPerBatch / NUM_TWO;
     }
-    if (args_.bFormat != ge::FORMAT_ND) {
-        if (args_.bDtypeSize == DATA_SIZE_FP16 || (args_.bDtypeSize == DATA_SIZE_FP32 && !args_.isBTrans)) {
-            runInfo_.singleCoreK = ops::CeilAlign(runInfo_.singleCoreK, BASIC_BLOCK_SIZE_16);
-        } else {
-            runInfo_.singleCoreK = ops::CeilAlign(runInfo_.singleCoreK, BASIC_BLOCK_SIZE_16 / NUM_TWO);
-        }
+    if (nCnt_ > blocksPerBatch / NUM_THREE && nCnt_ < blocksPerBatch / NUM_TWO) {
+        nCnt_ = blocksPerBatch / NUM_TWO;
     }
+    uint64_t mnCnt = mCnt_ * nCnt_;
+    runInfo_.baseM = ops::CeilAlign(MathUtil::CeilDivision(args_.mValue, mCnt_), BASIC_BLOCK_SIZE_16);
+    runInfo_.baseN = ops::CeilAlign(MathUtil::CeilDivision(args_.nValue, nCnt_), BASIC_BLOCK_SIZE_16);
+    runInfo_.tailInfo.kCnt = ops::FloorDiv(blocksPerBatch, mnCnt);
+    runInfo_.singleCoreK = MathUtil::CeilDivision(args_.kValue, runInfo_.tailInfo.kCnt);
     uint64_t baseKAlignValue =
         !args_.isATrans || args_.isBTrans ? BASIC_BLOCK_SIZE_128 / args_.aDtypeSize : BASIC_BLOCK_SIZE_16;
     uint64_t kValueMax = ops::FloorAlign(
@@ -116,10 +103,6 @@ ge::graphStatus BatchMatMulV3BasicStreamKTiling::DoOpTiling()
         runInfo_.depthB1 = runInfo_.depthB1 / NUM_TWO;
         runInfo_.stepKb = runInfo_.depthB1 / DB_SIZE;
         runInfo_.stepKa = runInfo_.depthA1 / DB_SIZE;
-    }
-    if ((totalMNCnt_ > compileInfo_.aicNum) && args_.hasBias) {
-        runInfo_.stepKb = NUM_THREE; // reserve L1 space for bias
-        runInfo_.stepKa = NUM_THREE;
     }
     return ge::GRAPH_SUCCESS;
 }

@@ -42,8 +42,6 @@ private:
     
     uint64_t mCnt_{ 1 };
     uint64_t nCnt_{ 1 };
-    uint64_t totalMNCnt_{ 1 };
-    MatMulV3L0C2Out l0C2Out_{MatMulV3L0C2Out::ON_THE_FLY};
 };
 }
 }
