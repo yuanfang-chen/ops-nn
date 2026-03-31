@@ -1,5 +1,5 @@
 /**
- * Copyright (c) 2025 Huawei Technologies Co., Ltd.
+ * Copyright (c) 2026 Huawei Technologies Co., Ltd.
  * This program is free software, you can redistribute it and/or modify it under the terms and conditions of
  * CANN Open Software License Agreement Version 2.0 (the "License").
  * Please refer to the License for details. You may not use this file except in compliance with the License.
@@ -223,9 +223,7 @@ static ge::graphStatus GeluGradV2TilingFunc(gert::TilingContext* context)
     tiling->finalSmallTileNum = static_cast<uint64_t>(finalSmallTileNum);
     tiling->finalBigTileNum = static_cast<uint64_t>(finalBigTileNum);
     tiling->tailBlockNum = static_cast<uint64_t>(tailBlockNum);
-
     tiling->bufferOpen = static_cast<uint64_t>(bufferOpen);
-    //tiling->haveTanh = static_cast<uint64_t>(haveTanh);
 
     context->SetBlockDim(coreNum);
     uint64_t tilingKey = 0;

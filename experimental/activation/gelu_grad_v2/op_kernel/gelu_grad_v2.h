@@ -1,5 +1,5 @@
 /**
- * Copyright (c) 2025 Huawei Technologies Co., Ltd.
+ * Copyright (c) 2026 Huawei Technologies Co., Ltd.
  * This program is free software, you can redistribute it and/or modify it under the terms and conditions of
  * CANN Open Software License Agreement Version 2.0 (the "License").
  * Please refer to the License for details. You may not use this file except in compliance with the License.
@@ -55,7 +55,6 @@ private:
     uint64_t tileDataNum;
     uint64_t tailDataNum;
     uint64_t processDataNum;
-    //uint64_t haveTanh;
 };
 
 template <typename TYPE_DY>
@@ -66,7 +65,6 @@ __aicore__ inline void KernelGeluGradV2<TYPE_DY>::Init(GM_ADDR dy, GM_ADDR x, GM
     uint64_t coreId = AscendC::GetBlockIdx();
     uint64_t globalBufferIndex = bigCoreDataNum * coreId;
     this->tileDataNum = tileDataNum;
-    //this->haveTanh = haveTanh;
     // default open double buffer
     uint64_t BUFFER_NUM = DOUBLE_BUFFER_NUM;
     if (bufferOpen == 0) {
@@ -128,8 +126,6 @@ __aicore__ inline void KernelGeluGradV2<TYPE_DY>::Compute(int32_t progress)
         AscendC::LocalTensor<float> tmp1Local = tmpQueue1.AllocTensor<float>();
         AscendC::ShiftRight(tmp0Local.ReinterpretCast<uint32_t>(), xLocal.ReinterpretCast<uint32_t>(), static_cast<uint32_t>(31), this->processDataNum);
         AscendC::Cast(tmp0Local, tmp0Local.ReinterpretCast<int32_t>(), AscendC::RoundMode::CAST_NONE, this->processDataNum);
-        // 这个可能需要修改 tmp2Local测试下是否可以不用额外使用
-        // tmp0Local 用来存储 sign-0.5后的结果
         AscendC::Adds(tmp0Local, tmp0Local, static_cast<float>(-0.5), this->processDataNum);
 
         AscendC::Abs(xLocal, xLocal, this->processDataNum);
@@ -160,7 +156,6 @@ __aicore__ inline void KernelGeluGradV2<TYPE_DY>::Compute(int32_t progress)
         AscendC::Mul(zLocal, zLocal, xLocal,  this->processDataNum);
 
         AscendC::Mul(zLocal, tmp0Local, zLocal, this->processDataNum);
-        // 为了节约空间 tmp0Local存储的不是sign后的结果，而是sign-0.5后的，所以这里+(-1.0-(-0.5))
         AscendC::Adds(tmp1Local, tmp0Local, static_cast<float>(-0.5), this->processDataNum);
         AscendC::Sub(zLocal, zLocal, tmp1Local, this->processDataNum);
         AscendC::Mul(zLocal, zLocal, dyLocal, this->processDataNum);
@@ -181,7 +176,6 @@ __aicore__ inline void KernelGeluGradV2<TYPE_DY>::Compute(int32_t progress)
         AscendC::Cast(tmp2Local, xLocal, AscendC::RoundMode::CAST_NONE, this->processDataNum);
         AscendC::ShiftRight(tmp0Local.ReinterpretCast<uint32_t>(), tmp2Local.ReinterpretCast<uint32_t>(), static_cast<uint32_t>(31), this->processDataNum);
         AscendC::Cast(tmp0Local, tmp0Local.ReinterpretCast<int32_t>(), AscendC::RoundMode::CAST_NONE, this->processDataNum);
-        // tmp0Local 用来存储 sign-0.5后的结果
         AscendC::Adds(tmp0Local, tmp0Local, static_cast<float>(-0.5), this->processDataNum);
 
         AscendC::Abs(tmp2Local, tmp2Local, this->processDataNum);
@@ -212,10 +206,8 @@ __aicore__ inline void KernelGeluGradV2<TYPE_DY>::Compute(int32_t progress)
         AscendC::Mul(tmp3Local, tmp3Local, tmp2Local,  this->processDataNum);
 
         AscendC::Mul(tmp3Local, tmp0Local, tmp3Local, this->processDataNum);
-        // 为了节约空间 tmp0Local存储的不是sign后的结果，而是sign-0.5后的，所以这里+(-1.0-(-0.5))
         AscendC::Adds(tmp1Local, tmp0Local, static_cast<float>(-0.5), this->processDataNum);
         AscendC::Sub(tmp3Local, tmp3Local, tmp1Local, this->processDataNum);
-        // dy Cast tbe指令放在了前面，但为了节约空间放在该位置
         AscendC::Cast(tmp2Local, dyLocal, AscendC::RoundMode::CAST_NONE, this->processDataNum);
         AscendC::Mul(tmp3Local, tmp3Local, tmp2Local, this->processDataNum);
         if constexpr (std::is_same_v<TYPE_DY, half>) {
@@ -280,7 +272,6 @@ private:
     uint64_t tileDataNum;
     uint64_t tailDataNum;
     uint64_t processDataNum;
-    //uint64_t haveTanh;
 };
 
 template <typename TYPE_DY>
@@ -291,7 +282,6 @@ __aicore__ inline void KernelGeluGradV2Tanh<TYPE_DY>::Init(GM_ADDR dy, GM_ADDR x
     uint64_t coreId = AscendC::GetBlockIdx();
     uint64_t globalBufferIndex = bigCoreDataNum * coreId;
     this->tileDataNum = tileDataNum;
-    //this->haveTanh = haveTanh;
     // default open double buffer
     uint64_t BUFFER_NUM = DOUBLE_BUFFER_NUM;
     if (bufferOpen == 0) {
@@ -376,12 +366,6 @@ __aicore__ inline void KernelGeluGradV2Tanh<TYPE_DY>::Compute(int32_t progress)
 
         AscendC::Mul(zLocal, zLocal, tmp0Local, this->processDataNum);
         AscendC::Mul(zLocal, zLocal, tmp1Local, this->processDataNum);
-        // py文件逻辑
-        //AscendC::Compare(maskLocal, zLocal, zLocal, AscendC::CMPMODE::EQ, this->processDataNum);
-        //AscendC::Select(zLocal, maskLocal, zLocal, static_cast<float>(0), AscendC::SELMODE::VSEL_TENSOR_SCALAR_MODE, this->processDataNum);
-        // py文件end
-        // 对齐tbe指令逻辑 cmpv->movev->sel->const->const->movev->cmpv->sel
-        // tmp1Local dyLocal zLocal 不可被覆盖
         AscendC::Compare(maskLocal, zLocal, zLocal, AscendC::CMPMODE::EQ, this->processDataNum);
         AscendC::Duplicate(tmp2Local[0].ReinterpretCast<half>(),  static_cast<half>(1.0), this->processDataNum);
         AscendC::Select(tmp2Local[0].ReinterpretCast<half>(), maskLocal, tmp2Local[0].ReinterpretCast<half>(), static_cast<half>(0.0), AscendC::SELMODE::VSEL_TENSOR_SCALAR_MODE, this->processDataNum);
@@ -390,7 +374,6 @@ __aicore__ inline void KernelGeluGradV2Tanh<TYPE_DY>::Compute(int32_t progress)
         AscendC::Duplicate(tmp0Local[0].ReinterpretCast<half>(),  static_cast<half>(0.0), this->processDataNum);
         AscendC::Compare(maskLocal, tmp2Local[0].ReinterpretCast<half>(), tmp0Local[0].ReinterpretCast<half>(), AscendC::CMPMODE::GT, this->processDataNum);
         AscendC::Select(zLocal, maskLocal, zLocal, static_cast<float>(0), AscendC::SELMODE::VSEL_TENSOR_SCALAR_MODE, this->processDataNum);
-        // tbe指令异常点结束
         AscendC::Add(zLocal, zLocal, tmp1Local, this->processDataNum);
         AscendC::Mul(zLocal, zLocal, dyLocal, this->processDataNum);
 
@@ -427,12 +410,6 @@ __aicore__ inline void KernelGeluGradV2Tanh<TYPE_DY>::Compute(int32_t progress)
 
         AscendC::Mul(tmp4Local, tmp4Local, tmp0Local, this->processDataNum);
         AscendC::Mul(tmp4Local, tmp4Local, tmp1Local, this->processDataNum);
-        // py文件逻辑
-        //AscendC::Compare(maskLocal, tmp4Local, tmp4Local, AscendC::CMPMODE::EQ, this->processDataNum);
-        //AscendC::Select(tmp4Local, maskLocal, tmp4Local, static_cast<float>(0), AscendC::SELMODE::VSEL_TENSOR_SCALAR_MODE, this->processDataNum);
-        // py文件end
-        // 对齐tbe指令逻辑 cmpv->movev->sel->const->const->movev->cmpv->sel
-        // dyLocal、tmp4 tmp3 tmp1 不可以碰 xLocal和zLocal可以碰 因为该分支包含half和bf16数据类型，所以为避免编译报错，增加强解释符操作
         AscendC::Compare(maskLocal, tmp4Local, tmp4Local, AscendC::CMPMODE::EQ, this->processDataNum);
         AscendC::Duplicate(tmp0Local[0].ReinterpretCast<half>(),  static_cast<half>(1.0), this->processDataNum);
         AscendC::Select(tmp0Local[0].ReinterpretCast<half>(), maskLocal, tmp0Local[0].ReinterpretCast<half>(), static_cast<half>(0.0), AscendC::SELMODE::VSEL_TENSOR_SCALAR_MODE, this->processDataNum);
@@ -441,7 +418,6 @@ __aicore__ inline void KernelGeluGradV2Tanh<TYPE_DY>::Compute(int32_t progress)
         AscendC::Duplicate(tmp2Local[0].ReinterpretCast<half>(),  static_cast<half>(0.0), this->processDataNum);
         AscendC::Compare(maskLocal, tmp0Local[0].ReinterpretCast<half>(), tmp2Local[0].ReinterpretCast<half>(), AscendC::CMPMODE::GT, this->processDataNum);
         AscendC::Select(tmp4Local, maskLocal, tmp4Local, static_cast<float>(0.0), AscendC::SELMODE::VSEL_TENSOR_SCALAR_MODE, this->processDataNum);
-        // tbe指令异常点结束
         AscendC::Add(tmp4Local, tmp4Local, tmp1Local, this->processDataNum);
         AscendC::Cast(tmp3Local, dyLocal, AscendC::RoundMode::CAST_NONE, this->processDataNum);
         AscendC::Mul(tmp4Local, tmp4Local, tmp3Local, this->processDataNum);
