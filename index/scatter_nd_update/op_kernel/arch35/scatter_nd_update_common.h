@@ -543,7 +543,7 @@ __aicore__ inline void ScatterNdUpdateDeterministicCommon<PARAMS_T, INDICES_T, T
         }
     }
 
-    int64_t varFirstDimSize = tiling_.varInAxis;
+    int64_t varFirstDimSize = tiling_.varStorageInAxis;
     __gm__ TYPE_T* workspaceMaskAddr = (__gm__ TYPE_T*)(maskGm.GetPhyAddr());
     __gm__ TYPE_T* varIdxGmAddr = (__gm__ TYPE_T*)(varIdxGm.GetPhyAddr());
 
