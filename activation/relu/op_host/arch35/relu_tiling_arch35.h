@@ -17,6 +17,7 @@
 
 #include "register/tilingdata_base.h"
 #include "op_common/atvoss/elewise/elewise_tiling.h"
+#include "atvoss/elewise/elewise_base_struct.h"
 
 namespace optiling {
 
