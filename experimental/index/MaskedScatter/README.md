@@ -1,0 +1,472 @@
+# MaskedScatter 算子设计方案
+
+## 一、需求背景
+
+### 1.1 需求来源
+
+MaskedScatter 算子是深度学习框架中高频使用的数据操作算子，核心语义为：根据布尔掩码张量 mask，将 updates 张量的元素按顺序散布到输入张量 x 中 mask 为 True 的位置，最终返回更新后的张量。该算子广泛应用于条件赋值、数据筛选、掩码更新等深度学习场景。
+
+本方案基于昇腾算子开源仓开发要求，参考昇腾版本内置 MaskedScatter 算子的 TBE 实现，基于 Ascend C 编程语言完成功能一致的算子开发，适配 Atlas A2 训练系列硬件平台。
+
+### 1.2 背景介绍
+
+基于 MaskedScatter 算子历史 TBE 版本，使用 Ascend C 编程语言进行优化实现，保证算子功能、精度与原 TBE 版本完全对齐，性能满足验收要求，最终合入昇腾算子开源仓。
+
+#### TBE 实现路径
+
+MaskedScatter 算子实现路径为：
+
+- **kernel 实现**：`/usr/local/Ascend/ascend-toolkit/latest/opp/built-in/op_impl/ai_core/tbe/impl/dynamic/`
+- **算子原型**：`/usr/local/Ascend/ascend-toolkit/latest/opp/built-in/op_proto/inc/`
+- **算子信息库**：`/usr/local/Ascend/ascend-toolkit/latest/opp/built-in/op_impl/ai_core/tbe/config/ascend910b/`
+
+### 1.3 算子现状分析
+
+#### TBE 版本支持能力
+
+通过对 MaskedScatter 算子 TBE 版本的功能分析，当前支持的能力如下：
+
+- **支持的数据类型**：
+  - x/updates/y：float、float16、int8、uint8、int16、int32、bfloat16
+  - mask：bool
+- **支持的数据格式**：ND（任意维度格式）
+- **支持的张量维度**：1-8 维
+
+#### TBE 实现使用的 API
+
+MaskedScatter 算子 TBE 实现中主要使用以下 API：
+
+| API 名称 | 功能说明 | 使用场景 |
+|----------|----------|----------|
+| `tvm.compute` | 定义计算逻辑 | 定义 mask 判断和元素赋值的核心计算 |
+| `tvm.if_then_else` | 条件判断 | 判断 mask 是否为 True，决定使用 updates 还是 x |
+| `tvm.reduce_axis` | 定义归约轴 | 计算 mask 中 True 的累计数量，用于 updates 索引 |
+| `tvm.sum` | 累加计算 | 统计 mask 中 True 的个数，确定 updates 读取位置 |
+| `tbe.common.utils.get_shape_size` | 获取 shape 大小 | 计算输入张量的元素总数 |
+| `tbe.common.utils.check_input_type` | 输入类型检查 | 验证输入数据类型是否符合要求 |
+| `tbe.common.utils.check_shape_rule` | shape 规则检查 | 验证 x 与 mask shape 是否一致 |
+
+**核心计算逻辑**：
+
+```python
+# 伪代码表示 TBE 实现的核心逻辑
+for i in range(total_elements):
+    # 使用 tvm.if_then_else 进行条件判断
+    y[i] = tvm.if_then_else(
+        mask[i] == True,           # 条件：mask 为 True
+        updates[cumsum(mask, i)],  # True：从 updates 取元素（按累计True数索引）
+        x[i]                       # False：保持原 x 值
+    )
+```
+
+#### 算子语义约束
+
+- 输入 x 与 mask 的 shape 必须完全一致，不支持广播操作
+- 输入 updates 的元素总数，必须等于 mask 中值为 True 的元素总数
+- 输出 y 与输入 x 的 shape、dtype 完全一致
+- 实现算子泛化功能，满足各类合法输入场景的计算需求，适配泛化数据验收要求
+
+#### TBE 版本整体执行流程（与源码一致）
+
+**TBE 初始化阶段源码**（`masked_scatter_tbe.py`）：
+
+```python
+# 1. 获取输入 shape 和数据类型
+x_shape = get_input_shape(0)
+mask_shape = get_input_shape(1)
+updates_shape = get_input_shape(2)
+x_dtype = get_input_dtype(0)
+# 2. 验证输入约束
+check_input_type(x_dtype, [float16, float32, int8, uint8, int16, int32, bfloat16])
+check_shape_rule(x_shape, mask_shape)
+# 3. 计算总元素数
+total_elements = get_shape_size(x_shape)
+updates_elements = get_shape_size(updates_shape)
+# 4. 定义输入张量
+x_tensor = tvm.placeholder(x_shape, name='x', dtype=x_dtype)
+mask_tensor = tvm.placeholder(mask_shape, name='mask', dtype='bool')
+updates_tensor = tvm.placeholder(updates_shape, name='updates', dtype=x_dtype)
+# 5. 计算 tilingkey
+tilingkey = 0 if updates_elements == 1 else 1
+# 6. 根据 tilingkey 选择计算分支并定义输出
+if tilingkey == 0:
+    # 分支0: updates 为标量
+    scalar_val = updates_tensor[0]
+    y_tensor = tvm.compute(x_shape, lambda i: tvm.if_then_else(
+        mask_tensor[i] == True, scalar_val, x_tensor[i]), name='y')
+else:
+    # 分支1: updates 为张量
+    reduce_axis = tvm.reduce_axis((0, x_shape[0]), name='k')
+    def compute_y(i):
+        cumsum = tvm.sum(tvm.if_then_else(mask_tensor[reduce_axis] == True, 1, 0), axis=reduce_axis)
+        return tvm.if_then_else(mask_tensor[i] == True, updates_tensor[cumsum], x_tensor[i])
+    y_tensor = tvm.compute(x_shape, compute_y, name='y')
+# 7. 构建计算图
+schedule = tvm.create_schedule(y_tensor.op)
+```
+
+**TBE 执行流程图**：
+
+```mermaid
+flowchart TD
+    A[开始] --> B[Init阶段<br/>get_input_shape<br/>get_input_dtype]
+    B --> C[验证约束<br/>check_input_type<br/>check_shape_rule]
+    C --> D[计算元素数<br/>get_shape_size]
+    D --> E[定义输入张量<br/>tvm.placeholder]
+    E --> F{tilingkey判断<br/>updates_elements等于1}
+    F -->|是| G[分支0标量<br/>scalar_val=updates0<br/>y=tvm.compute+if_then_else]
+    F -->|否| H[分支1张量<br/>reduce_axis定义<br/>cumsum=tvm.sum<br/>y=tvm.compute+if_then_else]
+    G --> I[构建计算图<br/>tvm.create_schedule]
+    H --> I
+    I --> J{Tile循环执行}
+    J -->|是| K[CopyIn<br/>tbe.allocate分配UB<br/>tvm.compute搬运数据]
+    K --> L[Compute<br/>按tilingkey执行对应分支]
+    L --> M[CopyOut<br/>tvm.compute搬运结果到GM]
+    M --> J
+    J -->|否| N[结束]
+```
+
+#### TBE 分支说明
+
+根据 `tilingkey` 的值，TBE 实现分为两个分支：
+
+| 分支 | tilingkey | 条件 | 核心计算逻辑 |
+|------|-----------|------|-------------|
+| **分支0** | 0 | updates 为标量（元素数=1） | `y[i] = mask[i]==True ? updates[0] : x[i]` |
+| **分支1** | 1 | updates 为张量（元素数>1） | `y[i] = mask[i]==True ? updates[cumsum] : x[i]` |
+
+**Host 侧 tilingkey 规划**：`tilingkey = (updates_elements == 1) ? 0 : 1`
+
+**本方案实现**：同时支持分支0和分支1，tilingkey 由 Host 侧根据 updates shape 动态决定，适配泛化输入场景。
+
+#### 各阶段核心逻辑
+
+**CopyIn 阶段**：负责将全局内存 GM 中的输入张量（x、mask、updates），按当前 Tile 的分块偏移，搬运到片上 UB 内存中，并压入流水队列，为 Compute 阶段提供数据。
+
+**Compute 阶段**：从输入队列取出数据，在 UB 内存中完成掩码匹配与元素赋值的核心计算，完成后将结果压入输出队列，释放输入内存。
+
+**CopyOut 阶段**：从输出队列取出计算结果，将数据从 UB 内存搬运回 GM 全局内存，释放输出内存，完成当前 Tile 的处理。
+
+---
+
+## 二、需求分析
+
+### 2.1 外部组件依赖
+
+不涉及外部组件依赖。
+
+### 2.2 内部适配模块
+
+适配 Aclnn 接口和图模式调用，与原 TBE 算子接口完全对齐。
+
+---
+
+## 三、需求模块设计
+
+### 3.1 算子原型
+
+| 参数名 | 类别 | dtype | format | shape | 介绍 |
+|--------|------|-------|--------|-------|------|
+| x | 输入 | float/float16/int8/uint8/int16/int32/bfloat16 | ND | all | 待更新的输入张量，输出张量的初始值来自该张量 |
+| mask | 输入 | bool | ND | 同 x | 布尔掩码张量，shape 必须与 x 完全一致，值为 True 的位置会被 updates 的元素更新 |
+| updates | 输入 | 同 x | ND | all | 用于散布更新的张量，其元素总数必须等于 mask 中值为 True 的元素个数 |
+| y | 输出 | 同 x | ND | 同 x | 输出张量，shape、dtype 与 x 完全一致，mask 为 True 的位置被 updates 的元素替换 |
+
+### 3.2 输出相关约束
+
+**支持硬件**：Atlas A2 训练系列产品
+
+**支持的数据类型**：x/updates/y：float、float16、int8、uint8、int16、int32、bfloat16；mask：bool
+
+**张量维度约束**：支持 1-8 维 ND 格式张量
+
+**Shape 约束**：x 与 mask 的 shape 必须完全一致；输出 y 与 x 的 shape、dtype 完全一致
+
+**广播约束**：不支持广播，所有输入张量不进行自动广播处理
+
+---
+
+## 四、需求详细设计
+
+### 4.1 使能方式
+
+| 框架 | 是否支持 |
+|------|:--------:|
+| TF训练/推理 | - |
+| PyTorch训练/推理 | - |
+| ATC推理 | - |
+| **Aclnn直调** | **√** |
+| OPAT调优 | - |
+| SGAT子图切分 | - |
+
+### 4.2 需求总体设计
+
+#### 4.2.1 Host 侧设计
+
+**Tiling 策略**：
+
+当不需要广播的情况下，算子计算过程不涉及数据的维度信息，故在 host 侧将数据视为一维向量，仅考虑数据个数，不考虑数据维度信息。
+
+核心参数计算包括：
+
+- **单核心处理数据量**：coreDataNum = totalElements / coreNum
+- **Tile 分块数**：tileNum = ceil(coreDataNum / tileSize)
+- **尾块数据量**：tailDataNum = coreDataNum % tileSize
+- **GM 偏移计算**：gmOffset = blockIdx * coreDataNum + tileIdx * tileSize
+
+**任务均分**：coreNum 根据输入长度和块大小动态调整，确保每个核心处理的数据块数均匀。
+
+**UB 内存优化**：根据 UB 内存大小和预定义的 BLOCK_SIZE 及 BUFFER_NUM，计算出每个 Tile 块的数据数量。
+
+**Tiling Key 规划**：
+
+- **tilingkey=0**：updates 为标量（元素数为1），所有 mask==True 位置填同一个值，无需广播
+- **tilingkey=1**：updates 为张量（元素数>1），按 mask 中 True 的顺序依次取值
+
+tilingkey 由 Host 侧根据 updates 的元素数动态决定，适配泛化输入场景。
+
+**Host 侧核心逻辑**：
+
+- 获取平台信息：`GetCoreMemSize` / `GetCoreNum`
+- 计算总元素数、updates 元素数
+- 计算 tileSize、tileNum、tailDataNum
+- **tilingkey 判断**：`updatesElements == 1 ? SCALAR : TENSOR`
+- 设置参数：`SetBlockDim` / `SetTilingKey`
+
+**Host 侧 Tiling 全流程执行流程图**：
+
+```mermaid
+flowchart TD
+    A[开始 MaskedScatterTilingFunc] --> B[初始化Tiling数据<br/>memset_s清空结构体]
+    B --> C[获取平台信息<br/>GetCoreMemSize获取UB大小<br/>GetCoreNum获取核心数]
+    C --> D[读取输入Shape<br/>xShape和updatesShape]
+    D --> E[计算总元素数<br/>totalElements和updatesElements]
+    E --> F{总元素数是否为0}
+    F -->|是| G[报错返回GRAPH_FAILED]
+    F -->|否| H[获取数据类型长度<br/>GetDataTypeLength]
+    H --> I[计算对齐单位<br/>alignNum等于32除typeLength]
+    I --> J[确定使用核心数<br/>usedCoreNum取min值]
+    J --> K[计算单核心处理量<br/>coreDataNum均分并对齐]
+    K --> L[计算TileSize<br/>基于UB大小和Buffer数]
+    L --> M[计算分块参数<br/>tileNum和tailDataNum]
+    M --> N[确定tilingKey<br/>元素数等于1则SCALAR否则TENSOR]
+    N --> O[写入Tiling参数到结构体]
+    O --> P[计算Workspace大小<br/>GetWorkspaceSize]
+    P --> Q[设置核数与TilingKey<br/>SetBlockDim和SetTilingKey]
+    Q --> R[返回GRAPH_SUCCESS]
+```
+
+#### 4.2.2 Kernel 侧设计
+
+进行 Init 和 Process 两个阶段，其中 Process 包括数据搬入（CopyIn）、计算（Compute）、搬出（CopyOut）三个阶段。
+
+**Ascend C 实现使用的 API**（与源码一致）：
+
+| API 类别 | API 名称 | 功能说明 | 使用场景 |
+|----------|----------|----------|----------|
+| **内存管理** | `AllocTensor` | 分配 UB 片上内存 | CopyIn/Compute 阶段分配输入/输出缓冲区 |
+| | `FreeTensor` | 释放 UB 内存 | Compute/CopyOut 阶段释放已使用的缓冲区 |
+| **数据搬运** | `DataCopyPad` | 带填充的数据搬运 | CopyIn 阶段 GM→UB，CopyOut 阶段 UB→GM，保证 32 字节对齐 |
+| **流水队列** | `EnQue` | 数据入队 | CopyIn 后将数据压入输入队列，Compute 后将结果压入输出队列 |
+| | `DeQue` | 数据出队 | Compute 前从输入队列取数据，CopyOut 前从输出队列取结果 |
+| **队列初始化** | `pipe.InitBuffer` | 初始化流水队列 | Init 阶段配置输入/输出队列的 Buffer 数量和大小 |
+| **张量操作** | `GetValue` | 获取张量元素值 | Compute 阶段读取 x、mask、updates 的元素 |
+| | `SetValue` | 设置张量元素值 | Compute 阶段写入 y 的元素 |
+| | `SetGlobalBuffer` | 设置全局内存缓冲区 | Init 阶段绑定 GM 地址到 GlobalTensor |
+| **并行控制** | `GetBlockIdx` | 获取当前核心编号 | Init 阶段获取多核并行参数 |
+
+**Kernel Init 阶段执行流程图**：
+
+```mermaid
+flowchart TD
+    A[开始 MaskedScatter Init] --> B[读取Tiling分块参数<br/>从TilingData读取全量配置]
+    B --> C[获取多核并行参数<br/>coreId_等于GetBlockIdx<br/>校验blockNum非0]
+    C --> D[绑定全局内存张量<br/>SetGlobalBuffer绑定x和mask和updates和y]
+    D --> E[计算UB分配大小<br/>按tileSize计算并32字节对齐]
+    E --> F[初始化流水队列<br/>pipe.InitBuffer配置输入和输出队列]
+    F --> G[Init阶段完成<br/>进入Process阶段]
+```
+
+**数据格式处理**：
+
+本算子仅支持 ND（任意维度）格式，处理逻辑如下：
+
+1. **ND 格式特性**：ND 格式表示张量在内存中按行优先连续存储，无需格式转换，直接按内存偏移访问元素，支持 1-8 维张量。
+2. **多维张量扁平化处理**：将 N 维张量视为一维连续内存（按行优先顺序），Tiling 分块基于元素总数（totalElements）进行。
+3. **内存访问方式**：输入 x、mask、输出 y 按相同的元素索引访问；updates 按 mask 中 True 的顺序依次取值。
+
+**Process 阶段（核心循环）执行流程图**：
+
+```mermaid
+flowchart TD
+    A[Init阶段完成] --> B[计算多核偏移<br/>coreOffset等于coreId_乘coreDataNum_]
+    B --> C{Tile循环<br/>i小于tileNum_}
+    C -->|是| D[设置当前Tile处理量<br/>最后一轮用tailDataNum否则用tileSize_]
+    D --> E[计算Tile全局偏移<br/>tileOffset等于coreOffset加i乘tileSize_]
+    E --> F{Tile偏移是否越界}
+    F -->|是| G[跳出Tile循环]
+    F -->|否| H[边界修正处理量]
+    H --> I[CopyIn阶段<br/>GM到UB数据搬入并压入队列]
+    I --> J{tilingKey_等于TILING_KEY_SCALAR}
+    J -->|是| K[ComputeScalar<br/>标量分支计算]
+    J -->|否| L[ComputeTensor<br/>张量分支计算]
+    K --> M[CopyOut阶段<br/>UB到GM数据搬出并释放内存]
+    L --> M
+    M --> C
+    C -->|否| N[Process阶段结束]
+    G --> N
+```
+
+**CopyIn 阶段执行流程图**：
+
+```mermaid
+flowchart TD
+    A[开始 CopyIn] --> B[分配UB片上内存<br/>AllocTensor获取x和mask本地缓冲区]
+    B --> C[配置数据搬运参数<br/>DataCopyExtParams和DataCopyPadExtParams]
+    C --> D[GM到UB数据搬运<br/>DataCopyPad带填充搬运保证32字节对齐]
+    D --> E[数据压入流水队列<br/>xInQue_.EnQue和maskInQue_.EnQue]
+    E --> F[CopyIn阶段完成<br/>进入Compute阶段]
+```
+
+**Compute 阶段-标量分支（tilingkey=0）执行流程图**：
+
+```mermaid
+flowchart TD
+    A[开始 ComputeScalar] --> B[从输入队列取数据<br/>xInQue_.DeQue和maskInQue_.DeQue]
+    B --> C[分配输出UB内存<br/>yOutQue_.AllocTensor]
+    C --> D[读取标量值<br/>scalarVal等于updatesGm_.GetValue0]
+    D --> E{元素循环<br/>i小于processDataNum}
+    E -->|是| F{maskLocal索引i不等于0}
+    F -->|是| G[yLocal索引i等于scalarVal<br/>填入标量更新值]
+    F -->|否| H[yLocal索引i等于xLocal索引i<br/>保持原x值]
+    G --> E
+    H --> E
+    E -->|否| I[释放输入UB内存<br/>xInQue_.FreeTensor和maskInQue_.FreeTensor]
+    I --> J[结果压入输出队列<br/>yOutQue_.EnQue]
+    J --> K[ComputeScalar阶段完成]
+```
+
+**Compute 阶段-张量分支（tilingkey=1）执行流程图**：
+
+```mermaid
+flowchart TD
+    A[开始 ComputeTensor] --> B[从输入队列取数据<br/>xInQue_.DeQue和maskInQue_.DeQue]
+    B --> C[分配输出UB内存<br/>yOutQue_.AllocTensor]
+    C --> D[计算全局偏移基准<br/>gmOffset等于coreId_乘coreDataNum_加offset]
+    D --> E{元素循环<br/>i小于processDataNum}
+    E -->|是| F{maskLocal_i不等于0}
+    F -->|是| G[计算updates索引<br/>updIdx等于gmOffset加i]
+    G --> H{updIdx小于updatesElements_}
+    H -->|是| I[yLocal_i等于updatesGm_GetValue_updIdx<br/>按顺序取更新值]
+    H -->|否| J[yLocal_i等于xLocal_i<br/>索引越界保持原x值]
+    F -->|否| J
+    I --> E
+    J --> E
+    E -->|否| K[释放输入UB内存<br/>xInQue_.FreeTensor和maskInQue_.FreeTensor]
+    K --> L[结果压入输出队列<br/>yOutQue_.EnQue]
+    L --> M[ComputeTensor阶段完成]
+```
+
+**CopyOut 阶段执行流程图**：
+
+```mermaid
+flowchart TD
+    A[开始 CopyOut] --> B[从输出队列取结果<br/>yOutQue_.DeQue]
+    B --> C[配置数据搬运参数<br/>设置DataCopyExtParams有效长度]
+    C --> D[UB到GM数据搬运<br/>DataCopyPad将结果写入全局内存]
+    D --> E[释放输出UB内存<br/>yOutQue_.FreeTensor]
+    E --> F[CopyOut阶段完成<br/>进入下一个Tile循环]
+```
+
+**InferShape 形状推导执行流程图**：
+
+```mermaid
+flowchart TD
+    A[开始 InferShapeForMaskedScatter] --> B[获取输入x的Shape<br/>context GetInputShape 0]
+    B --> C{xShape是否为空}
+    C -->|是| D[返回GRAPH_FAILED]
+    C -->|否| E[获取输出y的Shape指针<br/>context GetOutputShape 0]
+    E --> F{yShape是否为空}
+    F -->|是| D
+    F -->|否| G[设置y的Shape与x一致<br/>yShape等于xShape]
+    G --> H[返回GRAPH_SUCCESS]
+```
+
+**Kernel 侧核心逻辑**：
+
+- **Init 阶段**：`GetBlockIdx` 获取核心编号，`SetGlobalBuffer` 绑定 GM 地址，`pipe.InitBuffer` 初始化流水队列
+- **分支0 (tilingkey=0)**：`ComputeScalar`，所有 mask==True 位置填同一个标量值
+- **分支1 (tilingkey=1)**：`ComputeTensor`，按 mask 中 True 的顺序依次从 updates 取值
+- **CopyIn 阶段**：`AllocTensor` 分配 UB，`DataCopyPad` GM→UB，`EnQue` 压入队列
+- **Compute 阶段**：`DeQue` 取数据，计算 y，`FreeTensor` 释放输入，`EnQue` 压入输出
+- **CopyOut 阶段**：`DeQue` 取结果，`DataCopyPad` UB→GM，`FreeTensor` 释放输出
+
+---
+
+## 五、支持硬件
+
+| 芯片版本 | 是否支持 |
+|----------|:--------:|
+| Atlas A2 训练系列产品 | **√** |
+
+---
+
+## 六、算子约束
+
+- **不支持广播**：所有输入张量不进行自动广播处理，输入 shape 不一致直接报错
+- **Shape 一致性**：x 与 mask 的 shape 必须完全一致
+- **元素数量匹配**：updates 的元素总数必须等于 mask 中 True 的元素个数
+- **输出一致性**：输出 y 与 x 的 shape、dtype 完全一致
+- **泛化支持**：支持所有合法输入场景，适配泛化数据验收要求
+
+---
+
+## 七、特性交叉分析
+
+### 7.1 可维可测分析
+
+- 提供完整的单元测试用例，覆盖常规场景、边界场景、泛化输入场景等所有功能场景
+- 支持所有指定数据类型、合法 shape 的测试验证
+- 提供配套的性能测试工具与精度验证脚本
+
+### 7.2 精度标准/性能标准
+
+| 验收标准 | 描述 |
+|----------|------|
+| 精度标准 | 严格符合 AscendOpTest 工具默认阈值，具体为：float32 最大绝对误差 ≤ 1e-5，float16 最大绝对误差 ≤ 1e-3，整数类型精确计算 |
+| 性能标准 | 1. 所有核参与计算场景下，性能不低于原 TBE 算子的 95%；<br>2. 针对 10us 以下的小 shape 场景，若存在 3us 以内的差值，将提供性能仿真图和分析结论 |
+
+### 7.3 兼容性分析
+
+新算子实现，与原 TBE 算子接口、功能完全对齐，不涉及兼容性问题。
+
+---
+
+## 八、版本信息
+
+| 项目 | 版本 |
+|------|------|
+| 算子版本 | v1.0 |
+| CANN 版本 | 算子开源仓指定版本 |
+| 目标硬件 | Atlas A2 训练系列产品 |
+| 开发语言 | Ascend C |
+
+---
+
+## 九、代码仓库
+
+**上游开源仓地址**：https://gitcode.com/cann/ops-nn
+
+**个人开发仓地址（fork 自上游开源仓）**：https://gitcode.com/gcw_3bzf0JPe/ops-nn/tree/feature/masked_scatter_readme
+
+---
+
+## 十、交付件说明
+
+本设计文档为验收交付件之一，配套交付件包含：
+
+- 算子工程完整代码
+- 多组 aclnn 调用测试代码
+- 全场景测试用例文档
+- 测试自验证报告（含测试执行日志、精度/性能验证截图）
+- 算子 README 使用文档
