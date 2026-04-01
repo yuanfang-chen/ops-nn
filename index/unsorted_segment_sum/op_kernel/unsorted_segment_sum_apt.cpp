@@ -75,32 +75,33 @@ extern "C" __global__ __aicore__ void unsorted_segment_sum(GM_ADDR x, GM_ADDR se
                     std::is_same<uint32_t, DTYPE_X>::value || std::is_same<uint64_t, DTYPE_X>::value ||
                     std::is_same<int64_t, DTYPE_X>::value) {
             return;
-        }
-        GET_TILING_DATA_WITH_STRUCT(UnsortedSegmentSumSimdDynSortTilingData, tilingData, tiling);
-        if (tilingData.indicesCastMode == CAST_NO){
-            UnsortedSegmentSum::USSKernelSimdDynSort<DTYPE_X, DTYPE_SEGMENT_IDS, DTYPE_SEGMENT_IDS, CAST_NO> op(&tilingData, &pipe);
-            op.Init(x, segment_ids, output);
-            op.Process();
-        } else if (tilingData.indicesCastMode == CAST_INT32_2_INT16){
-            UnsortedSegmentSum::USSKernelSimdDynSort<DTYPE_X, DTYPE_SEGMENT_IDS, int16_t, CAST_INT32_2_INT16> op(&tilingData, &pipe);
-            op.Init(x, segment_ids, output);
-            op.Process();
-        } else if (tilingData.indicesCastMode == CAST_INT64_2_INT32){
-            UnsortedSegmentSum::USSKernelSimdDynSort<DTYPE_X, DTYPE_SEGMENT_IDS, int32_t, CAST_INT64_2_INT32> op(&tilingData, &pipe);
-            op.Init(x, segment_ids, output);
-            op.Process();
-        } else if (tilingData.indicesCastMode == CAST_INT64_2_INT16){
-            UnsortedSegmentSum::USSKernelSimdDynSort<DTYPE_X, DTYPE_SEGMENT_IDS, int16_t, CAST_INT64_2_INT16> op(&tilingData, &pipe);
-            op.Init(x, segment_ids, output);
-            op.Process();
-        } else if (tilingData.indicesCastMode == CAST_INT32_2_UINT8){
-            UnsortedSegmentSum::USSKernelSimdDynSort<DTYPE_X, DTYPE_SEGMENT_IDS, uint8_t, CAST_INT32_2_UINT8> op(&tilingData, &pipe);
-            op.Init(x, segment_ids, output);
-            op.Process();
-        } else if (tilingData.indicesCastMode == CAST_INT64_2_UINT8){
-            UnsortedSegmentSum::USSKernelSimdDynSort<DTYPE_X, DTYPE_SEGMENT_IDS, uint8_t, CAST_INT64_2_UINT8> op(&tilingData, &pipe);
-            op.Init(x, segment_ids, output);
-            op.Process();
+        } else {
+            GET_TILING_DATA_WITH_STRUCT(UnsortedSegmentSumSimdDynSortTilingData, tilingData, tiling);
+            if (tilingData.indicesCastMode == CAST_NO){
+                UnsortedSegmentSum::USSKernelSimdDynSort<DTYPE_X, DTYPE_SEGMENT_IDS, DTYPE_SEGMENT_IDS, CAST_NO> op(&tilingData, &pipe);
+                op.Init(x, segment_ids, output);
+                op.Process();
+            } else if (tilingData.indicesCastMode == CAST_INT32_2_INT16){
+                UnsortedSegmentSum::USSKernelSimdDynSort<DTYPE_X, DTYPE_SEGMENT_IDS, int16_t, CAST_INT32_2_INT16> op(&tilingData, &pipe);
+                op.Init(x, segment_ids, output);
+                op.Process();
+            } else if (tilingData.indicesCastMode == CAST_INT64_2_INT32){
+                UnsortedSegmentSum::USSKernelSimdDynSort<DTYPE_X, DTYPE_SEGMENT_IDS, int32_t, CAST_INT64_2_INT32> op(&tilingData, &pipe);
+                op.Init(x, segment_ids, output);
+                op.Process();
+            } else if (tilingData.indicesCastMode == CAST_INT64_2_INT16){
+                UnsortedSegmentSum::USSKernelSimdDynSort<DTYPE_X, DTYPE_SEGMENT_IDS, int16_t, CAST_INT64_2_INT16> op(&tilingData, &pipe);
+                op.Init(x, segment_ids, output);
+                op.Process();
+            } else if (tilingData.indicesCastMode == CAST_INT32_2_UINT8){
+                UnsortedSegmentSum::USSKernelSimdDynSort<DTYPE_X, DTYPE_SEGMENT_IDS, uint8_t, CAST_INT32_2_UINT8> op(&tilingData, &pipe);
+                op.Init(x, segment_ids, output);
+                op.Process();
+            } else if (tilingData.indicesCastMode == CAST_INT64_2_UINT8){
+                UnsortedSegmentSum::USSKernelSimdDynSort<DTYPE_X, DTYPE_SEGMENT_IDS, uint8_t, CAST_INT64_2_UINT8> op(&tilingData, &pipe);
+                op.Init(x, segment_ids, output);
+                op.Process();
+            }
         }
     } else if (TILING_KEY_IS(FP32_INT32_TILING_KEY)) {
         GET_TILING_DATA_WITH_STRUCT(UnsortedSegmentSumDetermTilingData, tilingData, tiling);
